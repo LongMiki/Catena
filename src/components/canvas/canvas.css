@@ -35,8 +35,6 @@
   box-shadow: 0 6px 16px -6px #2729234d, 0 1px 3px #27292314;
   border-color: #c4bdad;
   transition: none;
-  backface-visibility: hidden;
-  transform: translateZ(0);
 }
 .canvas-card.is-selected {
   border-color: var(--accent);

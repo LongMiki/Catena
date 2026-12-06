@@ -151,7 +151,11 @@ function CanvasSurface() {
   const dragOrigin = useRef<{ x: number; y: number; positions: Map<string, XYPosition> } | null>(null);
   /** Captured at pointer down, before React Flow's drag activation distance. */
   const pressRef = useRef<{ x: number; y: number; positions: Map<string, XYPosition> } | null>(null);
-  useEffect(() => {
+  /**
+   * Layout effect, not effect: the rebuild must land before paint, otherwise the
+   * stale pre-drag transform is painted for one frame when a drag ends.
+   */
+  useLayoutEffect(() => {
     if (draggingRef.current) return;
     setNodes(baseNodes);
   }, [baseNodes]);
@@ -435,7 +439,17 @@ function CanvasSurface() {
   };
 
   const onNodesChange = (changes: NodeChange<CanvasNode>[]) => {
-    setNodes((current) => applyNodeChanges(changes, current));
+    /**
+     * While dragging, React Flow writes the node transform itself. Feeding those
+     * position changes back into React state re-commits the *previous* frame's
+     * position on the next render, so the card visibly jumps back and forward —
+     * the "card teleports / disappears" flicker. Only the final change (drag
+     * ended) is applied; the store commit rebuilds positions from the project.
+     */
+    const effective = draggingRef.current
+      ? changes.filter((change) => change.type !== 'position' || change.dragging === false)
+      : changes;
+    if (effective.length) setNodes((current) => applyNodeChanges(effective, current));
     const selections = changes.filter((change) => change.type === 'select');
     if (!selections.length) return;
     const state = useCatenaStore.getState();
