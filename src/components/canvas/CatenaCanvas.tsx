@@ -61,7 +61,7 @@ const TOOLBAR_ICONS: Record<string, ReactNode> = {
   'view.fitAll': <Maximize2 size={14} aria-hidden="true" />
 };
 
-function makeNodes(project: Project, editing: string | null, visible: Set<string> | null): CanvasNode[] {
+function makeNodes(project: Project, editing: string | null, selected: string[], visible: Set<string> | null): CanvasNode[] {
   const cards = project.cards.filter((card) => !card.archived && (!visible || visible.has(card.id)));
   const groups: GroupNode[] = [];
   const parents = new Map<string, GroupNode>();
@@ -85,6 +85,12 @@ function makeNodes(project: Project, editing: string | null, visible: Set<string
     return {
       id: card.id, type: 'card', data: { card, editing: editing === card.id, drifted: hasDriftedOrigins(project, card.id) },
       parentId: parent?.id, position: { x: card.x - (parent?.position.x ?? 0), y: card.y - (parent?.position.y ?? 0) },
+      /**
+       * Kept in sync with the store: if React Flow believes the node is not
+       * selected while the store says it is, it keeps emitting select changes and
+       * the card's selection ring blinks on and off.
+       */
+      selected: selected.includes(card.id),
       draggable: editing === card.id ? false : undefined,
       style: { width: card.w, height: Math.max(card.h, editing === card.id ? 165 : 76) }
     };
@@ -132,7 +138,7 @@ function CanvasSurface() {
   const revealCard = reveal ? getLiveCard(project, reveal) : null;
   const [relationType, setRelationType] = useState<RelationType>('related_to');
   const visible = useMemo(() => focus ? new Set([...focus, ...getRelatedCardIds(project, focus)]) : null, [project, focus]);
-  const baseNodes = useMemo(() => makeNodes(project, editing, visible), [project, editing, visible]);
+  const baseNodes = useMemo(() => makeNodes(project, editing, selection.cardIds, visible), [project, editing, selection.cardIds, visible]);
   /**
    * React Flow owns the live node positions. The store is only written on drag
    * stop, so a pointer move never has to round-trip through Zustand and Immer.
@@ -440,16 +446,11 @@ function CanvasSurface() {
 
   const onNodesChange = (changes: NodeChange<CanvasNode>[]) => {
     /**
-     * While dragging, React Flow writes the node transform itself. Feeding those
-     * position changes back into React state re-commits the *previous* frame's
-     * position on the next render, so the card visibly jumps back and forward —
-     * the "card teleports / disappears" flicker. Only the final change (drag
-     * ended) is applied; the store commit rebuilds positions from the project.
+     * Position changes MUST be applied: React Flow is used in controlled mode, so
+     * this update is what actually moves the card under the cursor. Dropping them
+     * (an earlier attempt) made the card stand still until the drop.
      */
-    const effective = draggingRef.current
-      ? changes.filter((change) => change.type !== 'position' || change.dragging === false)
-      : changes;
-    if (effective.length) setNodes((current) => applyNodeChanges(effective, current));
+    setNodes((current) => applyNodeChanges(changes, current));
     const selections = changes.filter((change) => change.type === 'select');
     if (!selections.length) return;
     const state = useCatenaStore.getState();
