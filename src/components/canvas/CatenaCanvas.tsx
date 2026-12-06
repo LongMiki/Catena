@@ -1,8 +1,13 @@
 import {
-  Background, MarkerType, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStoreApi,
-  type Connection, type EdgeChange, type Node, type NodeChange, type NodeMouseHandler, type XYPosition
+  applyNodeChanges, Background, MarkerType, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStoreApi,
+  useViewport,
+  type Connection, type EdgeChange, type Node, type NodeChange, type NodeMouseHandler, type OnNodeDrag, type XYPosition
 } from '@xyflow/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  useEffect, useLayoutEffect, useMemo, useRef, useState,
+  type MouseEvent, type ReactNode
+} from 'react';
+import { Maximize2, Minus, Plus, Redo2, StickyNote, Undo2 } from 'lucide-react';
 import { isModifier, isTextEditingElement, type ActionDefinition } from '../../engines/actions';
 import { getRelatedCardIds, hasDriftedOrigins } from '../../engines/relations';
 import { getProjectableCardIds } from '../../engines/selection';
@@ -12,7 +17,8 @@ import { ACTION_REGISTRY, CARD_KIND_MIME, workspaceActions, type WorkspaceComman
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, getLiveCard, RELATION_LABELS, type Project, type RelationType } from '../../types/schema';
 import { CanvasCommands, CatenaCardNode, type CardNode } from './CatenaCardNode';
-import { SemanticEdge, type CanvasEdge } from './SemanticEdge';
+import { SemanticEdge, RELATION_COLORS, type CanvasEdge } from './SemanticEdge';
+import { computeGuides, type GuideResult } from './alignment';
 import '@xyflow/react/dist/style.css';
 import './canvas.css';
 
@@ -28,7 +34,34 @@ type Menu = { x: number; y: number; cardId?: string; edgeId?: string };
 const nodeTypes = { card: CatenaCardNode };
 const edgeTypes = { semantic: SemanticEdge };
 
-function makeNodes(project: Project, editing: string | null, selected: string[], visible: Set<string> | null): CanvasNode[] {
+/** React Flow hands over a mouse or touch event; both can report a position. */
+function pointerOf(event: unknown): { x: number; y: number } | null {
+  const candidate = event as {
+    clientX?: number; clientY?: number;
+    changedTouches?: ArrayLike<{ clientX: number; clientY: number }>;
+  };
+  if (typeof candidate.clientX === 'number' && typeof candidate.clientY === 'number') {
+    return { x: candidate.clientX, y: candidate.clientY };
+  }
+  const touch = candidate.changedTouches?.[0];
+  return touch ? { x: touch.clientX, y: touch.clientY } : null;
+}
+
+/**
+ * Icon-only toolbar affordances. The accessible name comes from the action label,
+ * so pointer users get a compact bar while assistive tech and tests still see the
+ * documented action name.
+ */
+const TOOLBAR_ICONS: Record<string, ReactNode> = {
+  'note.new': <StickyNote size={14} aria-hidden="true" />,
+  'history.undo': <Undo2 size={14} aria-hidden="true" />,
+  'history.redo': <Redo2 size={14} aria-hidden="true" />,
+  'view.zoomOut': <Minus size={14} aria-hidden="true" />,
+  'view.zoomIn': <Plus size={14} aria-hidden="true" />,
+  'view.fitAll': <Maximize2 size={14} aria-hidden="true" />
+};
+
+function makeNodes(project: Project, editing: string | null, visible: Set<string> | null): CanvasNode[] {
   const cards = project.cards.filter((card) => !card.archived && (!visible || visible.has(card.id)));
   const groups: GroupNode[] = [];
   const parents = new Map<string, GroupNode>();
@@ -52,7 +85,7 @@ function makeNodes(project: Project, editing: string | null, selected: string[],
     return {
       id: card.id, type: 'card', data: { card, editing: editing === card.id, drifted: hasDriftedOrigins(project, card.id) },
       parentId: parent?.id, position: { x: card.x - (parent?.position.x ?? 0), y: card.y - (parent?.position.y ?? 0) },
-      selected: selected.includes(card.id), draggable: editing === card.id ? false : undefined,
+      draggable: editing === card.id ? false : undefined,
       style: { width: card.w, height: Math.max(card.h, editing === card.id ? 165 : 76) }
     };
   })];
@@ -68,6 +101,20 @@ function CanvasSurface() {
   const { project, selection, toastMessage } = useCatenaStore();
   const flow = useReactFlow<CanvasNode, CanvasEdge>();
   const flowStore = useStoreApi<CanvasNode, CanvasEdge>();
+  const viewport = useViewport();
+  const [guides, setGuides] = useState<GuideResult>({ vx: null, hy: null, snapX: null, snapY: null });
+  const guideRef = useRef<GuideResult>({ vx: null, hy: null, snapX: null, snapY: null });
+  /**
+   * Re-rendering the canvas on every pointer frame fights React Flow's own drag
+   * baseline and makes the card fall behind the cursor. Guides only move when the
+   * matched alignment changes, so only then is a render worth it.
+   */
+  const applyGuides = (next: GuideResult) => {
+    const prev = guideRef.current;
+    if (prev.vx === next.vx && prev.hy === next.hy) return;
+    guideRef.current = next;
+    setGuides(next);
+  };
   const root = useRef<HTMLDivElement>(null);
   const menuElement = useRef<HTMLDivElement>(null);
   const menuOpener = useRef<HTMLElement | null>(null);
@@ -78,7 +125,6 @@ function CanvasSurface() {
   const [tool, setTool] = useState<'select' | 'hand' | 'connect'>('select');
   const [connectionStart, setConnectionStart] = useState<string | null>(null);
   const [spacePan, setSpacePan] = useState(false);
-  const [positions, setPositions] = useState<Record<string, XYPosition>>({});
   const [message, setMessage] = useState('');
   const [pasteError, setPasteError] = useState('');
   const [reveal, setReveal] = useState<string | null>(() => useCatenaStore.getState().selection.cardIds[0] ?? null);
@@ -86,14 +132,36 @@ function CanvasSurface() {
   const revealCard = reveal ? getLiveCard(project, reveal) : null;
   const [relationType, setRelationType] = useState<RelationType>('related_to');
   const visible = useMemo(() => focus ? new Set([...focus, ...getRelatedCardIds(project, focus)]) : null, [project, focus]);
-  const baseNodes = useMemo(() => makeNodes(project, editing, selection.cardIds, visible), [project, editing, selection.cardIds, visible]);
-  const nodes = useMemo(() => baseNodes.map((node) => positions[node.id] ? { ...node, position: positions[node.id] } : node), [baseNodes, positions]);
+  const baseNodes = useMemo(() => makeNodes(project, editing, visible), [project, editing, visible]);
+  /**
+   * React Flow owns the live node positions. The store is only written on drag
+   * stop, so a pointer move never has to round-trip through Zustand and Immer.
+   * Selection is not part of a node object any more: the card reads it from the
+   * store itself, otherwise every click rebuilt every node.
+   */
+  const [nodes, setNodes] = useState<CanvasNode[]>(baseNodes);
+  const baseRef = useRef(baseNodes);
+  baseRef.current = baseNodes;
+  const draggingRef = useRef(false);
+  /**
+   * The rendered node trails the pointer by one React commit, so the last pointer
+   * delta never reaches `node.position`. Recording the pointer and the positions
+   * at drag start lets the drop land exactly where the cursor was released.
+   */
+  const dragOrigin = useRef<{ x: number; y: number; positions: Map<string, XYPosition> } | null>(null);
+  /** Captured at pointer down, before React Flow's drag activation distance. */
+  const pressRef = useRef<{ x: number; y: number; positions: Map<string, XYPosition> } | null>(null);
+  useEffect(() => {
+    if (draggingRef.current) return;
+    setNodes(baseNodes);
+  }, [baseNodes]);
   const edges = useMemo((): CanvasEdge[] => {
     const nodeIds = new Set(baseNodes.map((node) => node.id));
     return project.relations.filter((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to)).map((edge) => ({
       id: edge.id, type: 'semantic', source: edge.from, target: edge.to,
       selected: selection.edgeId === edge.id, data: { relation: edge },
-      ariaLabel: RELATION_LABELS[edge.type], markerEnd: { type: MarkerType.ArrowClosed }
+      ariaLabel: RELATION_LABELS[edge.type],
+      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: RELATION_COLORS[edge.type] }
     }));
   }, [baseNodes, project.relations, selection.edgeId]);
 
@@ -321,6 +389,21 @@ function CanvasSurface() {
   }, []);
 
   useEffect(() => {
+    const surface = root.current;
+    if (!surface) return;
+    const onPress = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
+      pressRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        positions: new Map(baseRef.current.map((item) => [item.id, item.position]))
+      };
+    };
+    surface.addEventListener('pointerdown', onPress, true);
+    return () => surface.removeEventListener('pointerdown', onPress, true);
+  }, []);
+
+  useEffect(() => {
     if (focus && visible) void flow.fitView({ nodes: [...visible].map((id) => ({ id })), duration: 220, padding: 0.2, maxZoom: 1.1 });
   }, [focus, visible, flow]);
 
@@ -352,16 +435,13 @@ function CanvasSurface() {
   };
 
   const onNodesChange = (changes: NodeChange<CanvasNode>[]) => {
-    const moves = changes.flatMap((change) =>
-      change.type === 'position' && change.position ? [[change.id, change.position] as const] : []);
-    if (moves.length) setPositions((previous) => ({
-      ...previous, ...Object.fromEntries(moves)
-    }));
+    setNodes((current) => applyNodeChanges(changes, current));
     const selections = changes.filter((change) => change.type === 'select');
     if (!selections.length) return;
     const state = useCatenaStore.getState();
     const ids = new Set(state.selection.cardIds);
     for (const change of selections) {
+      if (change.type !== 'select') continue;
       if (change.selected) ids.add(change.id);
       else ids.delete(change.id);
     }
@@ -382,9 +462,39 @@ function CanvasSurface() {
     }
   };
 
-  const commitDrag = (moved: CanvasNode[]) => {
+  /** Alignment is applied once, on release: snapping mid-drag fights React Flow's
+   *  pointer maths and shows up as a one-frame hop. */
+  const snapToGuides = (node: CanvasNode, moved: CanvasNode[]): XYPosition => {
+    const dragged = new Set(moved.map((item) => item.id));
+    const others = baseRef.current.filter((item) => item.type === 'card' && !dragged.has(item.id) && !item.parentId);
+    const result = computeGuides(node, others, 6 / Math.max(viewport.zoom, 0.2));
+    return { x: result.snapX ?? node.position.x, y: result.snapY ?? node.position.y };
+  };
+
+  const startDrag = (event: unknown, live: CanvasNode[] = []) => {
+    draggingRef.current = true;
+    const pointer = pointerOf(event);
+    const positions = new Map(baseRef.current.map((item) => [item.id, item.position]));
+    // React Flow reports the drag start after its activation distance, so the
+    // live positions are already a few pixels in. Anchor to those, not to the
+    // pre-drag snapshot, or the card lands short of the cursor.
+    for (const item of live) positions.set(item.id, item.position);
+    dragOrigin.current = pointer ? { ...pointer, positions } : null;
+  };
+
+  const commitDrag = (moved: CanvasNode[], pointer: { x: number; y: number } | null) => {
+    const origin = pressRef.current ?? dragOrigin.current;
+    pressRef.current = null;
+    dragOrigin.current = null;
+    const delta = origin && pointer
+      ? {
+        x: (pointer.x - origin.x) / Math.max(viewport.zoom, 0.01),
+        y: (pointer.y - origin.y) / Math.max(viewport.zoom, 0.01)
+      }
+      : null;
     const next: Record<string, XYPosition> = {};
-    const base = new Map(baseNodes.map((item) => [item.id, item]));
+    const base = new Map(baseRef.current.map((item) => [item.id, item]));
+    const single = moved.length === 1;
     for (const item of moved) {
       if (item.type === 'group') {
         const initial = base.get(item.id)?.position;
@@ -392,13 +502,27 @@ function CanvasSurface() {
         for (const card of project.cards.filter((card) => `group:${card.group}` === item.id)) {
           next[card.id] = { x: card.x + item.position.x - initial.x, y: card.y + item.position.y - initial.y };
         }
+      } else if (!item.parentId && delta && origin?.positions.has(item.id)) {
+        const start = origin.positions.get(item.id)!;
+        const absolute = { x: start.x + delta.x, y: start.y + delta.y };
+        next[item.id] = single ? snapToGuides({ ...item, position: absolute }, moved) : absolute;
       } else {
-        const origin = item.parentId ? base.get(item.parentId)?.position : undefined;
-        next[item.id] = { x: item.position.x + (origin?.x ?? 0), y: item.position.y + (origin?.y ?? 0) };
+        const parent = item.parentId ? base.get(item.parentId)?.position : undefined;
+        next[item.id] = { x: item.position.x + (parent?.x ?? 0), y: item.position.y + (parent?.y ?? 0) };
       }
     }
+    draggingRef.current = false;
+    applyGuides({ vx: null, hy: null, snapX: null, snapY: null });
     run('card.move', { positions: next });
-    setPositions({});
+  };
+
+  const onNodeDrag: OnNodeDrag<CanvasNode> = (_event, node) => {
+    if (node.type !== 'card' || node.parentId) {
+      applyGuides({ vx: null, hy: null, snapX: null, snapY: null });
+      return;
+    }
+    const others = nodes.filter((item) => item.type === 'card' && item.id !== node.id && !item.parentId);
+    applyGuides(computeGuides(node, others, 6 / Math.max(viewport.zoom, 0.2)));
   };
 
   function showMenu(clientX: number, clientY: number, target: Partial<Menu>) {
@@ -425,6 +549,15 @@ function CanvasSurface() {
     return <button key={id} data-testid={id === 'note.new' && !details.pos ? 'canvas-create-note' : undefined}
       disabled={!definition.available(useCatenaStore.getState(), details)}
       title={definition.shortcut || undefined} onClick={() => run(id, details)}>{definition.label}</button>;
+  };
+
+  const iconButton = (id: string, details: Command = {}) => {
+    const definition = actions.find((item) => item.id === id) ?? ACTION_REGISTRY.get(id)!;
+    return <button key={id} data-icon-only="true" aria-label={definition.label}
+      title={definition.shortcut ? `${definition.label} · ${definition.shortcut}` : definition.label}
+      data-testid={id === 'note.new' && !details.pos ? 'canvas-create-note' : undefined}
+      disabled={!definition.available(useCatenaStore.getState(), details)}
+      onClick={() => run(id, details)}>{TOOLBAR_ICONS[id]}</button>;
   };
 
   return <CanvasCommands.Provider value={run}>
@@ -456,8 +589,11 @@ function CanvasSurface() {
           elementsSelectable={!spacePan && tool !== 'hand'}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onNodeDragStop={(_event, node, moved) => commitDrag(moved.length ? moved : [node])}
-          onSelectionDragStop={(_event, moved) => commitDrag(moved)}
+          onNodeDragStart={(event, _node, dragged) => startDrag(event, dragged)}
+          onNodeDrag={onNodeDrag}
+          onNodeDragStop={(event, node, moved) => commitDrag(moved.length ? moved : [node], pointerOf(event))}
+          onSelectionDragStart={(event, dragged) => startDrag(event, dragged)}
+          onSelectionDragStop={(event, moved) => commitDrag(moved, pointerOf(event))}
           onConnect={(connection) => run('relation.connect', { connection })}
           onNodeClick={(_event, node) => { if (tool === 'connect' && node.type === 'card') run('relation.pickEndpoint', { cardId: node.id }); }}
           onPaneClick={() => { setMenu(null); setPeek(null); }}
@@ -470,14 +606,21 @@ function CanvasSurface() {
           }}>
           <Background gap={22} color="#d8d5cc" size={1.15} />
         </ReactFlow>
+        {guides.vx !== null && <div className="canvas-guide canvas-guide-v" aria-hidden="true"
+          style={{ left: guides.vx * viewport.zoom + viewport.x }} />}
+        {guides.hy !== null && <div className="canvas-guide canvas-guide-h" aria-hidden="true"
+          style={{ top: guides.hy * viewport.zoom + viewport.y }} />}
         <div className="canvas-toolbar" aria-label="画布工具">
-          {button('note.new')}
+          {iconButton('note.new')}
+          <span className="canvas-tool-divider" aria-hidden="true" />
           <label>连线 <select aria-label="新建连线类型" data-testid="canvas-relation-type" value={relationType} onChange={(event) =>
             run('relation.toolType', { relationType: event.target.value as RelationType })}>
             {Object.entries(RELATION_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select></label>
-          {button('history.undo')}{button('history.redo')}
-          {button('view.zoomOut')}{button('view.zoomIn')}{button('view.fitAll')}
+          <span className="canvas-tool-divider" aria-hidden="true" />
+          {iconButton('history.undo')}{iconButton('history.redo')}
+          <span className="canvas-tool-divider" aria-hidden="true" />
+          {iconButton('view.zoomOut')}{iconButton('view.zoomIn')}{iconButton('view.fitAll')}
         </div>
         {selection.kind === 'cards' && !editing && <div className="canvas-context-toolbar" aria-label="选区操作">
           <span>已选 {selection.cardIds.length} 张</span>

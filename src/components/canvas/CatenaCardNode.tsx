@@ -1,9 +1,10 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { createContext, useContext, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { ArrowUpRight, CornerUpLeft, Lock } from 'lucide-react';
 import { isCompositionKey } from '../../engines/actions';
 import { sanitizeHttpUrl } from '../../engines/compiler';
 import { useCardImage } from '../workspace/cardMedia';
+import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, getCurrentRevision, type Card } from '../../types/schema';
 
 export type CanvasCommand = {
@@ -65,8 +66,10 @@ function CardEditor({ card }: { card: Card }) {
   );
 }
 
-export function CatenaCardNode({ data: { card, editing, drifted }, selected }: NodeProps<CardNode>) {
+export function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<CardNode>) {
   const run = useContext(CanvasCommands);
+  const isSelected = useCatenaStore((state) =>
+    state.selection.kind === 'cards' && state.selection.cardIds.includes(card.id));
   const revision = getCurrentRevision(card);
   const image = useCardImage(revision?.asset);
   const url = sanitizeHttpUrl(revision?.source) || sanitizeHttpUrl(revision?.body);
@@ -74,7 +77,7 @@ export function CatenaCardNode({ data: { card, editing, drifted }, selected }: N
 
   return (
     <article aria-label={card.title || label} data-testid={`canvas-card-${card.id}`}
-      className={`canvas-card kind-${card.kind}${selected ? ' is-selected' : ''}${card.private ? ' is-private' : ''}`}
+      className={`canvas-card kind-${card.kind}${isSelected ? ' is-selected' : ''}${card.private ? ' is-private' : ''}`}
       onDoubleClick={(event) => {
         event.stopPropagation();
         if (!editing) run('card.edit', { cardId: card.id });
@@ -91,12 +94,16 @@ export function CatenaCardNode({ data: { card, editing, drifted }, selected }: N
             {card.kind === 'file' && revision?.asset && <div>{revision.asset.name} · {revision.asset.size} B</div>}
             {card.kind === 'link' && url && <a className="nodrag" href={url} target="_blank" rel="noopener noreferrer"
               onClick={(event) => event.stopPropagation()}>{url}</a>}
-            {revision?.body && <div>{revision.body}</div>}
+            {revision?.body && <p className="canvas-card-text">{revision.body}</p>}
             {!revision?.body && !image && <span className="canvas-muted">双击编辑</span>}
           </div>
           <div className="canvas-card-footer nodrag">
-            <button onClick={(event) => { event.stopPropagation(); run('card.trace', { cardId: card.id }); }}>出处回查</button>
-            <button onClick={(event) => { event.stopPropagation(); run('card.used', { cardId: card.id }); }}>引用去向</button>
+            <button onClick={(event) => { event.stopPropagation(); run('card.trace', { cardId: card.id }); }}>
+              <CornerUpLeft size={11} aria-hidden="true" />出处回查
+            </button>
+            <button onClick={(event) => { event.stopPropagation(); run('card.used', { cardId: card.id }); }}>
+              <ArrowUpRight size={11} aria-hidden="true" />引用去向
+            </button>
             {drifted && <span className="canvas-drift">出处已更新</span>}
           </div>
         </>}

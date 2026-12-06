@@ -4,10 +4,30 @@
   --ink: #272923;
   --muted: #75766e;
   --line: #e3e0d9;
+  --line-strong: #d8d3c7;
+  --line-soft: #edebe4;
   --accent: #9b4335;
   --soft: #f5e8e3;
   --green: #527363;
   --gold: #a47c3d;
+
+  /* elevation: resting → hover → dragging */
+  --elev-1: 0 1px 2px #2729230d, 0 1px 3px #2729230a;
+  --elev-2: 0 2px 8px -2px #2729231f, 0 1px 3px #2729230d;
+  --elev-3: 0 14px 28px -12px #27292345, 0 3px 8px #27292314;
+
+  --radius-card: 8px;
+
+  /* per-kind hairline accents, kept in one place so cards stay systematic */
+  --kind-source: #c8b18d;
+  --kind-insight: #c69a55;
+  --kind-question: #8fa08c;
+  --kind-option: #8397ad;
+  --kind-decision: #527363;
+  --kind-image: #8397ad;
+  --kind-link: #6f8f8f;
+  --kind-file: #a08361;
+
   --font-sans: Inter, "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-serif: "Noto Serif CJK SC", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
