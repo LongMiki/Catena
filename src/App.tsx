@@ -98,6 +98,7 @@ export function App() {
             {projectLoading ? '读取项目中…' : storageConflict ? '保存冲突' :
               storageStatus === 'saved' ? '已保存' : storageStatus === 'saving' ? '保存中…' : '存储异常'}
           </small>
+          <small className="catena-build" title="当前运行的构建">{__APP_BUILD__}</small>
           {storageStatus === 'error' && <button onClick={() => switchMode('system.emergencyExport', {
             onFileResult: setEmergency
           })}>应急导出私有数据</button>}

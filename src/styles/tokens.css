@@ -138,3 +138,7 @@ body {
 .catena-header .catena-header-files .catena-help-button { width: 28px; padding: 0; display: inline-grid; place-items: center; color: var(--muted); }
 .catena-header .catena-header-files .catena-help-button:hover { color: var(--accent); }
 .catena-header .catena-header-files small { font-size: 11px; letter-spacing: .01em; }
+.catena-build {
+  font: 10px/1 var(--font-mono); color: var(--muted); opacity: .55;
+  letter-spacing: .02em; user-select: all;
+}

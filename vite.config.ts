@@ -32,6 +32,13 @@ function appShellWorker(): import('vite').Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), appShellWorker()],
+  define: {
+    // Stamped into the bundle so a stale service-worker cache is obvious: the
+    // header shows which build the browser is actually running.
+    __APP_BUILD__: JSON.stringify(
+      `v${JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version}·${Date.now().toString(36).slice(-5)}`
+    )
+  },
   build: {
     rollupOptions: {
       output: {
