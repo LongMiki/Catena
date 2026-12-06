@@ -1,0 +1,98 @@
+import { useState, type DragEvent } from 'react';
+import { ArchiveRestore, ChevronDown, ChevronRight, Lock, Search } from 'lucide-react';
+import { useCatenaStore } from '../../store/useCatenaStore';
+import { CARD_KINDS, getCardDisplayTitle, getCurrentRevision, type Card } from '../../types/schema';
+import { CARD_KIND_MIME, CARD_REF_MIME, type WorkspaceDispatch } from '../workspace/workspaceActions';
+
+function dragItem(event: DragEvent, mime: string, value: string) {
+  event.dataTransfer.setData(mime, value);
+  event.dataTransfer.effectAllowed = 'copy';
+}
+
+export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
+  const { mode, project, selection, sidebarLibrary: library, sidebarArchive: archive, collapsedGroupIds } = useCatenaStore();
+  const isCanvas = mode === 'canvas';
+  const [query, setQuery] = useState('');
+  const [target, setTarget] = useState('');
+  const term = query.trim().toLocaleLowerCase();
+  const matches = (card: Card) =>
+    [getCardDisplayTitle(card), CARD_KINDS[card.kind].label, getCurrentRevision(card)?.body]
+      .some((text) => text?.toLocaleLowerCase().includes(term));
+  const cards = project.cards.filter((card) => card.archived === archive && matches(card));
+  const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
+
+  const layerRow = (card: Card) => <div key={card.id} className="catena-layer-row">
+    <button className="catena-layer-name" data-testid={`layer-card-${card.id}`} aria-pressed={selection.cardIds.includes(card.id)}
+      disabled={archive} onClick={(event) => run(event.shiftKey ? 'selection.toggleCard' : 'card.reveal', { cardId: card.id })}>
+      {card.private && <Lock size={12} aria-label="私人" />}
+      <span>{getCardDisplayTitle(card)}</span>
+    </button>
+    {archive && <button title="恢复卡片" aria-label={`恢复 ${getCardDisplayTitle(card)}`}
+      onClick={() => run('card.restore', { cardId: card.id })}><ArchiveRestore size={14} /></button>}
+  </div>;
+
+  function addReference(id: string, section: string | undefined) {
+    const card = project.cards.find((item) => item.id === id);
+    if (section && card && !card.archived && card.kind !== 'heading') {
+      run('projection.add', { cardIds: [id], sectionId: section });
+    }
+  }
+
+  return <aside className="catena-left-sidebar" aria-label={isCanvas ? '画布侧栏' : 'Aurea 侧栏'}>
+    <div className="catena-side-tabs" aria-label="侧栏视图">
+      <button data-testid="sidebar-outline" aria-pressed={!library} onClick={() => { run('sidebar.outline'); setQuery(''); }}>{isCanvas ? '图层' : '章节大纲'}</button>
+      <button data-testid="sidebar-library" aria-pressed={library} onClick={() => { run('sidebar.library'); setQuery(''); }}>{isCanvas ? '组件库' : '可引用材料库'}</button>
+    </div>
+    {(!library && isCanvas || library && !isCanvas) && <label className="catena-side-search">
+      <Search size={14} /><input aria-label={isCanvas ? '搜索图层' : '搜索材料'} placeholder={isCanvas ? '搜索图层' : '搜索材料'}
+        value={query} onChange={(event) => setQuery(event.target.value)} />
+    </label>}
+    {isCanvas && !library && <>
+      <button className="catena-archive-switch" aria-pressed={archive} onClick={() => run('sidebar.archive')}>{archive ? '返回现用图层' : '查看归档'}</button>
+      {!archive && project.groups.map((group) => {
+        const members = cards.filter((card) => card.group === group.id);
+        if (!members.length) return null;
+        const open = term !== '' || !collapsedGroupIds.includes(group.id);
+        return <section key={group.id} className="catena-layer-group">
+          <button aria-expanded={open} onClick={() => run('sidebar.group', { groupId: group.id })}>
+            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{group.title}
+          </button>
+          {open && <div>{members.map(layerRow)}</div>}
+        </section>;
+      })}
+      {cards.filter((card) => archive || !project.groups.some((group) => group.id === card.group)).map(layerRow)}
+      {!cards.length && <p className="canvas-muted">{archive ? '没有归档卡片' : '没有匹配的图层'}</p>}
+    </>}
+    {isCanvas && library && <div className="catena-library-grid">
+      {Object.entries(CARD_KINDS).map(([kind, definition]) => <button key={kind} data-testid={`component-${kind}`} draggable
+        onDragStart={(event) => dragItem(event, CARD_KIND_MIME, kind)}
+        onClick={() => run('note.new', { cardKind: kind as keyof typeof CARD_KINDS })}>{definition.label}</button>)}
+    </div>}
+    {!isCanvas && !library && <>
+      <button className="catena-layer-name" onClick={() => run('report.selectDocument')}>{project.report.title || '未命名成果'}</button>
+      {project.report.sections.map((section) => <section key={section.id} className="catena-outline-section"
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes(CARD_REF_MIME)) event.preventDefault();
+        }} onDrop={(event) => {
+          event.preventDefault();
+          addReference(event.dataTransfer.getData(CARD_REF_MIME), section.id);
+        }}>
+        <button className="catena-layer-name" onClick={() => run('report.openSection', { sectionId: section.id })}>{section.title || '未命名章节'}</button>
+        {section.blocks.map((block) => <button key={block.id} className="catena-outline-block"
+          aria-pressed={selection.blockId === block.id}
+          onClick={() => run('report.openBlock', { blockId: block.id })}>{block.heading || getCardDisplayTitle(project.cards.find((card) => card.id === block.refs[0]))}</button>)}
+      </section>)}
+    </>}
+    {!isCanvas && library && <>
+      <label className="catena-material-target">加入章节<select value={sectionId ?? ''} onChange={(event) => setTarget(event.target.value)}>
+        {project.report.sections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
+      </select></label>
+      {project.cards.filter((card) => !card.archived && card.kind !== 'heading' && matches(card)).map((card) =>
+        <button key={card.id} className="catena-material" draggable aria-label={`加入 ${getCardDisplayTitle(card)}`}
+          disabled={!sectionId} onDragStart={(event) => dragItem(event, CARD_REF_MIME, card.id)}
+          onClick={() => addReference(card.id, sectionId)}>
+          <span>{getCardDisplayTitle(card)}</span>{card.private && <Lock size={12} aria-label="私人" />}
+        </button>)}
+    </>}
+  </aside>;
+}

@@ -1,0 +1,87 @@
+# Catena（纂）
+
+> **一次积累，多种表达** — 面向研究驱动型设计与创作的本地优先空间编纂与同源发布工具。
+
+Catena 解决从私人杂乱思考到对外可读成果之间的**机械重复与上下文断裂**问题。你可以在自由画布中零摩擦捕获素材、渐进补充语义关系与原文溯源，再通过**活引用**将选定内容投影为 **Aurea** 成果章节，最终经白名单审批冻结为可离线独立打开的 HTML / 精选 JSON 快照。
+
+## 核心特性（P0 闭环）
+- **自由捕获（不强制分类）**：粘贴文本、链接、图片或附件即刻落盘，标题与来源可后补。
+- **可追溯语义关系**：支持 `来源于 (derived_from)`、`支持`、`反驳 / 限制`、`回应`、`一般关联`；内置 DAG 防循环来源校验与源卡修订漂移提示。
+- **Aurea 同源表达**：同一对象可被阅读块、图文块、依据关系图、双方案比较块活引用；修改源卡正文时草稿实时同步，不复制正文。
+- **白名单发布与隐私边界**：发布前逐项确认公开范围；私人卡片默认硬阻断，绝不进入公开 HTML/JSON 源码；历史发布快照永久冻结。
+- **本地优先与零云端 AI 依赖**：全部数据保存在本地浏览器 IndexedDB，无须注册账号，无云端推理费用；支持完整私有 ZIP 备份与跨浏览器恢复。
+
+## 技术栈
+- **前端工程**：Vite + React 19 + TypeScript (strict)
+- **空间画布**：`@xyflow/react`
+- **状态与事务**：Zustand + Immer + 统一 `ActionRegistry` / `SelectionEngine` / `HistoryEngine`
+- **本地存储与打包**：Dexie.js (IndexedDB + Blob) + `fflate` (ZIP) + DOMPurify
+- **测试体系**：Vitest（核心引擎单测）+ Playwright（真实浏览器 E2E 与离线 `file://` 验收）
+
+## 快速开始
+```bash
+# 1. 使用 .node-version 指定的 Node.js 24.12.0 安装锁定依赖
+npm ci
+
+# 2. 运行核心引擎单元测试
+npm test
+
+# 3. 启动本地开发服务器
+npm run dev
+
+# 4. 构建生产静态包（可直接部署至 Cloudflare Pages / Netlify / GitHub Pages）
+npm run build
+
+# 5. 安装测试浏览器并运行端到端自动化测试
+npx playwright install chromium
+npx playwright test
+```
+
+也可以设置环境变量 `CATENA_CHROMIUM_EXECUTABLE`，用本机 Chromium 或 Edge 执行 Playwright。
+
+## 静态部署与离线应用
+
+| 平台 | 构建与发布 |
+| --- | --- |
+| Cloudflare Pages | 构建命令 `npm run build`，构建输出目录 `dist`。见 [Cloudflare Pages 构建配置](https://developers.cloudflare.com/pages/configuration/build-configuration/) |
+| Netlify | 构建命令 `npm run build`，发布目录 `dist`。见 [Vite on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/) |
+| GitHub Pages | 将 `dist/` 目录作为 Pages 静态产物上传。构建产物采用相对路径，同一份产物可用在根域名或仓库子路径。见 [GitHub Pages 发布配置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) |
+
+GitHub 仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。工作流在 PR 和推送时检查类型、单测、构建和真实浏览器 E2E。默认分支通过后只上传通过文件白名单校验的 `dist/`，并使用部署步骤返回的实际 URL 验证 Manifest、Service Worker、离线重开和本地保存。测试下载和私有 ZIP 留在本地测试目录。也可手动复验已部署站点。
+
+```bash
+npm run test:pages -- https://owner.github.io/repository/
+```
+
+用 `npm run preview` 预览生产构建。PWA 在 HTTPS 或 localhost 的生产构建中注册 Service Worker，首次在线加载并完成缓存后可离线重开。项目内容和附件保存在浏览器的 IndexedDB。换域名或浏览器时可用私有 ZIP 迁移。Aurea 导出的独立 HTML 可直接用 `file://` 打开。
+
+## 目录结构
+```text
+catena-starter/
+├── AGENTS.md                 # AI 辅助研发（Codex/Cursor）工程宪法
+├── CODEX_TASKS.md            # 分步施工任务单与验收指令
+├── docs/
+│   ├── 01_机会与竞品.md       # 竞品与证据基线
+│   ├── 03_产品定义.md         # 产品边界、对象模型与 P0 验收标准
+│   ├── 04_交互与视觉规范.md   # 冻结版交互、视觉 Token 与动作表
+│   ├── USER_TEST_KIT.md      # 真实作者对照任务卡与读者盲测记录表
+│   ├── LAUNCH_VIDEO_SCRIPT.md# 宣发视频分镜脚本与社媒文案
+│   └── reference/            # V0.5 / V0.6 单文件交互原型参考
+├── fixtures/                 # 标准测试项目数据（含 PRIVATE-TEST 探针）
+├── src/
+│   ├── types/schema.ts       # 核心 TS 数据契约与运行时校验
+│   ├── engines/              # 7 大纯逻辑引擎（选区/事务/语义/引用/编译/备份/动作）
+│   ├── db/dexie.ts           # IndexedDB + Blob 本地持久化层
+│   ├── store/                # Zustand 统一状态管理
+│   └── styles/tokens.css     # Catena / Aurea 纸感视觉系统
+└── tests/
+    ├── unit/                 # Vitest 核心不变量单元测试
+    └── e2e/                  # Playwright 全链路自动化测试
+```
+
+## 隐私与备份说明
+- **私有备份 ZIP** 包含项目全部卡片、修订、图片附件与私人对象，**请勿直接分享给第三方**。
+- **公开交付 HTML / JSON** 严格按发布清单白名单生成，不含未勾选或私人内容；外部来源链接需联网访问，已批准摘录与图片支持离线阅读。
+
+## License
+MIT License — 详见 [LICENSE](./LICENSE)。

@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Catena（纂）",
+  "short_name": "Catena",
+  "description": "本地优先的空间编纂与同源发布工具",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#9b4335",
+  "icons": [
+    { "src": "icons/catena-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/catena-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

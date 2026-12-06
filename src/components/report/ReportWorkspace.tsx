@@ -1,0 +1,75 @@
+import { useEffect, useRef } from 'react';
+import { useCatenaStore } from '../../store/useCatenaStore';
+import { BLOCK_LABELS, getLiveCard } from '../../types/schema';
+import { RightInspector } from '../inspector/RightInspector';
+import { LeftSidebar } from '../sidebar/LeftSidebar';
+import { LiveBlockPreview } from './LiveBlockPreview';
+import { CARD_REF_MIME, runWorkspaceAction as run } from '../workspace/workspaceActions';
+import { DraftField } from './DraftField';
+
+export function ReportWorkspace() {
+  const { project, selection, canUndo, canRedo } = useCatenaStore();
+  const blockRef = useRef<HTMLElement>(null);
+  const selectedSection = project.report.sections.find((section) => section.blocks.some((block) => block.id === selection.blockId));
+  const selectedSectionId = selectedSection?.id;
+  const selectedIndex = selectedSection?.blocks.findIndex((block) => block.id === selection.blockId);
+  useEffect(() => {
+    blockRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selection.blockId, selectedSectionId, selectedIndex]);
+
+  return <main className="canvas-workspace catena-report-workspace">
+    <LeftSidebar run={run} />
+    <div className="catena-report-scroll" aria-label="Aurea 成果草稿" tabIndex={-1} data-workspace-focus>
+      <div className="catena-report-toolbar">
+        <button onClick={() => run('report.selectDocument')}>文档属性</button>
+        <button data-testid="report-add-section" onClick={() => run('report.addSection')}>新建章节</button>
+        <button disabled={!canUndo()} onClick={() => run('history.undo')}>撤销</button>
+        <button disabled={!canRedo()} onClick={() => run('history.redo')}>重做</button>
+      </div>
+      <article className="catena-report-paper">
+        <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}
+          onFocus={() => run('report.selectDocument')}
+          className="catena-paper-title" onCommit={(value) => run('report.field', { reportField: 'title', value })} /></h1>
+        <DraftField inline multiline label="草稿导语" placeholder="添加导语" value={project.report.intro}
+          onFocus={() => run('report.selectDocument')}
+          className="catena-paper-intro" onCommit={(value) => run('report.field', { reportField: 'intro', value })} />
+        {project.report.sections.map((section) => <section id={'section-' + section.id} key={section.id}
+          data-testid="report-section" data-section-id={section.id}
+          aria-label={section.title} className="catena-report-section"
+          onDragOver={(event) => {
+            if (event.dataTransfer.types.includes(CARD_REF_MIME)) {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'copy';
+            }
+          }}
+          onDrop={(event) => {
+            if (!event.dataTransfer.types.includes(CARD_REF_MIME)) return;
+            event.preventDefault();
+            const id = event.dataTransfer.getData(CARD_REF_MIME);
+            const card = getLiveCard(project, id);
+            if (card && card.kind !== 'heading') run('projection.add', { cardIds: [id], sectionId: section.id });
+          }}>
+          <h2><DraftField inline label={`草稿章节标题 · ${section.title || '未命名章节'}`}
+            testId="report-section-title"
+            onFocus={() => run('report.selectDocument')}
+            className="catena-paper-section-title" placeholder="未命名章节" value={section.title}
+            onCommit={(value) => run('report.sectionTitle', { sectionId: section.id, value })} /></h2>
+          {section.blocks.map((block) => <section key={block.id}
+            data-testid={`report-block-${block.id}`} data-block-kind={block.kind}
+            ref={selection.blockId === block.id ? blockRef : undefined}
+            className={`catena-report-block${selection.blockId === block.id ? ' is-selected' : ''}`}>
+            <button aria-pressed={selection.blockId === block.id} className="catena-block-select"
+              onClick={() => run('report.openBlock', { blockId: block.id })}>选择{BLOCK_LABELS[block.kind]}</button>
+            <LiveBlockPreview project={project} block={block} run={run} captionEditor={
+              <DraftField inline multiline label="草稿读者说明" placeholder="添加读者说明" value={block.caption}
+                onFocus={() => run('report.openBlock', { blockId: block.id })}
+                className="catena-paper-caption" onCommit={(value) => run('report.blockField', { blockId: block.id, blockField: 'caption', value })} />
+            } />
+          </section>)}
+          {!section.blocks.length && <p className="canvas-muted">可从材料库加入本节。</p>}
+        </section>)}
+      </article>
+    </div>
+    <RightInspector run={run} />
+  </main>;
+}

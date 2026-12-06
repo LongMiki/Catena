@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 3,
+  "id": "demo-catena-01",
+  "title": "从思考到表达",
+  "cards": [
+    {
+      "id": "H01",
+      "kind": "heading",
+      "title": "思考如何成为成果",
+      "x": 38,
+      "y": 44,
+      "w": 650,
+      "h": 76,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-h01",
+          "body": "FIELD NOTES / 公开反馈转述 · 示例设计议题",
+          "source": "",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-h01",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "U07",
+      "kind": "source",
+      "title": "汇报中的重复整理",
+      "x": 38,
+      "y": 145,
+      "w": 248,
+      "h": 157,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-u07",
+          "body": "详细报告太长难读，演示时另外制作精简版。",
+          "source": "https://www.reddit.com/r/UXResearch/comments/1b70q3f/",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-u07",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "U05",
+      "kind": "source",
+      "title": "现有模板已经足够",
+      "x": 323,
+      "y": 125,
+      "w": 245,
+      "h": 177,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-u05",
+          "body": "报告采用幻灯片结构，能较快删减形成演示。",
+          "source": "https://www.reddit.com/r/UXResearch/comments/1b70q3f/",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-u05",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "C01",
+      "kind": "insight",
+      "title": "减少机械重复，不替代思考",
+      "x": 210,
+      "y": 335,
+      "w": 285,
+      "h": 163,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-c01",
+          "body": "需要验证同一组材料能否直接服务于研究、比较与成果表达。",
+          "source": "",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-c01",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "U09",
+      "kind": "source",
+      "title": "不同受众的阅读深度",
+      "x": 556,
+      "y": 319,
+      "w": 260,
+      "h": 170,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-u09",
+          "body": "分层摘要并链接详细文档，适应受众平台；指出幻灯片归档可能丢上下文。",
+          "source": "https://www.reddit.com/r/UXResearch/comments/17s6dbc/",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-u09",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "Q01",
+      "kind": "question",
+      "title": "怎样复用同一份内容？",
+      "x": 608,
+      "y": 142,
+      "w": 223,
+      "h": 174,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-q01",
+          "body": "保留来源与反例，让作者可编辑，让读者可理解。",
+          "source": "",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-q01",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "A01",
+      "kind": "option",
+      "title": "A / 独立副本",
+      "x": 38,
+      "y": 535,
+      "w": 250,
+      "h": 180,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-a01",
+          "body": "成熟模板的低学习成本。",
+          "source": "本项目自制概念示意 · 非真实用户验证",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-a01",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "B01",
+      "kind": "option",
+      "title": "B / 同源投影",
+      "x": 323,
+      "y": 535,
+      "w": 250,
+      "h": 180,
+      "group": null,
+      "private": false,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-b01",
+          "body": "避免重复维护正文与来源。",
+          "source": "本项目自制概念示意 · 非真实用户验证",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-b01",
+      "at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "PVT",
+      "kind": "fragment",
+      "title": "私人备忘",
+      "x": 614,
+      "y": 578,
+      "w": 207,
+      "h": 145,
+      "group": null,
+      "private": true,
+      "archived": false,
+      "rev": [
+        {
+          "id": "rev-pvt",
+          "body": "PRIVATE-TEST · 不可公开的内部记录",
+          "source": "",
+          "asset": null,
+          "at": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "current": "rev-pvt",
+      "at": "2026-12-01T00:00:00.000Z"
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-1",
+      "from": "C01",
+      "to": "U07",
+      "type": "derived_from",
+      "note": "示例归纳",
+      "based": "rev-u07"
+    },
+    {
+      "id": "rel-2",
+      "from": "U05",
+      "to": "C01",
+      "type": "challenges",
+      "note": "现有替代方式可行",
+      "based": null
+    },
+    {
+      "id": "rel-3",
+      "from": "U09",
+      "to": "C01",
+      "type": "supports",
+      "note": "分层阅读需求",
+      "based": null
+    },
+    {
+      "id": "rel-4",
+      "from": "C01",
+      "to": "Q01",
+      "type": "addresses",
+      "note": "",
+      "based": null
+    }
+  ],
+  "groups": [],
+  "report": {
+    "title": "从研究到表达",
+    "intro": "公开反馈揭示了从设计材料到交付之间的转换成本，也提示已有工具能够解决部分问题。以下为概念研究与暂定策略。",
+    "sections": [
+      {
+        "id": "S1",
+        "title": "01 / 研究发现",
+        "blocks": [
+          {
+            "id": "B1",
+            "kind": "reading",
+            "refs": [
+              "C01"
+            ],
+            "caption": "暂定判断，不代表真实用户验证。"
+          },
+          {
+            "id": "B2",
+            "kind": "evidence",
+            "refs": [
+              "C01"
+            ],
+            "caption": ""
+          }
+        ]
+      },
+      {
+        "id": "S2",
+        "title": "02 / 两种路径",
+        "blocks": [
+          {
+            "id": "B3",
+            "kind": "compare",
+            "refs": [
+              "A01",
+              "B01"
+            ],
+            "caption": "项目自制示意，尚未进行真人对照。",
+            "criterion": "同一内容修改后的维护成本",
+            "reason": "暂定探索 B；若现有模板已经足够，则收缩。"
+          }
+        ]
+      }
+    ]
+  },
+  "releases": []
+}

@@ -1,0 +1,2328 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catena — 空间编纂工具 (V0.6)</title><style>
+:root{--paper:#f3f1ec;--panel:#fffefa;--ink:#272923;--muted:#74766e;--line:#e3e0d8;--accent:#993f32;--soft:#f4e7df;--green:#527363;--gold:#a47c3d}*{box-sizing:border-box}body{margin:0;font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans CJK SC','Microsoft YaHei',sans-serif;color:var(--ink);background:var(--paper)}button,input,textarea,select{font:inherit;color:inherit}button{border:1px solid transparent;background:transparent;cursor:pointer;border-radius:5px;padding:6px 9px;white-space:nowrap}button:hover{background:#eeece5}button:disabled{opacity:.35;cursor:not-allowed}button.primary{background:var(--accent);color:white}button.outline{border-color:var(--line);background:var(--panel)}button.active{background:var(--soft);color:var(--accent)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}input,textarea,select{border:1px solid var(--line);border-radius:5px;padding:7px;background:white;width:100%;min-width:0}textarea{resize:vertical;line-height:1.65}h1,h2,h3,p{margin:0}a{color:var(--accent);overflow-wrap:anywhere}small,.muted{color:var(--muted);font-size:11px}.icon{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}.row{display:flex;align-items:center;gap:7px}.between{justify-content:space-between}.grow{flex:1;min-width:0}.stack{display:grid;gap:9px}.sep{height:1px;background:var(--line)}.tag{font-size:10px;color:var(--muted);letter-spacing:.035em}.pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 6px;border-radius:4px;background:#eeeae1;color:#726c5e}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}.danger{color:var(--accent)}.hidden{display:none!important}header{height:54px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 15px;gap:12px;position:relative;z-index:10}.brand{font-weight:650;font-size:19px;letter-spacing:-.8px;display:flex;align-items:center;gap:8px}.mark{display:grid;place-items:center;background:var(--accent);color:#fffefa;font:20px 'Noto Serif CJK SC',serif;width:29px;height:29px;border-radius:6px}.headerdiv{height:25px;width:1px;background:var(--line);margin:0 7px}.projecttitle{font-size:12px;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav{display:flex;gap:3px;background:#f3f1ec;border-radius:7px;padding:3px}.nav button{padding:5px 14px;font-size:12px}.nav button.active{background:white;box-shadow:0 1px 3px #0000000c;color:var(--ink)}.shell{height:calc(100vh - 54px);display:grid;grid-template-columns:226px minmax(0,1fr) 270px;overflow:hidden}.shell.leftoff{grid-template-columns:0 minmax(0,1fr) 270px}.shell.rightoff{grid-template-columns:226px minmax(0,1fr) 0}.shell.leftoff.rightoff{grid-template-columns:0 minmax(0,1fr) 0}.sidebar{min-width:0;background:var(--panel);display:flex;flex-direction:column;overflow:hidden}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}.sidehead{padding:13px 13px 8px}.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 12px;gap:13px}.tabs button{border-radius:0;padding:9px 0;border-bottom:2px solid transparent;color:var(--muted);font-size:12px}.tabs button.active{background:none;color:var(--ink);border-color:var(--accent);font-weight:600}.sidebody{overflow:auto;flex:1;min-height:0;padding:12px}.label{font-size:11px;font-weight:600;letter-spacing:.025em;color:#777970;margin:0 0 8px}.search{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:0 7px}.search input{border:0;background:transparent;padding:6px 2px;outline:none}.layer{width:100%;display:flex;align-items:center;gap:7px;text-align:left;padding:7px 5px;color:#555951;font-size:12px;border-radius:4px;min-height:32px}.layer .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.layer.selected{background:var(--soft);color:var(--accent)}.layer:hover{background:#f1efe9}.layer.selected:hover{background:#f4e4dd}.layer .icon{width:15px;height:15px}.group-row{font-weight:600}.component-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.component{height:77px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;background:#f8f6f1;border:1px solid var(--line);padding:9px;text-align:left;font-size:11px}.component .icon{width:21px;height:21px;color:#676a61}.component:hover{border-color:#c8aaa0;background:#fcf3ed}.sidefoot{padding:11px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}.sidefoot button{padding:4px}.stage{position:relative;min-width:0;overflow:hidden;background:#f4f2ed}.viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;background-image:radial-gradient(#b6b3a6aa .8px,transparent .8px);background-size:20px 20px;cursor:default}.world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;user-select:none}.node{position:absolute;background:var(--panel);border:1px solid #d8d5cd;border-radius:7px;padding:14px;cursor:grab;overflow:hidden;box-shadow:0 2px 6px #29251d07;display:flex;flex-direction:column;gap:8px}.node:hover{border-color:#b9b4a8}.node.selected{z-index:2;outline:1.6px solid var(--accent);outline-offset:3px}.node.insight{background:#fbf6ea;border-color:#d6c39b}.node.question{background:#f4f6ef;border-color:#c4d0be}.node.option{background:#f8f6fa;border-color:#d9d1e2}.node.decision{border-top:3px solid var(--green)}.node.heading{border:none;background:transparent;box-shadow:none;padding:0;overflow:visible}.node.private{border-style:dashed}.node .kind{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:5px}.node .kind .icon{width:13px;height:13px}.node .ntitle{font-weight:600;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.node .nbody{font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;flex:1}.node.heading .ntitle{font:500 30px/1.3 'Noto Serif CJK SC',Georgia,serif;letter-spacing:-.04em}.node.heading .nbody{font-size:12px;color:var(--muted)}.node img{width:100%;height:105px;object-fit:contain;background:#f1efe8;border-radius:3px}.node.image .nbody{flex:none;font-size:11px;white-space:nowrap;text-overflow:ellipsis}.node.image{gap:6px}.node .inline-edit{position:absolute;inset:0;z-index:6;background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:5px;cursor:default}.node .inline-edit textarea{flex:1;min-height:48px;resize:none;font-size:12px}.node .inline-edit input{font-size:12px}.node .inline-edit button{font-size:11px;padding:4px 7px}.node .foot{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:5px;align-items:center}.node .foot button{padding:1px 2px;font-size:10px;color:var(--accent)}.node .handle{position:absolute;bottom:0;right:0;width:15px;height:15px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 49%,#ad8b80 50%,#ad8b80 57%,transparent 58%,transparent 69%,#ad8b80 70%,#ad8b80 77%,transparent 78%);display:none}.node.selected .handle{display:block}.node .port{position:absolute;right:0;top:45%;width:13px;height:25px;background:#f3e4da;border:1px solid #b98d7d;color:var(--accent);display:none;cursor:crosshair;padding:0;line-height:20px}.node.selected .port,.node:hover .port{display:block}.node.dim{visibility:hidden;pointer-events:none}.group{position:absolute;border:1px solid #d4cfc0;background:#eae6dc48;border-radius:7px;pointer-events:none}.glabel{position:absolute;top:-25px;left:0;font-size:11px;color:#777568;pointer-events:auto;cursor:grab;background:var(--paper);padding:2px 4px}.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.edgepath{pointer-events:stroke;cursor:pointer}.edgelabel{font-size:10px;paint-order:stroke;stroke:#f4f2ed;stroke-width:5px;stroke-linejoin:round;pointer-events:none}.toolstrip{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 3px 14px #28251a0a}.toolstrip button{width:35px;height:34px;padding:0;display:grid;place-items:center}.toolstrip .bar{width:1px;height:22px;background:var(--line);margin:0 3px}.bottomtools{position:absolute;bottom:14px;right:15px;display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:3px;z-index:3}.bottomtools button{padding:5px 8px}.context{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 25px #29251d18;z-index:4}.context button{font-size:12px}.context small{padding:0 5px}.canvashelp{position:absolute;bottom:16px;left:13px;color:var(--muted);font-size:10px;pointer-events:none}.canvascrumb{position:absolute;left:14px;top:17px;font-size:11px;color:var(--muted);pointer-events:none}.selectionbox{position:absolute;border:1px solid var(--accent);background:#993f3214;pointer-events:none;z-index:2}.inspector-section{padding:13px 12px;border-bottom:1px solid var(--line);display:grid;gap:8px}.inspector-section h3{font-size:12px;font-weight:600}.inspector-section label{font-size:11px;color:var(--muted);display:grid;gap:4px}.inspector-section textarea{font-size:12px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}.inspector-section label.row{display:flex;align-items:center;gap:7px}.inspector-section .full{width:100%;text-align:left}.inspector-section .relationrow{font-size:11px;display:flex;align-items:center;gap:6px;text-align:left;width:100%;white-space:normal}.relationrow span{flex:1}.empty{border:1px dashed #d8d3c7;border-radius:6px;padding:18px 12px;text-align:center;color:var(--muted);font-size:12px}.inspector-scroll{overflow:auto;flex:1}.toast{position:fixed;top:62px;left:50%;transform:translateX(-50%);background:#302e28;color:white;border-radius:6px;padding:9px 15px;z-index:100;box-shadow:0 5px 20px #0002;font-size:12px;max-width:80%;pointer-events:none}.paperstage{height:100%;overflow:auto;padding:28px 32px 100px;background:#eae8e1}.docbar{max-width:740px;margin:0 auto 13px;display:flex;justify-content:space-between;gap:8px;align-items:center}.paper{max-width:740px;margin:0 auto;background:#fffefa;padding:48px 52px 55px;min-height:680px;box-shadow:0 4px 22px #29251d0a;border:1px solid #d9d6cc}.paper .eyebrow{font-size:10px;letter-spacing:.19em;color:var(--accent);margin-bottom:14px}.paper h1{font:500 36px/1.3 'Noto Serif CJK SC',Georgia,serif;letter-spacing:-.035em;margin:0 0 12px}.paper .lead{font-size:13px;color:#74766e;line-height:1.8;margin-bottom:28px}.sectiontitle{font:500 23px/1.4 'Noto Serif CJK SC',Georgia,serif;margin:22px 0 10px}.reportblock{position:relative;border-top:1px solid var(--line);padding:18px 0 15px;cursor:pointer;outline:2px solid transparent;outline-offset:6px}.reportblock:hover{outline-color:#e7dfd5}.reportblock.sel{outline-color:#c29588}.reportblock h3{font-size:16px;font-weight:600;margin:5px 0 8px}.reportblock p,.readbody{font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}.reportblock img,.readbody img{max-width:100%;max-height:330px;object-fit:contain;border-radius:3px;margin:7px 0}.blockkind{font-size:10px;letter-spacing:.09em;color:var(--accent)}.blockactions{position:absolute;right:0;top:7px;display:flex;gap:2px;background:#fffefa;opacity:0}.reportblock:hover .blockactions,.reportblock.sel .blockactions{opacity:1}.blockactions button{padding:3px 5px}.evidence{margin:7px 0;padding:8px 10px;border-left:2px solid #b79a67;background:#f6f3eb;font-size:12px}.evidence summary{cursor:pointer}.evidence-map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start;margin:12px 0}.evidence-hub{padding:14px;background:#faf6eb;border:1px solid #dac9a5;border-radius:5px;position:relative}.evidence-hub:after{content:"";position:absolute;top:23px;left:100%;width:23px;border-top:1px solid #c5bba4}.evidence-hub .readbody h3{font-size:14px}.maplabel{display:block;color:#8a7656;font-size:10px;letter-spacing:.045em;margin-bottom:8px}.evidence-branches{border-left:1px solid #c5bba4;padding-left:12px;display:grid;gap:10px}.branch{position:relative}.branch:before{content:"";position:absolute;top:7px;right:100%;width:12px;border-top:1px solid #c5bba4}.branch .evidence{margin:0;padding:7px 8px}.branch.supports .maplabel{color:#527363}.branch.challenges .maplabel{color:#993f32}.branch.supports .evidence{border-color:#527363;background:#f1f4ef}.branch.challenges .evidence{border-color:#993f32;background:#f7eeea}.visual-block .readbody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:9px;align-items:start}.visual-block .readbody h3{grid-column:1/-1}.visual-block .readbody img{width:100%;grid-row:2/5}.visual-block .readbody a{grid-column:2}@media(max-width:650px){.evidence-map,.visual-block .readbody{grid-template-columns:1fr}.evidence-hub:after{display:none}.evidence-branches{padding-left:10px}.visual-block .readbody img,.visual-block .readbody a{grid-column:auto;grid-row:auto}}.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.compare>div{border:1px solid var(--line);padding:13px;border-radius:5px}.docdrop{border:1px dashed #c5bfb1;border-radius:5px;padding:13px;text-align:center;color:var(--muted);font-size:12px;margin-top:14px}.docdrop.over{background:var(--soft);border-color:var(--accent)}.previewwrap{position:absolute;inset:0;background:#eae8e1;overflow:auto;padding:25px 24px 80px}.previewwrap .paper{max-width:820px}.approve{background:var(--panel);padding:13px;border:1px solid var(--line);border-radius:7px;margin:0 auto 15px;max-width:820px}.approve label{display:flex;align-items:start;gap:8px;margin:7px 0;font-size:12px}.approve input[type=checkbox]{width:auto;margin-top:4px}.approve .row{flex-wrap:wrap}.previewnotice{color:var(--accent);font-size:11px}.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}dialog{border:1px solid var(--line);border-radius:12px;width:min(500px,94vw);background:var(--panel);color:var(--ink);padding:24px;box-shadow:0 20px 80px #0003}dialog::backdrop{background:#29251d50}dialog h2{font-size:20px;font-weight:600}dialog label{font-size:12px;color:var(--muted);display:grid;gap:4px;margin:10px 0}dialog .actions{display:flex;gap:7px;justify-content:flex-end;margin-top:18px}dialog p{font-size:13px;line-height:1.7}.mini{height:100%;display:grid;place-items:center;color:var(--muted)}@media(max-width:1050px){.shell{grid-template-columns:190px minmax(0,1fr) 236px}.shell.leftoff{grid-template-columns:0 minmax(0,1fr) 236px}.shell.rightoff{grid-template-columns:190px minmax(0,1fr) 0}.headerdiv,.save-text{display:none}.context{bottom:58px}.paper{padding:30px}}@media(max-width:740px){.shell,.shell.leftoff,.shell.rightoff{grid-template-columns:0 minmax(0,1fr) 0}.projecttitle,.nav button span,.desktop{display:none}.paperstage{padding:15px}.paper{padding:24px}.compare{grid-template-columns:1fr}.context{max-width:96%;flex-wrap:wrap}.canvashelp{display:none}}
+
+:root{--paper:#f5f4f0;--panel:#fffefa;--line:#e3e0d9;--accent:#9b4335;--soft:#f5e8e3;--muted:#75766e}body{font-family:Inter,"Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:-.012em}.viewport{background-color:#f4f3ef;background-image:radial-gradient(#b7b3a375 .65px,transparent .65px);background-size:24px 24px}.node{border-radius:5px;box-shadow:0 2px 5px #25221508;padding:14px;gap:9px;transition:border-color .12s,box-shadow .12s}.node.selected{outline:1.5px solid var(--accent);outline-offset:2px;box-shadow:0 4px 18px #6b3d2815}.node .kind{font-size:10px;letter-spacing:.03em}.node .ntitle{font-size:15px;letter-spacing:-.025em}.node .nbody{font-size:13px;line-height:1.65}.node .foot{font-size:10px}.node.insight{background:#fff9ee;border-color:#dfcfaf}.node.question{background:#f6f8f4}.node.option{background:#f8f7fb}.node .inline-edit{position:absolute;inset:0;background:var(--panel);border-radius:5px;padding:12px 13px;gap:6px;box-shadow:none;cursor:text}.node .inline-edit input,.node .inline-edit textarea{border:0;background:transparent;padding:3px 0;outline:none;border-radius:0;box-shadow:none}.node .inline-edit input{font-weight:600;font-size:15px}.node .inline-edit textarea{font-size:13px;line-height:1.65}.edit-hint{color:var(--muted);font-size:9px;white-space:nowrap}.node.editing{outline-offset:2px}.node.editing .handle,.node.editing .port{display:none}.node.wiretarget{outline:2px solid #9b4335;outline-offset:3px}.wire-preview{position:absolute;inset:0;z-index:5;pointer-events:none}.wire-preview path{fill:none;stroke:#9b4335;stroke-width:1.6;stroke-dasharray:5 4}.node .port{border-radius:50%;height:17px;width:17px;right:0;top:50%;background:#fffefa;line-height:13px;box-shadow:0 1px 4px #0001}.toolstrip{border-radius:10px;padding:5px}.context{border-radius:10px;padding:5px}.inspector-section{padding:15px 14px;gap:9px}.inspector-section input,.inspector-section textarea,.inspector-section select{background:#f8f7f3;border-color:transparent;border-radius:5px}.inspector-section input:focus,.inspector-section textarea:focus,.inspector-section select:focus{border-color:#bc8c7f;outline:none;background:#fffefa}.autosave-hint{font-size:10px;color:#77786e}.component-grid{gap:7px}.component{background:#faf9f6;height:66px;border-radius:5px}.component:hover{background:#f4eae5;border-color:#c4a095}.quickmenu{position:fixed;z-index:150;min-width:190px;padding:5px;background:#fffefa;border:1px solid #e0dcd2;border-radius:8px;box-shadow:0 10px 30px #28221b23}.quickmenu button{display:flex;width:100%;justify-content:space-between;gap:20px;padding:8px 10px;text-align:left}.quickmenu kbd{color:#88867d;font:10px system-ui}.projection{background:#faf7f1}.projection-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.projection-grid button{display:flex;flex-direction:column;align-items:stretch;border:1px solid #ded9cf;background:#fffefa;border-radius:5px;padding:8px;gap:6px;text-align:left}.projection-grid b{font-size:11px;font-weight:500}.projection-grid button:hover{border-color:#9b4335;background:#f9f0eb}.projection-grid button>span{height:35px;display:grid;gap:3px;align-items:center;grid-template-rows:repeat(3,1fr);padding:4px}.projection-grid i{display:block;background:#d0cec4;height:4px;border-radius:2px}.projection-grid .mini-reading i:nth-child(2){width:83%}.projection-grid .mini-reading i:nth-child(3){width:62%}.projection-grid .mini-image{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.projection-grid .mini-image i:first-child{height:26px;grid-row:1/3;background:#bcb7a8}.projection-grid .mini-evidence{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.projection-grid .mini-evidence i:first-child{grid-row:1/3;height:20px;background:#c9b599}.projection-grid .mini-evidence i{height:11px}.projection-grid .mini-compare{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.projection-grid .mini-compare i{height:23px;background:#cdc4b8}.projection-grid .mini-compare i:last-child{grid-column:1/3;height:3px}.projection-grid button:disabled{opacity:.35}.paper{border-radius:3px}.paper h1{letter-spacing:-.05em}.sidehead{letter-spacing:-.02em}.layer{min-height:31px}.tabs button.active{border-bottom-color:var(--accent)}
+
+
+.trace-peek{background:#faf7f1;border-top:2px solid #aa8865}.trace-card{border:1px solid #e1dace;background:#fffefa;padding:10px;border-radius:5px;display:grid;gap:6px}.trace-card p,.projection-sample p{margin:0;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.trace-card b,.projection-sample b{font-size:12px}.trace-card a{font-size:11px}.trace-label{font-size:10px;color:#8a6b47;letter-spacing:.02em}.trace-destination{border:1px solid #e2dbd0;background:#fffefa}.node .foot .trace-link{font-size:10px;display:inline-flex;align-items:center;gap:3px;color:#876747;padding:2px 0;white-space:nowrap}.node .foot .trace-link:hover{text-decoration:underline;background:none}.node .foot [data-uses]{color:var(--accent)}.projection-sample{padding:9px;border:1px solid #e7e1d6;background:#fffefa;border-radius:5px;display:grid;gap:5px}.ref-picker{background:#f7f5ef;padding:9px;border:1px solid #e3dfd7;border-radius:5px;max-height:300px;overflow:auto;display:grid;gap:4px}.ref-picker label.row{padding:6px 2px;display:flex;align-items:center}.ref-picker label[hidden]{display:none}.node:not(.heading):not(.image) .nbody:empty:before{content:'双击继续记录';font-size:12px;color:#a09e94}.node.selected:not(.editing){outline-color:#994638}.node.source .kind{color:#876747}.node.source .kind .icon{color:#aa8865}.node.source .nbody{line-height:1.72}.node.insight .ntitle{font-weight:650}.node.heading .ntitle{font-size:32px;letter-spacing:-.045em}.node.private .kind{color:#89847a}.layer .tag{background:#f2e9e1;color:#885a43;font-size:10px}.paperstage{background:#edeae4}.paper{padding:55px 62px 65px}.paper .eyebrow{letter-spacing:.2em;font-size:10px}.reportblock{padding:19px 0}.evidence-hub{border-radius:3px}.evidence-branches .evidence{border-radius:2px}.docdrop{border-style:dashed}.tabs button:focus-visible,button:focus-visible{outline:2px solid #a66b5a;outline-offset:2px}
+
+.node.option img{height:88px;object-fit:cover;background:#f5f3ed;border:1px solid #e6dfd4;border-radius:3px}.node.option .nbody{font-size:12px;line-height:1.5}.node.option .kind{color:#77718a}.node.option .foot{margin-top:auto}.node.heading .nbody{font-size:11px;letter-spacing:.06em;color:#74766e}.node .foot{flex-shrink:0}.node.option{background:#fffefa;border-color:#dedad3}.node.source{border-top:2px solid #c8b18d}.node.insight{border-top:2px solid #bda577}.node.question{border-top:2px solid #95a394}
+
+.projection-live{max-height:180px;overflow:auto;padding-top:4px;font-size:11px;line-height:1.55}.projection-live .readbody{font-size:11px;line-height:1.55}.projection-live .readbody h3{font-size:12px;margin:4px 0}.projection-live .readbody p{font-size:11px;margin:3px 0}.projection-live .readbody img{max-width:100%;max-height:90px}.projection-live .evidence-map{grid-template-columns:1fr;gap:6px}.projection-live .evidence-hub{padding:8px}.projection-live .evidence-hub:after{display:none}.projection-live .evidence-branches{padding-left:8px}.projection-live .evidence{padding:5px;font-size:10px}.projection-live .compare{gap:5px}.projection-live .compare>div{padding:6px}.projection-grid button.chosen{border-color:#ac7766;background:#f7ede5}.author-caption{font-size:13px!important;color:#82796c;background:transparent;min-height:18px;padding:5px 0;margin:8px 0;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}.author-caption:empty:before{content:attr(data-placeholder);color:#a5a093}.author-caption:focus,.paper [contenteditable]:focus{outline:1px dashed #c4a28e;outline-offset:5px;border-radius:2px}.paper [contenteditable]{cursor:text}.paper .lead[contenteditable]:empty:before{content:'添加导语…';color:#a5a093}.history-approval{padding-left:22px!important;background:#f9f3e9;border-left:2px solid #b79566}.node .nbody{min-height:0}.node .kind,.node .ntitle,.node img{flex-shrink:0}.node.option img{height:82px;object-fit:contain}.node .foot{margin-top:auto}.node.option .nbody{flex:0 1 auto}.node.option .foot{margin-top:auto}
+
+.compare-status{display:inline-block;color:#777;font-size:10px;background:#f1eee7;border-radius:3px;padding:3px 6px;margin-bottom:6px}.compare-status.chosen{color:#3e6a51;background:#e8efe8}.reportblock .option-note{font-size:12px;border-top:1px solid #e1dcd2;padding-top:8px;color:#675e50}.compare>div:has(.compare-status.chosen){border-color:#9eb8a3}
+
+/* V0.5 command system */
+.kbd-overlay{position:fixed;inset:0;background:#211f1b66;z-index:300;display:grid;place-items:center;padding:20px}
+.kbd-sheet{width:min(680px,94vw);max-height:min(82vh,760px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 80px #17140f38;padding:20px}
+.kbd-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.kbd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
+.kbd-group h3{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin:8px 0}
+.kbd-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #e9e6de;font-size:12px}
+kbd{font:11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;background:#f1efe9;border:1px solid #e1ddd3;border-bottom-width:2px;border-radius:4px;padding:3px 6px;color:#5f5c54;white-space:nowrap}
+.command-overlay{position:fixed;inset:0;background:#211f1b66;z-index:310;display:flex;justify-content:center;align-items:flex-start;padding:13vh 16px 20px}
+.command-sheet{width:min(560px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:0 24px 80px #17140f38;overflow:hidden}
+.command-search{padding:14px;border-bottom:1px solid var(--line)}.command-search input{border:0;outline:0!important;font-size:15px;padding:5px 2px;background:transparent}
+.command-list{max-height:54vh;overflow:auto;padding:6px}.command-item{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;padding:9px 10px;border-radius:6px}.command-item:hover,.command-item.active{background:#f3eee7}.command-item small{color:var(--muted)}
+.edgepath.selected{stroke:var(--accent)!important;stroke-width:2.5!important}
+@media(max-width:620px){.kbd-grid{grid-template-columns:1fr}.kbd-sheet{padding:15px}}
+
+/* V0.6 Unified Interaction System & Core-Loop Polish */
+.inline-edit-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid #edeae2}
+.inline-edit-bar button{font-size:10px;padding:2px 6px;border:1px solid var(--line);background:#faf8f3;color:var(--accent);border-radius:4px}
+.inline-edit-bar button:hover{background:var(--soft)}
+.drift-badge{display:inline-flex;align-items:center;gap:3px;font-size:9px;padding:1px 5px;border-radius:3px;background:#f8eedc;color:#8c6324;border:1px solid #e3cfa8}
+.selftest-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.selftest-pass{color:var(--green);font-weight:600;white-space:nowrap}
+.selftest-fail{color:var(--accent);font-weight:600;white-space:nowrap}
+</style></head><body><header><div class="row"><div class="brand"><span class="mark">纂</span>Catena<span style="color:var(--accent)">.</span></div><div class="headerdiv"></div><button id="projectName" class="projecttitle" title="重命名项目"></button><button id="projectMenu" title="项目文件">⌄</button></div><div class="nav" id="nav"><button data-mode="canvas" class="active">画布</button><button data-mode="report">Aurea 成果</button></div><div class="row"><span class="save-text muted" id="saved"><span class="dot"></span> 本地保存</span><button id="undo" title="撤销 Ctrl+Z"></button><button id="redo" title="重做 Ctrl+Shift+Z"></button><button id="toggleLeft" title="切换左侧栏"></button><button id="toggleRight" title="切换属性栏"></button><button id="publishTop" class="primary">预览与发布 ↗</button></div></header><main class="shell" id="shell"><aside class="sidebar left" id="left"></aside><section class="stage" id="stage"></section><aside class="sidebar right" id="right"></aside></main><div id="toast" class="toast hidden" role="status"></div><dialog id="dialog"></dialog><input type="file" id="fileInput" accept="image/*,.pdf,.txt,.md" multiple hidden><input type="file" id="backupInput" accept=".zip,.json" hidden><script>
+'use strict';
+
+/* ============================================================================
+ * 0. UTILITIES & DOMAIN CONSTANTS
+ * ============================================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = x => JSON.parse(JSON.stringify(x));
+const now = () => new Date().toISOString();
+const http = s => /^https?:\/\//i.test(s || '') ? s : '';
+const safeImage = s => /^data:image\/(png|jpeg|gif|webp|bmp);base64,[a-z0-9+/=]+$/i.test(s || '') ? s : '';
+const fileData = s => /^data:[a-z0-9.+/-]*;base64,[a-z0-9+/=]+$/i.test(s || '') ? s : '';
+
+const K = {
+  fragment: ['随手笔记', 'note'],
+  source: ['研究资料', 'quote'],
+  image: ['图片', 'image'],
+  link: ['网页链接', 'link'],
+  file: ['文件附件', 'file'],
+  insight: ['洞察', 'spark'],
+  question: ['设计议题', 'question'],
+  option: ['备选方案', 'layers'],
+  decision: ['设计决定', 'check'],
+  heading: ['空间标题', 'text']
+};
+const R = {
+  derived_from: '来源于',
+  supports: '支持',
+  challenges: '反驳 / 限制',
+  addresses: '回应',
+  related_to: '一般关联'
+};
+const BK = {
+  reading: '阅读块',
+  image: '图文块',
+  evidence: '依据关系',
+  compare: '双方案比较'
+};
+const paths = {
+  cursor:'M4 3l16 9-8 2-4 7z',
+  hand:'M8 13V5a2 2 0 014 0v6-7a2 2 0 014 0v7-4a2 2 0 014 0v7c0 5-3 7-7 7-3 0-5-2-7-5l-2-3a2 2 0 013-2l2 2',
+  plus:'M12 5v14M5 12h14',
+  note:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+  quote:'M4 6h7v8H7l-2 4M14 6h7v8h-4l-2 4',
+  image:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M16 8h.1',
+  link:'M10 13.5l4-4M8.5 15l-2 2a4 4 0 01-5.5-5.8l4-4a4 4 0 015.7 0M15.5 9l2-2a4 4 0 015.5 5.8l-4 4a4 4 0 01-5.7 0',
+  file:'M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8',
+  spark:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+  question:'M12 22a10 10 0 110-20 10 10 0 010 20M9 8a3 3 0 116 2c-2 1-3 2-3 4M12 17h.01',
+  layers:'M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+  check:'M4 4h16v16H4zM7 12l3 3 7-7',
+  text:'M4 5h16M12 5v15M8 20h8',
+  frame:'M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5',
+  connect:'M5 4a3 3 0 100 6 3 3 0 000-6M19 14a3 3 0 100 6 3 3 0 000-6M8 7h4v10h4',
+  focus:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M12 9v6M9 12h6',
+  undo:'M9 5L3 11l6 6M3 11h11a6 6 0 016 6',
+  redo:'M15 5l6 6-6 6M21 11H10a6 6 0 00-6 6',
+  panelL:'M3 4h18v16H3zM9 4v16',
+  panelR:'M3 4h18v16H3zM15 4v16',
+  search:'M10 3a7 7 0 100 14 7 7 0 000-14M15 15l6 6',
+  lock:'M5 10h14v11H5zM8 10V6a4 4 0 018 0v4',
+  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6',
+  trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+  arrow:'M5 12h14M13 6l6 6-6 6',
+  up:'M12 19V5M6 11l6-6 6 6',
+  down:'M12 5v14M6 13l6 6 6-6',
+  copy:'M8 8h12v12H8zM16 8V4H4v12h4',
+  book:'M3 4h8v16H3zM13 4h8v16h-8z',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  close:'M5 5l14 14M19 5L5 19',
+  chevron:'M8 5l7 7-7 7',
+  download:'M12 3v12M7 10l5 5 5-5M4 17v4h16v-4'
+};
+const ic = k => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.note}"/></svg>`;
+
+const sourceSeed = {
+  U05: {id:'U05', source:'S02', locator:'报告式幻灯片回复', direction:'现有替代有效/可行', themes:'R1', summary:'报告采用幻灯片结构，能较快删减形成演示。', url:'https://www.reddit.com/r/UXResearch/comments/1b70q3f/'},
+  U07: {id:'U07', source:'S02', locator:'双套幻灯片回复', direction:'明确摩擦', themes:'R1', summary:'详细报告太长难读，演示时另外制作精简版。', url:'https://www.reddit.com/r/UXResearch/comments/1b70q3f/'},
+  U09: {id:'U09', source:'S03', locator:'按受众平台发布回复', direction:'混合体验', themes:'R1 R2 R3', summary:'分层摘要并链接详细文档，适应受众平台；指出幻灯片归档可能丢上下文。', url:'https://www.reddit.com/r/UXResearch/comments/17s6dbc/'}
+};
+
+function rev(body, source = '', asset = null) {
+  return {id: uid(), body, source, asset, at: now()};
+}
+function card(id, kind, title, body, x, y, w = 240, h = 155, source = '', priv = false, asset = null) {
+  const r = rev(body, source, asset);
+  return {id, kind, title, x, y, w, h, group: null, private: priv, archived: false, rev: [r], current: r.id, at: now()};
+}
+const optionA={"name":"方案A_自制示意.png","mime":"image/png","size":10977,"data":"data:image/png;base64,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"},optionB={"name":"方案B_自制示意.png","mime":"image/png","size":11484,"data":"data:image/png;base64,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"};
+
+function initial() {
+  const c = [
+    card('H01', 'heading', '思考如何成为成果', 'FIELD NOTES  /  公开反馈转述 · 示例设计议题', 38, 44, 650, 76),
+    card('U07', 'source', '汇报中的重复整理', sourceSeed.U07.summary, 38, 145, 248, 157, sourceSeed.U07.url),
+    card('U05', 'source', '现有模板已经足够', sourceSeed.U05.summary, 323, 125, 245, 177, sourceSeed.U05.url),
+    card('C01', 'insight', '减少机械重复，不替代思考', '需要验证同一组材料能否直接服务于研究、比较与成果表达。', 210, 335, 285, 163),
+    card('U09', 'source', '不同受众的阅读深度', sourceSeed.U09.summary, 556, 319, 260, 170, sourceSeed.U09.url),
+    card('Q01', 'question', '怎样复用同一份内容？', '保留来源与反例，让作者可编辑，让读者可理解。', 608, 142, 223, 174),
+    card('A01', 'option', 'A / 独立副本', '成熟模板的低学习成本。', 38, 535, 250, 229, '本项目自制概念示意 · 非真实用户验证', false, optionA),
+    card('B01', 'option', 'B / 同源投影', '避免重复维护正文与来源。', 323, 535, 250, 229, '本项目自制概念示意 · 非真实用户验证', false, optionB),
+    card('PVT', 'fragment', '私人备忘', 'PRIVATE-TEST · 不可公开的内部记录', 614, 578, 207, 145, '', true)
+  ];
+  return {
+    schemaVersion: 3,
+    id: uid(),
+    title: '从思考到表达',
+    cards: c,
+    relations: [
+      {id: uid(), from: 'C01', to: 'U07', type: 'derived_from', note: '示例归纳', based: c[1].current},
+      {id: uid(), from: 'U05', to: 'C01', type: 'challenges', note: '现有替代方式可行'},
+      {id: uid(), from: 'U09', to: 'C01', type: 'supports', note: '分层阅读需求'},
+      {id: uid(), from: 'C01', to: 'Q01', type: 'addresses', note: ''}
+    ],
+    groups: [],
+    report: {
+      title: '从研究到表达',
+      intro: '公开反馈揭示了从设计材料到交付之间的转换成本，也提示已有工具能够解决部分问题。以下为概念研究与暂定策略。',
+      sections: [
+        {
+          id: 'S1',
+          title: '01 / 研究发现',
+          blocks: [
+            {id: 'B1', kind: 'reading', refs: ['C01'], caption: '暂定判断，不代表真实用户验证。'},
+            {id: 'B2', kind: 'evidence', refs: ['C01'], caption: ''}
+          ]
+        },
+        {
+          id: 'S2',
+          title: '02 / 两种路径',
+          blocks: [
+            {id: 'B3', kind: 'compare', refs: ['A01', 'B01'], caption: '项目自制示意，尚未进行真人对照。', criterion: '同一内容修改后的维护成本', reason: '暂定探索 B；若现有模板已经足够，则收缩。'}
+          ]
+        }
+      ]
+    },
+    releases: []
+  };
+}
+
+function valid(d) {
+  return !!(
+    d && d.schemaVersion === 3 &&
+    Array.isArray(d.cards) && Array.isArray(d.relations) &&
+    Array.isArray(d.groups) && Array.isArray(d.releases) &&
+    d.report && Array.isArray(d.report.sections) &&
+    d.cards.every(c => c && typeof c.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(c.id) && K[c.kind] && Array.isArray(c.rev) && c.rev.some(r => r.id === c.current) && [c.x, c.y, c.w, c.h].every(Number.isFinite)) &&
+    d.groups.every(g => typeof g.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(g.id)) &&
+    d.report.sections.every(s => typeof s.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(s.id) && Array.isArray(s.blocks) && s.blocks.every(b => typeof b.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(b.id) && BK[b.kind] && Array.isArray(b.refs) && b.refs.every(id => typeof id === 'string' && d.cards.some(c => c.id === id)))) &&
+    d.relations.every(r => typeof r.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(r.id) && R[r.type] && d.cards.some(c => c.id === r.from) && d.cards.some(c => c.id === r.to))
+  );
+}
+
+/* ============================================================================
+ * 1. CORE DOCUMENT STATE & STORAGE
+ * ============================================================================ */
+let data;
+try {
+  const raw = localStorage.getItem('catena-v06') || localStorage.getItem('catena-v04') || localStorage.getItem('catena-v03');
+  data = raw ? JSON.parse(raw) : initial();
+  if (!valid(data)) data = initial();
+} catch {
+  data = initial();
+}
+
+let mode = 'canvas';
+let leftTab = 'layers';
+let focus = false;
+let tool = 'cursor';
+let connectFrom = null;
+let zoom = 1;
+let pan = {x: 0, y: 0};
+let approved = new Set();
+let approvedHistory = new Set();
+let search = '';
+let space = false;
+let drag = null;
+let toastTimer = null;
+let storageOK = true;
+let editSession = null;
+let contextMenu = null;
+let wire = null;
+
+const get = id => data.cards.find(c => c.id === id);
+const live = id => { const c = get(id); return c && !c.archived ? c : null; };
+const current = c => c?.rev.find(r => r.id === c.current);
+const title = c => c?.title || current(c)?.body.slice(0, 26) || '未命名卡片';
+const blocks = () => data.report.sections.flatMap(s => s.blocks);
+const all = () => data.cards.filter(c => !c.archived);
+
+function save() {
+  try {
+    localStorage.setItem('catena-v06', JSON.stringify(data));
+    storageOK = true;
+  } catch {
+    storageOK = false;
+  }
+  const savedEl = $('#saved');
+  if (savedEl) savedEl.innerHTML = storageOK ? '<span class="dot"></span> 本地保存' : '<span class="danger">未能本地保存 · 建议备份</span>';
+  const u = $('#undo'), r = $('#redo');
+  if (u) u.disabled = !HistoryEngine.canUndo();
+  if (r) r.disabled = !HistoryEngine.canRedo();
+}
+
+function toast(s) {
+  const t = $('#toast');
+  if (!t) return;
+  t.textContent = s;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+}
+
+function modal(name, body, action, fn) {
+  const d = $('#dialog');
+  d.innerHTML = `<div class="dialoghead"><h2>${esc(name)}</h2><button id="dclose" aria-label="关闭">${ic('close')}</button></div>${body}<div class="actions"><button class="outline" id="dcancel">取消</button><button class="primary" id="dok">${esc(action)}</button></div>`;
+  if (!d.open) d.showModal();
+  $('#dclose').onclick = $('#dcancel').onclick = () => d.close();
+  $('#dok').onclick = () => { if (fn(d) !== false) d.close(); };
+}
+
+function download(name, content, mime = 'application/json') {
+  const a = document.createElement('a');
+  const u = URL.createObjectURL(new Blob([content], {type: mime}));
+  a.href = u;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+
+/* ============================================================================
+ * 2. SELECTION ENGINE (Single Source of Truth)
+ * ============================================================================ */
+const SelectionEngine = {
+  kind: 'none', // 'none' | 'cards' | 'edge' | 'block'
+  cardIds: [],
+  edgeId: null,
+  blockId: null,
+
+  selectCards(ids, {redraw = true} = {}) {
+    const validIds = [...new Set(ids)].filter(id => live(id));
+    this.cardIds = validIds;
+    this.edgeId = null;
+    this.blockId = null;
+    this.kind = validIds.length ? 'cards' : 'none';
+    if (redraw) render();
+  },
+  toggleCard(id, {redraw = true} = {}) {
+    if (!live(id)) return;
+    const next = this.cardIds.includes(id)
+      ? this.cardIds.filter(x => x !== id)
+      : [...this.cardIds, id];
+    this.selectCards(next, {redraw});
+  },
+  selectEdge(id, {redraw = true} = {}) {
+    const exists = data.relations.some(r => r.id === id);
+    this.cardIds = [];
+    this.blockId = null;
+    this.edgeId = exists ? id : null;
+    this.kind = exists ? 'edge' : 'none';
+    if (redraw) render();
+  },
+  selectBlock(id, {redraw = true} = {}) {
+    const exists = blocks().some(b => b.id === id);
+    this.cardIds = [];
+    this.edgeId = null;
+    this.blockId = exists ? id : null;
+    this.kind = exists ? 'block' : 'none';
+    if (redraw) render();
+  },
+  clear({redraw = true} = {}) {
+    this.kind = 'none';
+    this.cardIds = [];
+    this.edgeId = null;
+    this.blockId = null;
+    if (redraw) render();
+  },
+  reconcile() {
+    this.cardIds = this.cardIds.filter(id => live(id));
+    if (this.edgeId && !data.relations.some(r => r.id === this.edgeId)) this.edgeId = null;
+    if (this.blockId && !blocks().some(b => b.id === this.blockId)) this.blockId = null;
+    if (this.cardIds.length) this.kind = 'cards';
+    else if (this.edgeId) this.kind = 'edge';
+    else if (this.blockId) this.kind = 'block';
+    else this.kind = 'none';
+  },
+  getLiveCards() {
+    return this.cardIds.map(live).filter(Boolean);
+  },
+  getProjectableIds() {
+    return this.cardIds.filter(id => live(id) && live(id).kind !== 'heading');
+  },
+  hasSelection() {
+    return this.kind !== 'none';
+  }
+};
+
+/* ============================================================================
+ * 3. UNDO / REDO TRANSACTION ENGINE
+ * ============================================================================ */
+const HistoryEngine = {
+  past: [],
+  future: [],
+  limit: 50,
+  activeCoalesceKey: null,
+
+  canUndo() { return this.past.length > 0; },
+  canRedo() { return this.future.length > 0; },
+
+  _invalidateApprovals() {
+    approved.clear();
+    approvedHistory.clear();
+  },
+  _pushSnapshot(snapshot, label = '') {
+    this.past.push({snapshot, label});
+    if (this.past.length > this.limit) this.past.shift();
+    this.future = [];
+    this._invalidateApprovals();
+  },
+  push(label = '') {
+    this._pushSnapshot(clone(data), label);
+  },
+  pushRawSnapshot(beforeSnapshot, label = '') {
+    this._pushSnapshot(beforeSnapshot, label);
+    save();
+  },
+  beginCoalesced(key, label = '') {
+    if (this.activeCoalesceKey !== key) {
+      this.push(label);
+      this.activeCoalesceKey = key;
+    }
+  },
+  endCoalesced(key) {
+    if (!key || this.activeCoalesceKey === key) this.activeCoalesceKey = null;
+  },
+  transaction(label, fn, {redraw = true} = {}) {
+    this.endCoalesced();
+    const before = clone(data);
+    const result = fn();
+    if (result === false) return false;
+    this._pushSnapshot(before, label);
+    save();
+    if (redraw) render();
+    return result;
+  },
+  syncImmutableReleases() {
+    const frozen = clone(data.releases);
+    this.past.forEach(item => { item.snapshot.releases = clone(frozen); });
+    this.future.forEach(item => { item.snapshot.releases = clone(frozen); });
+  },
+  undo() {
+    if (!this.past.length) return false;
+    this.endCoalesced();
+    const entry = this.past.pop();
+    this.future.push({snapshot: clone(data), label: entry.label});
+    data = entry.snapshot;
+    this._invalidateApprovals();
+    SelectionEngine.reconcile();
+    save();
+    render();
+    toast(entry.label ? `已撤销：${entry.label}` : '已撤销');
+    return true;
+  },
+  redo() {
+    if (!this.future.length) return false;
+    this.endCoalesced();
+    const entry = this.future.pop();
+    this.past.push({snapshot: clone(data), label: entry.label});
+    data = entry.snapshot;
+    this._invalidateApprovals();
+    SelectionEngine.reconcile();
+    save();
+    render();
+    toast(entry.label ? `已重做：${entry.label}` : '已重做');
+    return true;
+  },
+  reset() {
+    this.past = [];
+    this.future = [];
+    this.activeCoalesceKey = null;
+    this._invalidateApprovals();
+  }
+};
+
+/* ============================================================================
+ * 4. SEMANTIC RELATION ENGINE
+ * ============================================================================ */
+const SemanticRelationEngine = {
+  near(cardId) {
+    return data.relations.filter(r => r.from === cardId || r.to === cardId);
+  },
+  relatedCardIds(ids) {
+    return [...new Set(data.relations.filter(r => ids.includes(r.from) || ids.includes(r.to)).flatMap(r => [r.from, r.to]))];
+  },
+  evidenceFor(cardIds) {
+    return data.relations.filter(r =>
+      (cardIds.includes(r.from) && r.type === 'derived_from') ||
+      (cardIds.includes(r.to) && ['supports', 'challenges'].includes(r.type))
+    );
+  },
+  wouldCycle(from, to, ignoreEdgeId = null) {
+    const stack = [to];
+    const seen = new Set();
+    while (stack.length) {
+      const n = stack.pop();
+      if (n === from) return true;
+      if (seen.has(n)) continue;
+      seen.add(n);
+      data.relations
+        .filter(r => r.id !== ignoreEdgeId && r.type === 'derived_from' && r.from === n)
+        .forEach(r => stack.push(r.to));
+    }
+    return false;
+  },
+  findDuplicate(from, to, type, ignoreEdgeId = null) {
+    return data.relations.find(r =>
+      r.id !== ignoreEdgeId &&
+      r.type === type &&
+      ((r.from === from && r.to === to) || (type === 'related_to' && r.from === to && r.to === from))
+    );
+  },
+  isRevisionDrifted(rel) {
+    if (!rel || rel.type !== 'derived_from' || !rel.based) return false;
+    const src = get(rel.to);
+    return !!(src && src.current !== rel.based);
+  },
+  hasDriftedOrigins(cardId) {
+    return data.relations.some(r => r.from === cardId && this.isRevisionDrifted(r));
+  },
+  create(from, to, type = 'related_to', note = '') {
+    if (!from || !to || from === to) {
+      toast('请选择两个不同对象');
+      return null;
+    }
+    if (!live(from) || !live(to)) {
+      toast('关系端点不可用');
+      return null;
+    }
+    const existing = this.findDuplicate(from, to, type);
+    if (existing) {
+      SelectionEngine.selectEdge(existing.id);
+      return existing.id;
+    }
+    if (type === 'derived_from' && this.wouldCycle(from, to)) {
+      toast('不能形成循环来源');
+      return null;
+    }
+    const id = uid();
+    HistoryEngine.transaction('建立语义关系', () => {
+      data.relations.push({
+        id, from, to, type, note,
+        based: type === 'derived_from' ? current(live(to)).id : null
+      });
+      SelectionEngine.selectEdge(id, {redraw: false});
+    });
+    toast('关系已建立 · 可在属性中改变语义');
+    return id;
+  },
+  changeType(edgeId, nextType) {
+    const e = data.relations.find(r => r.id === edgeId);
+    if (!e || e.type === nextType) return false;
+    if (nextType === 'derived_from' && this.wouldCycle(e.from, e.to, e.id)) {
+      toast('不能形成来源循环');
+      return false;
+    }
+    if (this.findDuplicate(e.from, e.to, nextType, e.id)) {
+      toast('已存在相同语义关系');
+      return false;
+    }
+    HistoryEngine.transaction('更改关系类型', () => {
+      e.type = nextType;
+      e.based = nextType === 'derived_from' ? current(get(e.to))?.id || null : null;
+    });
+    return true;
+  },
+  flip(edgeId) {
+    const e = data.relations.find(r => r.id === edgeId);
+    if (!e) return false;
+    if (this.findDuplicate(e.to, e.from, e.type, e.id)) {
+      toast('反向已存在相同关系');
+      return false;
+    }
+    if (e.type === 'derived_from' && this.wouldCycle(e.to, e.from, e.id)) {
+      toast('交换方向后将形成来源循环');
+      return false;
+    }
+    HistoryEngine.transaction('交换关系方向', () => {
+      [e.from, e.to] = [e.to, e.from];
+      e.based = e.type === 'derived_from' ? current(get(e.to))?.id || null : null;
+    });
+    return true;
+  },
+  remove(edgeId) {
+    const e = data.relations.find(r => r.id === edgeId);
+    if (!e) return false;
+    HistoryEngine.transaction('移除关系', () => {
+      data.relations = data.relations.filter(x => x.id !== edgeId);
+      SelectionEngine.clear({redraw: false});
+    });
+    toast('关系已移除 · ⌘/Ctrl Z 可恢复');
+    return true;
+  }
+};
+
+/* ============================================================================
+ * 5. CONTENT REFERENCE & PUBLICATION GOVERNANCE ENGINE
+ * ============================================================================ */
+const ContentReferenceEngine = {
+  referencingBlocks(cardId) {
+    return blocks().filter(b => b.refs.includes(cardId));
+  },
+  resolveCard(cardId, allowed = null) {
+    const c = live(cardId);
+    if (!c) return {status: 'missing', card: null, rev: null};
+    if (allowed && !allowed.has(cardId)) return {status: 'unapproved', card: c, rev: null};
+    return {status: 'ok', card: c, rev: current(c)};
+  },
+  getPublishCandidates() {
+    const direct = [...new Set(blocks().flatMap(b => b.refs))];
+    const sources = [...new Set(
+      blocks()
+        .filter(b => b.kind === 'evidence')
+        .flatMap(b => SemanticRelationEngine.evidenceFor(b.refs).map(r => r.type === 'derived_from' ? r.to : r.from))
+    )].filter(id => !direct.includes(id));
+
+    const driftedMap = new Map();
+    blocks()
+      .filter(b => b.kind === 'evidence')
+      .flatMap(b => SemanticRelationEngine.evidenceFor(b.refs))
+      .forEach(e => {
+        if (SemanticRelationEngine.isRevisionDrifted(e) && live(e.to) && !driftedMap.has(e.id)) {
+          driftedMap.set(e.id, e);
+        }
+      });
+
+    const blockers = direct.filter(id => !live(id) || live(id).private);
+    return {direct, sources, drifted: [...driftedMap.values()], blockers};
+  },
+  buildFrozenSnapshot(approvedSet, approvedHistSet) {
+    const p = this.getPublishCandidates();
+    if (!p.direct.length || p.direct.some(id => !live(id) || live(id).private || !approvedSet.has(id))) {
+      throw Error('正文未全部批准或包含私人/缺失对象');
+    }
+    const allowed = new Set([...approvedSet].filter(id => live(id) && !live(id).private));
+    const cs = [...allowed].map(id => {
+      const c = live(id), r = current(c);
+      return {
+        id: c.id,
+        kind: c.kind,
+        title: c.title,
+        revision: {
+          id: r.id,
+          body: r.body,
+          source: r.source,
+          asset: safeImage(r.asset?.data) ? {name: r.asset.name, mime: r.asset.mime, data: r.asset.data} : null
+        },
+        historical: []
+      };
+    });
+    const rs = data.relations
+      .filter(r =>
+        allowed.has(r.from) && allowed.has(r.to) &&
+        (r.type !== 'derived_from' || !r.based || r.based === live(r.to)?.current || approvedHistSet.has(r.id))
+      )
+      .map(r => ({id: r.id, from: r.from, to: r.to, type: r.type, based: r.type === 'derived_from' ? r.based : null}));
+
+    for (const r of rs.filter(x => x.type === 'derived_from' && x.based)) {
+      const target = cs.find(c => c.id === r.to);
+      const orig = get(r.to)?.rev.find(v => v.id === r.based);
+      if (orig && target && orig.id !== target.revision.id && !target.historical.some(x => x.id === orig.id)) {
+        target.historical.push({
+          id: orig.id,
+          body: orig.body,
+          source: orig.source,
+          asset: safeImage(orig.asset?.data) ? {name: orig.asset.name, mime: orig.asset.mime, data: orig.asset.data} : null
+        });
+      }
+    }
+    const version = (data.releases.at(-1)?.version || 0) + 1;
+    const at = now();
+    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(data.report.title)} · V${version}</title><style>body{margin:0;background:#f3f1ec;color:#272923;font:16px/1.8 system-ui,sans-serif}main{max-width:820px;margin:30px auto;background:#fffefa;padding:48px;box-sizing:border-box}h1{font:500 38px/1.3 Georgia,serif}h2{margin-top:32px}h3{font-size:18px;margin:8px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#993f32;overflow-wrap:anywhere}.eyebrow,.blockkind{color:#993f32;font-size:11px;letter-spacing:.12em}.lead,.muted,small{color:#777;font-size:13px}.reportblock{border-top:1px solid #e3e0d8;padding:16px 0}.evidence{background:#f4f1e9;border-left:2px solid #a47c3d;padding:10px;margin:8px 0;font-size:14px}summary{cursor:pointer}.evidence-map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start;margin:12px 0}.evidence-hub{padding:14px;background:#faf6eb;border:1px solid #dac9a5;border-radius:5px;position:relative}.evidence-hub:after{content:"";position:absolute;top:23px;left:100%;width:23px;border-top:1px solid #c5bba4}.evidence-hub .readbody h3{font-size:14px}.maplabel{display:block;color:#8a7656;font-size:10px;letter-spacing:.045em;margin-bottom:8px}.evidence-branches{border-left:1px solid #c5bba4;padding-left:12px;display:grid;gap:10px}.branch{position:relative}.branch:before{content:"";position:absolute;top:7px;right:100%;width:12px;border-top:1px solid #c5bba4}.branch .evidence{margin:0;padding:7px 8px}.branch.supports .maplabel{color:#527363}.branch.challenges .maplabel{color:#993f32}.branch.supports .evidence{border-color:#527363;background:#f1f4ef}.branch.challenges .evidence{border-color:#993f32;background:#f7eeea}.visual-block .readbody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:9px;align-items:start}.visual-block .readbody h3{grid-column:1/-1}.visual-block .readbody img{width:100%;grid-row:2/5}.visual-block .readbody a{grid-column:2}@media(max-width:650px){.evidence-map,.visual-block .readbody{grid-template-columns:1fr}.evidence-hub:after{display:none}.evidence-branches{padding-left:10px}.visual-block .readbody img,.visual-block .readbody a{grid-column:auto;grid-row:auto}}.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.compare>div{border:1px solid #ddd;padding:14px;border-radius:4px}.compare-status{display:inline-block;font-size:11px;color:#777;padding:3px 6px;background:#f0ede6;border-radius:3px}.compare-status.chosen{color:#3c6750;background:#e6eee7}.option-note{font-size:13px;color:#62594d;border-top:1px solid #ddd;padding-top:8px}img{max-width:100%;max-height:400px;object-fit:contain}footer{border-top:1px solid #ddd;margin-top:35px;padding-top:14px;font-size:11px;color:#777}@media(max-width:650px){main{margin:0;padding:24px}.compare{grid-template-columns:1fr}}</style></head><body><main>${ExpressionProjectionEngine.renderPaperHTML(allowed, false, approvedHistSet)}<footer>CATENA / AUREA · V${version} · ${esc(at)} · 冻结发布</footer></main></body></html>`;
+    return {
+      id: uid(),
+      version,
+      at,
+      html,
+      json: {schemaVersion: 3, version, at, title: data.report.title, report: clone(data.report), cards: cs, relations: rs}
+    };
+  }
+};
+
+/* ============================================================================
+ * 6. EXPRESSION PROJECTION ENGINE
+ * ============================================================================ */
+const ExpressionProjectionEngine = {
+  addReportBlock(ids = SelectionEngine.cardIds, sectionId = data.report.sections[0]?.id, kind = null) {
+    const cleanIds = [...new Set(ids)].filter(id => live(id) && live(id).kind !== 'heading');
+    if (!cleanIds.length) {
+      toast('选择可引用的内容卡片');
+      return null;
+    }
+    const finalKind = kind || (cleanIds.length === 2 && cleanIds.every(id => live(id).kind === 'option') ? 'compare' : 'reading');
+    if (finalKind === 'compare' && cleanIds.length !== 2) {
+      toast('比较块需要两张卡片');
+      return null;
+    }
+    const bid = uid();
+    const target = data.report.sections.find(s => s.id === sectionId) || data.report.sections[0];
+    HistoryEngine.transaction('加入 Aurea 表达', () => {
+      target.blocks.push({id: bid, kind: finalKind, refs: cleanIds, caption: ''});
+      if (mode === 'report') SelectionEngine.selectBlock(bid, {redraw: false});
+    });
+    toast('已加入 Aurea · ' + BK[finalKind] + ' · 活引用');
+    return bid;
+  },
+  openPanel(ids = SelectionEngine.getProjectableIds()) {
+    finishEdit();
+    if (!ids.length) {
+      toast('请先选择可表达的内容卡片');
+      return;
+    }
+    $('#shell').classList.remove('rightoff');
+    document.querySelector('.projection')?.remove();
+    const right = $('#inspector');
+    if (!right) return;
+    const panel = document.createElement('div');
+    panel.className = 'inspector-section projection';
+    panel.innerHTML = `<div class="row between"><h3>同源表达</h3><small>${ids.length} 个对象</small></div><div class="projection-grid">${Object.entries(BK).map(([k, t]) => `<button data-projection="${k}" ${k === 'compare' && ids.length !== 2 ? 'disabled' : ''}><span class="mini-${k}"><i></i><i></i><i></i></span><b>${t}</b></button>`).join('')}</div><label>加入章节<select id="projectionSection">${data.report.sections.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</select></label><div class="projection-sample"><div class="row between"><span class="trace-label">实时投影预览</span><small id="projectionKind">阅读块</small></div><div id="projectionLive" class="projection-live"></div></div><p class="muted">点击一种表达即可加入，不会复制正文。</p>`;
+    right.prepend(panel);
+    const preview = k => {
+      panel.querySelector('#projectionKind').textContent = BK[k];
+      panel.querySelector('#projectionLive').innerHTML = this.renderBlockHTML({kind: k, refs: ids, caption: ''}, null, false);
+      panel.querySelectorAll('[data-projection]').forEach(x => x.classList.toggle('chosen', x.dataset.projection === k));
+      bindJumps(panel);
+    };
+    preview(ids.length === 2 && ids.every(id => live(id)?.kind === 'option') ? 'compare' : 'reading');
+    panel.querySelectorAll('[data-projection]').forEach(b => {
+      b.onmouseenter = () => preview(b.dataset.projection);
+      b.onfocus = () => preview(b.dataset.projection);
+      b.onclick = () => this.addReportBlock(ids, $('#projectionSection').value, b.dataset.projection);
+    });
+    panel.scrollIntoView({block: 'nearest'});
+  },
+  renderEvidenceCard(e, id, allowed = null, allowedHist = approvedHistory) {
+    const c = live(id);
+    if (!c) return '<p class="muted danger">来源缺失 / 已归档</p>';
+    if (allowed && !allowed.has(id)) return '<p class="muted">相关依据未公开</p>';
+    const r = e.type === 'derived_from' && e.based ? c.rev.find(v => v.id === e.based) : current(c);
+    if (allowed && r && r.id !== c.current && !allowedHist.has(e.id)) return '<p class="muted">关联旧修订未公开</p>';
+    if (!r) return '<p class="muted danger">原始修订缺失</p>';
+    const driftTag = !allowed && SemanticRelationEngine.isRevisionDrifted(e) ? ' <span class="drift-badge">源卡已更新</span>' : '';
+    return `<details class="evidence"><summary>${esc(R[e.type])} · ${esc(title(c))}${driftTag}</summary><div class="readbody">${esc(r.body)}${safeImage(r.asset?.data) ? `<img src="${esc(safeImage(r.asset.data))}" alt="${esc(r.asset.name)}">` : ''}</div>${r.source ? (http(r.source) ? `<a href="${esc(http(r.source))}" target="_blank" rel="noopener noreferrer">查看来源 ↗</a>` : `<small>${esc(r.source)}</small>`) : '<small>来源未知</small>'}${allowed ? '' : ` <button data-jump="${esc(id)}">回到卡片 ↗</button>`}</details>`;
+  },
+  renderContentFor(id, allowed = null) {
+    const res = ContentReferenceEngine.resolveCard(id, allowed);
+    if (res.status === 'missing') return '<div class="empty danger">引用已归档或缺失</div>';
+    if (res.status === 'unapproved') return '<div class="empty">正文未批准公开</div>';
+    const {card: c, rev: r} = res;
+    return `<div class="readbody">${c.title ? `<h3>${esc(c.title)}</h3>` : ''}${safeImage(r.asset?.data) ? `<img src="${esc(safeImage(r.asset.data))}" alt="${esc(r.asset.name)}">` : ''}<p>${esc(r.body)}</p>${r.source ? (http(r.source) ? `<a href="${esc(http(r.source))}" target="_blank" rel="noopener noreferrer" style="font-size:11px">原始来源 ↗</a>` : `<small>${esc(r.source)}</small>`) : ''}${allowed ? '' : `<button data-jump="${esc(id)}" title="定位原卡" style="font-size:11px;color:var(--accent)">${ic('link')} 原卡</button>`}</div>`;
+  },
+  renderBlockHTML(b, allowed = null, editor = false, allowedHist = approvedHistory) {
+    const items = b.refs.map(id => this.renderContentFor(id, allowed)).join('');
+    const evs = SemanticRelationEngine.evidenceFor(b.refs);
+    let body = items;
+    if (b.kind === 'compare') {
+      body = `<div class="compare">${b.refs.map((id, j) => `<div><span class="compare-status ${b.choice === id ? 'chosen' : ''}">${b.choice ? (b.choice === id ? '暂定选中' : '未选') : '待定'} · ${j === 0 ? 'A' : 'B'}</span>${this.renderContentFor(id, allowed)}${b.optionNotes?.[id] ? `<p class="option-note">${esc(b.optionNotes[id])}</p>` : ''}</div>`).join('')}</div>`;
+    } else if (b.kind === 'image') {
+      body = `<div class="visual-block">${items}</div>`;
+    } else if (b.kind === 'evidence') {
+      const types = ['derived_from', 'supports', 'challenges'];
+      body = `<div class="evidence-map"><div class="evidence-hub"><span class="maplabel">研究判断 / 对象</span>${items}</div><div class="evidence-branches">${types.map(type => {
+        const es = evs.filter(e => e.type === type);
+        if (!es.length) return '';
+        const shown = es.filter(e => !allowed || allowed.has(type === 'derived_from' ? e.to : e.from));
+        const hidden = es.length - shown.length;
+        return `<div class="branch ${type}"><span class="maplabel">${R[type]} · ${shown.length} ${allowed && hidden ? ' / 部分未公开' : ''}</span>${shown.map(e => this.renderEvidenceCard(e, type === 'derived_from' ? e.to : e.from, allowed, allowedHist)).join('')}${hidden ? '<p class="muted">相关依据未公开</p>' : ''}</div>`;
+      }).join('') || '<p class="muted">未关联依据</p>'}</div></div>`;
+    }
+    return `${b.heading ? `<h3>${esc(b.heading)}</h3>` : ''}${body}${editor ? `<p class="author-caption" data-captionfield="${esc(b.id)}" contenteditable="plaintext-only" role="textbox" aria-label="读者说明" data-placeholder="添加读者说明…">${esc(b.caption || '')}</p>` : (b.caption ? `<p class="muted" style="margin:8px 0">${esc(b.caption)}</p>` : '')}${b.kind === 'compare' && b.criterion ? `<p><b>共同评价准则：</b>${esc(b.criterion)}</p>` : ''}${b.kind === 'compare' && b.reason ? `<p><b>决定 / 理由：</b>${esc(b.reason)}</p>` : ''}`;
+  },
+  renderPaperHTML(allowed = null, editor = false, allowedHist = approvedHistory) {
+    return `<div class="eyebrow">AUREA / RESEARCH EDITION</div><h1 ${editor ? 'contenteditable="plaintext-only" role="textbox" aria-label="成果标题" data-docfield="title"' : ''}>${esc(data.report.title)}</h1><p class="lead" ${editor ? 'contenteditable="plaintext-only" role="textbox" aria-label="导语" data-docfield="intro"' : ''}>${esc(data.report.intro)}</p>${data.report.sections.map(s => `<section><h2 class="sectiontitle" ${editor ? `contenteditable="plaintext-only" role="textbox" aria-label="章节标题" data-sectionfield="${esc(s.id)}"` : ''}>${esc(s.title)}</h2>${s.blocks.map(b => `<div class="reportblock ${editor && SelectionEngine.blockId === b.id ? 'sel' : ''}" id="block-${esc(b.id)}" ${editor ? `data-editblock="${esc(b.id)}"` : ''}>${editor ? `<div class="blockactions"><button data-up="${b.id}" title="上移">${ic('up')}</button><button data-down="${b.id}" title="下移">${ic('down')}</button><button data-remove="${b.id}" title="移除表达块">${ic('trash')}</button></div>` : ''}<div class="blockkind">${BK[b.kind]}${editor ? ' · 活引用' : ''}</div>${this.renderBlockHTML(b, allowed, editor, allowedHist)}</div>`).join('') || '<div class="empty">暂无表达块</div>'}${editor ? `<div class="docdrop" data-dropsec="${s.id}">+ 从引用库拖入卡片，或点击添加</div>` : ''}</section>`).join('')}`;
+  }
+};
+
+/* ============================================================================
+ * 7. DOMAIN OPERATIONS (Invoked exclusively via ActionRegistry)
+ * ============================================================================ */
+function setMode(m) {
+  finishEdit();
+  mode = m;
+  if (m === 'canvas') SelectionEngine.blockId = null;
+  if (m === 'report') { SelectionEngine.cardIds = []; SelectionEngine.edgeId = null; }
+  SelectionEngine.reconcile();
+  render();
+}
+
+function centerPos() {
+  const v = $('#viewport');
+  return {
+    x: Math.round(((v?.clientWidth || 700) / 2 - pan.x) / zoom - 120),
+    y: Math.round(((v?.clientHeight || 600) / 2 - pan.y) / zoom - 75)
+  };
+}
+
+function freePos(p, w = 240, h = 160) {
+  const cs = all();
+  const hit = (x, y) => cs.some(c => x < c.x + c.w + 18 && x + w + 18 > c.x && y < c.y + c.h + 18 && y + h + 18 > c.y);
+  if (!hit(p.x, p.y)) return p;
+  for (let k = 1; k <= 9; k++) {
+    for (let dy = -k; dy <= k; dy++) {
+      for (let dx = -k; dx <= k; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== k) continue;
+        const x = p.x + dx * 145, y = p.y + dy * 100;
+        if (!hit(x, y)) return {x, y};
+      }
+    }
+  }
+  return {x: Math.max(0, ...cs.map(c => c.x + c.w)) + 55, y: p.y};
+}
+
+function addCard(kind = 'fragment', body = '', asset = null, pos = null) {
+  const p = pos || freePos(centerPos(), kind === 'heading' ? 400 : 240, kind === 'image' ? 230 : 160);
+  const id = uid();
+  const source = kind === 'link' ? http(body) : '';
+  const title0 = asset ? asset.name : (kind === 'heading' ? '新空间标题' : '');
+  HistoryEngine.transaction(`新建${K[kind][0]}`, () => {
+    data.cards.push(card(id, kind, title0, body, p.x, p.y, kind === 'heading' ? 400 : 240, kind === 'image' ? 230 : (kind === 'heading' ? 72 : 150), source, false, asset));
+    SelectionEngine.selectCards([id], {redraw: false});
+  });
+  return id;
+}
+
+function capture(kind = 'fragment', pos = null) {
+  if (kind === 'image' || kind === 'file') {
+    $('#fileInput').click();
+    return null;
+  }
+  const id = addCard(kind, '', null, pos);
+  reveal(id);
+  inlineEdit(id, true);
+  return id;
+}
+
+function reveal(id) {
+  const c = live(id), v = $('#viewport');
+  if (!c || !v) return;
+  const x = pan.x + c.x * zoom, y = pan.y + c.y * zoom;
+  if (x < 12 || y < 75 || x + c.w * zoom > v.clientWidth - 12 || y + c.h * zoom > v.clientHeight - 64) {
+    pan = {x: v.clientWidth / 2 - (c.x + c.w / 2) * zoom, y: v.clientHeight / 2 - (c.y + c.h / 2) * zoom};
+    transform();
+  }
+}
+
+function directField(el, coalesceKey, label, apply, refresh = () => {}) {
+  if (!el) return;
+  el.addEventListener('input', () => {
+    HistoryEngine.beginCoalesced(coalesceKey, label);
+    apply(el.value);
+    HistoryEngine._invalidateApprovals();
+    save();
+    refresh();
+  });
+  el.addEventListener('blur', () => HistoryEngine.endCoalesced(coalesceKey));
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); el.blur(); }
+    if (e.key === 'Enter' && el.tagName === 'INPUT') { e.preventDefault(); el.blur(); }
+  });
+}
+
+function bindCardField(el, id, key) {
+  if (!el) return;
+  let started = false;
+  const cKey = `card:${id}:${key}`;
+  el.oninput = () => {
+    const c = live(id);
+    if (!c) return;
+    if (!started) {
+      HistoryEngine.beginCoalesced(cKey, '编辑卡片');
+      started = true;
+      if (key !== 'title') {
+        const r = current(c), n = rev(r.body, r.source, r.asset);
+        c.rev.push(n);
+        c.current = n.id;
+      }
+    }
+    if (key === 'title') c.title = el.value;
+    else current(c)[key] = el.value;
+    HistoryEngine._invalidateApprovals();
+    save();
+    if (mode === 'canvas') { drawObjects(); renderLayers(); }
+    else if (mode === 'report') renderReport();
+  };
+  el.onblur = () => { started = false; HistoryEngine.endCoalesced(cKey); };
+  el.onkeydown = e => {
+    if (e.key === 'Escape' || (e.key === 'Enter' && el.tagName === 'INPUT')) {
+      e.stopPropagation();
+      el.blur();
+    }
+  };
+}
+
+function fitCardText(c, node) {
+  if (!c || !node || c.kind === 'heading') return;
+  const body = node.querySelector('.nbody');
+  if (body && body.scrollHeight > body.clientHeight + 3) {
+    const extra = body.scrollHeight - body.clientHeight;
+    c.h = Math.min(1000, Math.max(c.h, c.h + extra + 10));
+    node.style.height = c.h + 'px';
+    drawEdges();
+  }
+}
+
+function finishEdit() {
+  if (!editSession) return;
+  const {id, form} = editSession;
+  editSession = null;
+  HistoryEngine.endCoalesced(`inline:${id}`);
+  const c = live(id), node = form.closest('.node');
+  form.remove();
+  if (c && node) {
+    let t = node.querySelector('.ntitle');
+    if (t) t.textContent = c.title || '未命名';
+    else if (c.title) {
+      t = document.createElement('div');
+      t.className = 'ntitle';
+      node.querySelector('.nbody')?.before(t);
+      t.textContent = c.title;
+    }
+    node.querySelector('.nbody').textContent = current(c).body;
+    node.setAttribute('aria-label', title(c));
+    node.classList.remove('editing');
+    fitCardText(c, node);
+  }
+  if (mode === 'canvas') {
+    const layer = document.querySelector(`[data-layer="${id}"] .truncate`);
+    if (layer && c) layer.textContent = title(c);
+  }
+  save();
+}
+
+function inlineEdit(id, fresh = false) {
+  const c = live(id);
+  const n = [...document.querySelectorAll('.node')].find(x => x.dataset.id === id);
+  if (!c || !n) return;
+  if (editSession?.id === id) return;
+  finishEdit();
+  SelectionEngine.selectCards([id], {redraw: false});
+  n.classList.add('editing', 'selected');
+  const r = current(c);
+  const f = document.createElement('div');
+  f.className = 'inline-edit';
+  f.innerHTML = `<input aria-label="卡片标题" value="${esc(c.title)}" placeholder="标题（可选）"><textarea aria-label="卡片正文" placeholder="开始写…">${esc(r.body)}</textarea><div class="inline-edit-bar"><span class="edit-hint">Esc 退出 · 自动保存</span>${c.kind !== 'heading' ? '<button type="button" data-inline-excerpt title="摘取选中文字 (Alt+E)">摘取选段</button>' : ''}</div>`;
+  n.append(f);
+  editSession = {id, form: f, started: false};
+  f.addEventListener('pointerdown', e => e.stopPropagation());
+  f.addEventListener('dblclick', e => e.stopPropagation());
+  const exBtn = f.querySelector('[data-inline-excerpt]');
+  if (exBtn) {
+    exBtn.onmousedown = e => e.preventDefault();
+    exBtn.onclick = () => ActionRegistry.execute('card.excerpt');
+  }
+  const apply = () => {
+    if (!editSession || editSession.form !== f) return;
+    const t = f.querySelector('input').value, b = f.querySelector('textarea').value;
+    if (!editSession.started) {
+      HistoryEngine.beginCoalesced(`inline:${id}`, '编辑卡片');
+      editSession.started = true;
+      if (!fresh) {
+        const old = current(c), nr = rev(old.body, old.source, old.asset);
+        c.rev.push(nr);
+        c.current = nr.id;
+      }
+    }
+    c.title = t;
+    current(c).body = b;
+    if (c.kind === 'link' && http(b.trim())) current(c).source = http(b.trim());
+    HistoryEngine._invalidateApprovals();
+    save();
+    const it = $('#ititle'), ib = $('#ibody');
+    if (it) it.value = t;
+    if (ib) ib.value = b;
+  };
+  f.addEventListener('input', apply);
+  f.addEventListener('focusout', () => queueMicrotask(() => {
+    if (editSession?.form === f && !f.contains(document.activeElement)) finishEdit();
+  }));
+  f.onkeydown = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finishEdit(); $('#viewport')?.focus(); }
+    if (e.altKey && e.key.toLowerCase() === 'e') { e.preventDefault(); e.stopPropagation(); ActionRegistry.execute('card.excerpt'); }
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); f.querySelector('textarea').focus(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); finishEdit(); $('#viewport')?.focus(); }
+  };
+  f.querySelector(c.kind === 'heading' ? 'input' : 'textarea').focus();
+}
+
+function quickCreateRelated() {
+  if (SelectionEngine.cardIds.length !== 1 || !live(SelectionEngine.cardIds[0])) return null;
+  const src = live(SelectionEngine.cardIds[0]);
+  const p = freePos({x: src.x + src.w + 42, y: src.y + 18}, 240, 150);
+  const id = uid();
+  HistoryEngine.transaction('创建关联便签', () => {
+    data.cards.push(card(id, 'fragment', '', '', p.x, p.y, 240, 150));
+    data.relations.push({id: uid(), from: id, to: src.id, type: 'related_to', note: '', based: null});
+    SelectionEngine.selectCards([id], {redraw: false});
+  });
+  reveal(id);
+  inlineEdit(id, true);
+  return id;
+}
+
+function deriveSelected() {
+  const ids = SelectionEngine.getProjectableIds();
+  if (!ids.length) { toast('请选择可派生的内容卡片'); return null; }
+  const orig = live(ids[0]), id = uid();
+  const p = freePos({x: orig.x + orig.w + 48, y: orig.y + 28}, 280, 180);
+  HistoryEngine.transaction('派生洞察', () => {
+    data.cards.push(card(id, 'insight', '', '', p.x, p.y, 280, 180, '', ids.some(x => live(x).private)));
+    ids.forEach(to => data.relations.push({id: uid(), from: id, to, type: 'derived_from', note: '', based: current(live(to)).id}));
+    SelectionEngine.selectCards([id], {redraw: false});
+  });
+  reveal(id);
+  inlineEdit(id, true);
+  return id;
+}
+
+function excerptSelected(explicitText = null) {
+  const id = SelectionEngine.cardIds[0], c = live(id);
+  if (!c) return null;
+  let text = explicitText;
+  if (text === null) {
+    const el = document.querySelector('.inline-edit textarea') || $('#ibody');
+    if (!el) { toast('请先进入编辑或在属性栏正文中选中文字'); return null; }
+    text = el.value.slice(el.selectionStart, el.selectionEnd);
+  }
+  if (!text || !text.trim()) { toast('先在正文中选中需要摘取的文字'); return null; }
+  finishEdit();
+  const nid = uid(), r = current(c), p = freePos({x: c.x + c.w + 48, y: c.y + 25}, 260, 165);
+  HistoryEngine.transaction('摘取原文选段', () => {
+    data.cards.push(card(nid, 'source', '摘录 · ' + title(c), text.trim(), p.x, p.y, 260, 165, r.source, c.private));
+    data.relations.push({id: uid(), from: nid, to: id, type: 'derived_from', note: '原文选段', based: r.id});
+    SelectionEngine.selectCards([nid], {redraw: false});
+  });
+  reveal(nid);
+  toast('已摘取原文 · 来源与修订已保留');
+  return nid;
+}
+
+function groupSelected() {
+  if (!SelectionEngine.cardIds.length) { toast('请先选择对象'); return null; }
+  const ids = [...SelectionEngine.cardIds], id = uid();
+  HistoryEngine.transaction('创建分组', () => {
+    data.groups.push({id, title: '未命名分组'});
+    ids.forEach(x => { const c = get(x); if (c) c.group = id; });
+  });
+  const el = document.querySelector(`[data-glabel="${id}"]`);
+  if (el) {
+    el.contentEditable = 'true';
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    el.onpointerdown = e => e.stopPropagation();
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); el.blur(); } };
+    el.onblur = () => {
+      const v = el.textContent.trim() || '未命名分组';
+      HistoryEngine.transaction('重命名分组', () => { const g = data.groups.find(x => x.id === id); if (g) g.title = v; });
+    };
+  }
+  return id;
+}
+
+function ungroupSelected() {
+  const ids = [...SelectionEngine.cardIds];
+  if (!ids.length) return;
+  const gids = [...new Set(ids.map(id => live(id)?.group).filter(Boolean))];
+  if (!gids.length) { toast('选区没有所属分组'); return; }
+  HistoryEngine.transaction('移出分组', () => {
+    ids.forEach(id => { const c = get(id); if (c) c.group = null; });
+    gids.forEach(id => {
+      if (!data.cards.some(c => !c.archived && c.group === id)) {
+        data.groups = data.groups.filter(g => g.id !== id);
+      }
+    });
+  });
+  toast('已从分组中移出');
+}
+
+function archiveSelected() {
+  if (!SelectionEngine.cardIds.length) return;
+  const ids = [...SelectionEngine.cardIds];
+  const n = ids.reduce((sum, id) => sum + ContentReferenceEngine.referencingBlocks(id).length + SemanticRelationEngine.near(id).length, 0);
+  HistoryEngine.transaction('归档对象', () => {
+    ids.forEach(id => { const c = get(id); if (c) c.archived = true; });
+    SelectionEngine.clear({redraw: false});
+  });
+  toast(n ? `已归档 · ${n} 处关系/引用显示为缺失，可撤销` : '已归档 · 可撤销');
+}
+
+function duplicateSelected() {
+  const ids = [...SelectionEngine.cardIds];
+  if (!ids.length) return;
+  const next = [];
+  HistoryEngine.transaction('复制独立副本', () => {
+    ids.forEach(id => {
+      const c = live(id), r = current(c), nid = uid();
+      const p = freePos({x: c.x + 26, y: c.y + 26}, c.w, c.h);
+      data.cards.push(card(nid, c.kind, c.title, r.body, p.x, p.y, c.w, c.h, r.source, c.private, r.asset));
+      data.relations.push({id: uid(), from: nid, to: id, type: 'derived_from', note: '独立副本', based: r.id});
+      next.push(nid);
+    });
+    SelectionEngine.selectCards(next, {redraw: false});
+  });
+  toast('已创建独立副本 · 原对象不变');
+}
+
+function togglePrivateSelected() {
+  const ids = SelectionEngine.cardIds.filter(id => live(id));
+  if (!ids.length) return;
+  const nextVal = !ids.every(id => live(id).private);
+  HistoryEngine.transaction(nextVal ? '设为私人对象' : '取消私人标记', () => {
+    ids.forEach(id => { live(id).private = nextVal; });
+  });
+  toast(nextVal ? '已标记为私人（禁止发布）' : '已解除私人标记');
+}
+
+function alignSelected(axis) {
+  if (SelectionEngine.cardIds.length < 2) return;
+  HistoryEngine.transaction(axis === 'h' ? '水平对齐' : '垂直对齐', () => {
+    const anchor = live(SelectionEngine.cardIds[0]);
+    SelectionEngine.cardIds.forEach(id => {
+      const c = live(id);
+      if (axis === 'h') c.y = anchor.y;
+      else c.x = anchor.x;
+    });
+  });
+}
+
+function jump(id) {
+  if (!live(id)) return;
+  mode = 'canvas';
+  focus = false;
+  SelectionEngine.selectCards([id], {redraw: false});
+  render();
+  const c = live(id), v = $('#viewport');
+  if (v) {
+    pan = {x: v.clientWidth / 2 - (c.x + c.w / 2) * zoom, y: v.clientHeight / 2 - (c.y + c.h / 2) * zoom};
+    transform();
+  }
+  renderRight();
+}
+
+function editGroup(id) {
+  const g = data.groups.find(x => x.id === id), root = $('#inspector');
+  if (!g || !root) return;
+  $('#shell').classList.remove('rightoff');
+  root.innerHTML = `<div class="inspector-section"><h3>分组</h3><label>名称<input id="groupTitle" value="${esc(g.title)}"></label><p class="muted">分组只改变空间组织，不改变内容、关系和引用。</p><button class="outline" id="ungroup">解散分组 · 保留卡片</button></div>`;
+  directField($('#groupTitle'), `group:${id}`, '编辑分组名称', v => { g.title = v; }, () => { drawObjects(); renderLeft(); });
+  $('#groupTitle').focus();
+  $('#groupTitle').select();
+  $('#ungroup').onclick = () => HistoryEngine.transaction('解散分组', () => {
+    data.cards.forEach(c => { if (c.group === id) c.group = null; });
+    data.groups = data.groups.filter(x => x.id !== id);
+  });
+}
+
+function addSection() {
+  const id = uid();
+  HistoryEngine.transaction('新增章节', () => {
+    data.report.sections.push({id, title: '未命名章节', blocks: []});
+  });
+  editSection(id);
+}
+
+function editSection(id) {
+  const sec = data.report.sections.find(s => s.id === id), i = data.report.sections.indexOf(sec), root = $('#inspector');
+  if (!sec || !root) return;
+  root.innerHTML = `<div class="inspector-section"><h3>章节</h3><label>标题<input id="sectitle" value="${esc(sec.title)}"></label><div class="row"><button id="secup" class="outline" ${i === 0 ? 'disabled' : ''}>上移</button><button id="secdown" class="outline" ${i === data.report.sections.length - 1 ? 'disabled' : ''}>下移</button></div><button class="danger" id="secdel" ${sec.blocks.length || data.report.sections.length === 1 ? 'disabled' : ''}>删除空章节</button></div>`;
+  directField($('#sectitle'), `section:${id}`, '编辑章节标题', v => { sec.title = v; }, () => { renderLeft(); renderReport(); });
+  $('#sectitle').focus();
+  $('#sectitle').select();
+  const mv = d => {
+    HistoryEngine.transaction('移动章节', () => {
+      [data.report.sections[i], data.report.sections[i + d]] = [data.report.sections[i + d], data.report.sections[i]];
+    });
+    editSection(id);
+  };
+  $('#secup').onclick = () => mv(-1);
+  $('#secdown').onclick = () => mv(1);
+  $('#secdel').onclick = () => HistoryEngine.transaction('删除空章节', () => {
+    data.report.sections = data.report.sections.filter(s => s !== sec);
+  });
+}
+
+function moveBlock(id, delta) {
+  const s = data.report.sections.find(x => x.blocks.some(b => b.id === id));
+  if (!s) return;
+  const i = s.blocks.findIndex(b => b.id === id), j = i + delta;
+  if (j < 0 || j >= s.blocks.length) return;
+  HistoryEngine.transaction('调整表达块顺序', () => {
+    [s.blocks[i], s.blocks[j]] = [s.blocks[j], s.blocks[i]];
+  });
+}
+
+function removeBlock(id) {
+  const s = data.report.sections.find(x => x.blocks.some(b => b.id === id));
+  if (!s) return;
+  HistoryEngine.transaction('移除表达块', () => {
+    s.blocks = s.blocks.filter(b => b.id !== id);
+    if (SelectionEngine.blockId === id) SelectionEngine.clear({redraw: false});
+  });
+}
+
+function openPreview() {
+  finishEdit();
+  mode = 'preview';
+  approved.clear();
+  approvedHistory.clear();
+  SelectionEngine.clear({redraw: false});
+  render();
+}
+
+function release() {
+  try {
+    const r = ContentReferenceEngine.buildFrozenSnapshot(approved, approvedHistory);
+    data.releases.push(r);
+    HistoryEngine.syncImmutableReleases();
+    save();
+    download('Aurea_V' + r.version + '.html', r.html, 'text/html');
+    toast('已冻结 V' + r.version + ' · 可从发布记录下载 JSON');
+    mode = 'report';
+    render();
+    return r;
+  } catch (e) {
+    toast(e.message);
+    return null;
+  }
+}
+
+/* ============================================================================
+ * 8. UNIFIED ACTION REGISTRY & KEYBOARD DISPATCHER
+ * ============================================================================ */
+const isMod = e => e.metaKey || e.ctrlKey;
+const normKey = e => (e.key || '').toLowerCase();
+
+const ACTION_REGISTRY = [
+  // History & View
+  {id:'history.undo', group:'历史与视图', label:'撤销', shortcut:'⌘/Ctrl Z', match:e=>isMod(e)&&normKey(e)==='z'&&!e.shiftKey, available:()=>HistoryEngine.canUndo(), run:()=>HistoryEngine.undo(), palette:true},
+  {id:'history.redo', group:'历史与视图', label:'重做', shortcut:'⇧⌘/Ctrl Z · Ctrl Y', match:e=>isMod(e)&&((normKey(e)==='z'&&e.shiftKey)||(normKey(e)==='y'&&!e.metaKey)), available:()=>HistoryEngine.canRedo(), run:()=>HistoryEngine.redo(), palette:true},
+  {id:'view.fitAll', group:'历史与视图', label:'适应全部对象', shortcut:'⇧ 1', match:e=>mode==='canvas'&&e.shiftKey&&e.code==='Digit1', available:()=>mode==='canvas'&&all().length>0, run:()=>fit(), palette:true},
+  {id:'view.fitSelection', group:'历史与视图', label:'缩放至选区', shortcut:'⇧ 2', match:e=>mode==='canvas'&&e.shiftKey&&e.code==='Digit2', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length>0, run:()=>fitSelection(), palette:true},
+  {id:'view.zoomIn', group:'历史与视图', label:'放大画布', shortcut:'+ · =', match:e=>mode==='canvas'&&!isMod(e)&&(normKey(e)==='+'||normKey(e)==='='), available:()=>mode==='canvas', run:()=>changeZoom(1.18), palette:true},
+  {id:'view.zoomOut', group:'历史与视图', label:'缩小画布', shortcut:'−', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='-', available:()=>mode==='canvas', run:()=>changeZoom(.85), palette:true},
+  {id:'mode.canvas', group:'历史与视图', label:'切换到自由画布', shortcut:'1', match:e=>!isMod(e)&&!e.shiftKey&&e.code==='Digit1', available:()=>mode!=='canvas', run:()=>setMode('canvas'), palette:true},
+  {id:'mode.report', group:'历史与视图', label:'切换到 Aurea 成果', shortcut:'2', match:e=>!isMod(e)&&!e.shiftKey&&e.code==='Digit2', available:()=>mode!=='report', run:()=>setMode('report'), palette:true},
+  {id:'publish.preview', group:'历史与视图', label:'预览与发布检查', shortcut:'⇧⌘/Ctrl P', match:e=>isMod(e)&&e.shiftKey&&normKey(e)==='p', available:()=>true, run:()=>mode==='preview'?setMode('report'):openPreview(), palette:true},
+
+  // Creation, Provenance & Organization
+  {id:'note.new', group:'捕获与组织', label:'新建随手记录', shortcut:'N', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='n', available:()=>mode==='canvas', run:(ctx)=>capture('fragment', ctx?.pos || null), palette:true},
+  {id:'card.excerpt', group:'捕获与组织', label:'摘取选中文字为资料卡', shortcut:'Alt E', match:e=>mode==='canvas'&&e.altKey&&normKey(e)==='e', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length===1, run:()=>excerptSelected(), palette:true},
+  {id:'card.derive', group:'捕获与组织', label:'派生洞察卡片', shortcut:'D', match:e=>mode==='canvas'&&!isMod(e)&&!e.shiftKey&&normKey(e)==='d', available:()=>mode==='canvas'&&SelectionEngine.getProjectableIds().length>0, run:()=>deriveSelected(), palette:true},
+  {id:'card.quickRelated', group:'捕获与组织', label:'创建关联便签', shortcut:'⌘/Ctrl Enter', match:e=>mode==='canvas'&&isMod(e)&&e.key==='Enter', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length===1, run:()=>quickCreateRelated(), palette:true},
+  {id:'card.duplicate', group:'捕获与组织', label:'创建独立副本', shortcut:'⌘/Ctrl D', match:e=>isMod(e)&&normKey(e)==='d', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length>0, run:()=>duplicateSelected(), palette:true},
+  {id:'card.togglePrivate', group:'捕获与组织', label:'切换私人状态（禁止发布）', shortcut:'⇧ P', match:e=>mode==='canvas'&&!isMod(e)&&e.shiftKey&&normKey(e)==='p', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length>0, run:()=>togglePrivateSelected(), palette:true},
+  {id:'relation.connect', group:'捕获与组织', label:'连接工具（建立关系）', shortcut:'C', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='c', available:()=>mode==='canvas', run:()=>{tool='connect';connectFrom=SelectionEngine.cardIds.length===1?SelectionEngine.cardIds[0]:null;renderCanvas();toast(connectFrom?'选择目标对象':'选择关系起点')}, palette:true},
+  {id:'relation.createBetweenSelected', group:'捕获与组织', label:'关联已选中的两张卡片', shortcut:'L', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='l', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length===2, run:()=>SemanticRelationEngine.create(SelectionEngine.cardIds[0], SelectionEngine.cardIds[1]), palette:true},
+  {id:'relation.flip', group:'捕获与组织', label:'交换选中关系方向', shortcut:'', match:()=>false, available:()=>mode==='canvas'&&!!SelectionEngine.edgeId, run:()=>SemanticRelationEngine.flip(SelectionEngine.edgeId), palette:true},
+  {id:'group.create', group:'捕获与组织', label:'创建分组', shortcut:'G · ⌘/Ctrl G', match:e=>mode==='canvas'&&normKey(e)==='g'&&!e.shiftKey, available:()=>mode==='canvas'&&SelectionEngine.cardIds.length>0, run:()=>groupSelected(), palette:true},
+  {id:'group.ungroup', group:'捕获与组织', label:'解除分组', shortcut:'⇧⌘/Ctrl G', match:e=>mode==='canvas'&&isMod(e)&&normKey(e)==='g'&&e.shiftKey, available:()=>mode==='canvas'&&SelectionEngine.cardIds.some(id=>!!live(id)?.group), run:()=>ungroupSelected(), palette:true},
+  {id:'align.horizontal', group:'捕获与组织', label:'水平对齐选中卡片', shortcut:'', match:()=>false, available:()=>mode==='canvas'&&SelectionEngine.cardIds.length>=2, run:()=>alignSelected('h'), palette:true},
+  {id:'align.vertical', group:'捕获与组织', label:'垂直对齐选中卡片', shortcut:'', match:()=>false, available:()=>mode==='canvas'&&SelectionEngine.cardIds.length>=2, run:()=>alignSelected('v'), palette:true},
+  {id:'projection.open', group:'同源表达', label:'转换表达 / 加入 Aurea', shortcut:'P', match:e=>mode==='canvas'&&!isMod(e)&&!e.shiftKey&&normKey(e)==='p', available:()=>mode==='canvas'&&SelectionEngine.getProjectableIds().length>0, run:()=>ExpressionProjectionEngine.openPanel(), palette:true},
+
+  // Selection, Tools & Deletion
+  {id:'selection.all', group:'选择与编辑', label:'全选对象', shortcut:'⌘/Ctrl A', match:e=>isMod(e)&&normKey(e)==='a', available:()=>mode==='canvas'&&all().length>0, run:()=>SelectionEngine.selectCards(all().map(c=>c.id)), palette:true},
+  {id:'card.edit', group:'选择与编辑', label:'编辑选中对象', shortcut:'Enter', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='enter', available:()=>mode==='canvas'&&SelectionEngine.cardIds.length===1, run:(ctx)=>inlineEdit(ctx?.cardId || SelectionEngine.cardIds[0]), palette:true},
+  {id:'selection.delete', group:'选择与编辑', label:'移除关系 / 归档对象 / 移除块', shortcut:'Delete · Backspace', match:e=>(mode==='canvas'||mode==='report')&&(normKey(e)==='delete'||normKey(e)==='backspace'), available:()=>SelectionEngine.hasSelection(), run:(ctx)=>{
+    if (ctx?.edgeId) return SemanticRelationEngine.remove(ctx.edgeId);
+    if (SelectionEngine.edgeId) return SemanticRelationEngine.remove(SelectionEngine.edgeId);
+    if (SelectionEngine.blockId) return removeBlock(SelectionEngine.blockId);
+    if (SelectionEngine.cardIds.length) return archiveSelected();
+  }, palette:true},
+  {id:'tool.select', group:'选择与编辑', label:'选择工具', shortcut:'V', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='v', available:()=>mode==='canvas', run:()=>{tool='cursor';connectFrom=null;renderCanvas()}, palette:true},
+  {id:'tool.hand', group:'选择与编辑', label:'平移工具', shortcut:'H', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='h', available:()=>mode==='canvas', run:()=>{tool='hand';connectFrom=null;renderCanvas()}, palette:true},
+  {id:'view.focus', group:'选择与编辑', label:'聚焦选区关系', shortcut:'F', match:e=>mode==='canvas'&&!isMod(e)&&normKey(e)==='f', available:()=>mode==='canvas'&&(focus||SelectionEngine.cardIds.length>0), run:()=>{focus=!focus;renderCanvas();renderRight()}, palette:true},
+  {id:'tool.spacePan', group:'选择与编辑', label:'按住临时平移', shortcut:'Space（按住）', match:e=>e.code==='Space', available:()=>mode==='canvas', run:(ctx)=>{space=true;ctx?.event?.preventDefault()}, palette:false},
+  {id:'ui.escape', group:'选择与编辑', label:'退出工具 / 清除选择', shortcut:'Esc', match:e=>normKey(e)==='escape', available:()=>true, run:()=>{
+    if (document.querySelector('.command-overlay')) { CommandPalette.close(); return; }
+    if (document.querySelector('.kbd-overlay')) { document.querySelector('.kbd-overlay').remove(); return; }
+    ContextMenu.close();
+    connectFrom = null;
+    tool = 'cursor';
+    SelectionEngine.clear();
+  }, palette:false},
+
+  // Help & System
+  {id:'ui.shortcuts', group:'帮助与系统', label:'显示键盘快捷键', shortcut:'?', match:e=>e.key==='?'||(e.shiftKey&&e.code==='Slash'), available:()=>true, run:()=>openShortcuts(), palette:true},
+  {id:'ui.commandPalette', group:'帮助与系统', label:'搜索所有命令', shortcut:'⌘/Ctrl / · ⌘/Ctrl K', match:e=>isMod(e)&&(e.key==='/'||normKey(e)==='k'), available:()=>true, run:()=>CommandPalette.open(), palette:false},
+  {id:'system.backup', group:'帮助与系统', label:'下载完整私有备份 ZIP', shortcut:'', match:()=>false, available:()=>true, run:()=>backup(), palette:true},
+  {id:'system.selfTest', group:'帮助与系统', label:'运行核心链路自动化自检', shortcut:'', match:()=>false, available:()=>true, run:()=>CatenaSelfTest.runWithUI(), palette:true}
+];
+
+const ActionRegistry = {
+  get(id) { return ACTION_REGISTRY.find(a => a.id === id); },
+  isAvailable(id) { const a = this.get(id); return !!(a && a.available()); },
+  execute(id, ctx = {}) {
+    const a = this.get(id);
+    if (!a || !a.available()) return false;
+    a.run(ctx);
+    return true;
+  },
+  matchEvent(e) {
+    return ACTION_REGISTRY.find(a => a.match && a.match(e));
+  }
+};
+
+const KeyboardDispatcher = {
+  isTextEditing() {
+    const el = document.activeElement;
+    return ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName) || !!el?.isContentEditable || $('#dialog')?.open;
+  },
+  handleKeyDown(e) {
+    if (this.isTextEditing()) return;
+    const action = ActionRegistry.matchEvent(e);
+    if (action && action.available()) {
+      if (action.id !== 'tool.spacePan') e.preventDefault();
+      action.run({event: e});
+    }
+  }
+};
+
+/* ============================================================================
+ * 9. CONTEXT MENU, COMMAND PALETTE & SHORTCUT REFERENCE (Registry-Driven)
+ * ============================================================================ */
+const ContextMenu = {
+  close() { contextMenu?.remove(); contextMenu = null; },
+  open(e, cardId) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.close();
+    const edgeId = e.target.closest('[data-edge]')?.dataset.edge || null;
+    if (edgeId) SelectionEngine.selectEdge(edgeId, {redraw: false});
+    else if (cardId && !SelectionEngine.cardIds.includes(cardId)) SelectionEngine.selectCards([cardId], {redraw: false});
+    if (edgeId || cardId) { drawObjects(); renderRight(); updateContext(); }
+
+    const items = edgeId
+      ? [
+          {label: '交换关系方向', action: 'relation.flip'},
+          {label: '移除关系', action: 'selection.delete', ctx: {edgeId}},
+          {label: '取消选择', action: 'ui.escape'}
+        ]
+      : cardId
+      ? [
+          {action: 'card.edit', ctx: {cardId}},
+          {action: 'card.derive'},
+          {action: 'projection.open'},
+          {action: 'card.duplicate'},
+          {action: 'card.togglePrivate'},
+          {action: 'view.focus'},
+          {action: 'selection.delete'}
+        ]
+      : [
+          {action: 'note.new', ctx: {pos: worldPoint(e)}},
+          {action: 'view.fitAll'},
+          {label: '打开组件库', run: () => { leftTab = 'components'; $('#shell').classList.remove('leftoff'); renderLeft(); }}
+        ];
+
+    const menu = document.createElement('div');
+    menu.className = 'quickmenu';
+    items.forEach(item => {
+      const reg = item.action ? ActionRegistry.get(item.action) : null;
+      const b = document.createElement('button');
+      b.disabled = reg ? !reg.available() : false;
+      b.innerHTML = `<span>${esc(item.label || reg?.label || '')}</span><kbd>${esc(reg?.shortcut || '')}</kbd>`;
+      b.onclick = () => {
+        this.close();
+        if (item.run) item.run();
+        else if (item.action) ActionRegistry.execute(item.action, item.ctx || {});
+      };
+      menu.append(b);
+    });
+    document.body.append(menu);
+    contextMenu = menu;
+    menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 10) + 'px';
+    menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 10) + 'px';
+  }
+};
+
+const CommandPalette = {
+  close() { document.querySelector('.command-overlay')?.remove(); },
+  open() {
+    this.close();
+    document.querySelector('.kbd-overlay')?.remove();
+    const o = document.createElement('div');
+    o.className = 'command-overlay';
+    o.innerHTML = `<section class="command-sheet" role="dialog" aria-modal="true" aria-label="命令搜索"><div class="command-search"><input id="commandSearch" placeholder="搜索命令…" autocomplete="off" aria-label="搜索命令"></div><div class="command-list" id="commandList"></div><div class="sidefoot">↑ ↓ 选择 · Enter 执行 · Esc 关闭</div></section>`;
+    document.body.append(o);
+    const input = o.querySelector('#commandSearch'), list = o.querySelector('#commandList');
+    let active = 0, items = [];
+    const paint = () => {
+      const q = input.value.trim().toLowerCase();
+      items = ACTION_REGISTRY.filter(a => a.palette && (a.label.toLowerCase().includes(q) || a.group.toLowerCase().includes(q) || a.id.toLowerCase().includes(q)));
+      active = Math.min(active, Math.max(0, items.length - 1));
+      list.innerHTML = items.map((a, i) => `<button class="command-item ${i === active ? 'active' : ''}" data-i="${i}" ${a.available() ? '' : 'disabled'}><span>${esc(a.label)}</span><small>${esc(a.shortcut || a.group)}</small></button>`).join('') || '<p class="muted" style="padding:15px">没有匹配的命令</p>';
+      list.querySelectorAll('[data-i]').forEach(b => b.onclick = () => exec(items[Number(b.dataset.i)]));
+    };
+    const exec = a => {
+      if (!a || !a.available()) return;
+      this.close();
+      a.run({});
+    };
+    input.addEventListener('input', paint);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, items.length - 1); paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); paint(); }
+      else if (e.key === 'Enter') { e.preventDefault(); exec(items[active]); }
+      else if (e.key === 'Escape') { e.preventDefault(); this.close(); }
+    });
+    o.addEventListener('pointerdown', e => { if (e.target === o) this.close(); });
+    paint();
+    input.focus();
+  }
+};
+
+function openShortcuts() {
+  CommandPalette.close();
+  document.querySelector('.kbd-overlay')?.remove();
+  const groups = [...new Set(ACTION_REGISTRY.filter(a => a.shortcut).map(a => a.group))];
+  const o = document.createElement('div');
+  o.className = 'kbd-overlay';
+  o.innerHTML = `<section class="kbd-sheet" role="dialog" aria-modal="true" aria-label="键盘快捷键"><div class="kbd-head"><div><b>键盘快捷键</b><div class="muted">Catena V0.6 · 所有菜单、工具栏与快捷键共用统一动作注册表</div></div><button id="closeShortcuts" aria-label="关闭">Esc ×</button></div><div class="kbd-grid">${groups.map(g => `<div class="kbd-group"><h3>${esc(g)}</h3>${ACTION_REGISTRY.filter(a => a.group === g && a.shortcut).map(a => `<div class="kbd-row"><span>${esc(a.label)}</span><kbd>${esc(a.shortcut)}</kbd></div>`).join('')}</div>`).join('')}</div><div class="muted" style="margin-top:14px">输入框聚焦时文字编辑优先；内联编辑中支持 Alt+E 直接摘取选段。发布快照不受工作区撤销影响。</div></section>`;
+  document.body.append(o);
+  o.querySelector('#closeShortcuts').onclick = () => o.remove();
+  o.addEventListener('pointerdown', e => { if (e.target === o) o.remove(); });
+}
+
+/* ============================================================================
+ * 10. UI RENDERING (Left Sidebar, Right Inspector, Canvas, Report, Preview)
+ * ============================================================================ */
+function bindJumps(root) {
+  root.querySelectorAll('[data-jump]').forEach(e => e.onclick = () => jump(e.dataset.jump));
+}
+
+function comp(k) {
+  return `<button class="component" draggable="true" data-kind="${k}">${ic(K[k][1])}<span>${K[k][0]}</span></button>`;
+}
+
+function renderLeft() {
+  const l = $('#left');
+  l.innerHTML = `<div class="sidehead"><div class="row between"><b>${mode === 'canvas' ? '空间' : '成果结构'}</b><button id="leftAdd" title="${mode === 'canvas' ? '添加内容' : '添加章节'}">${ic('plus')}</button></div><div class="muted">${mode === 'canvas' ? `${all().length} 个对象 · ${data.relations.length} 条关联` : 'Aurea / 编辑草稿'}</div></div><div class="tabs">${(mode === 'canvas' ? [['layers', '图层'], ['components', '组件']] : [['outline', '章节'], ['library', '引用库']]).map(([k, t]) => `<button data-tab="${k}" class="${(mode === 'canvas' ? (leftTab === 'components' ? 'components' : 'layers') : (leftTab === 'library' ? 'library' : 'outline')) === k ? 'active' : ''}">${t}</button>`).join('')}</div><div class="sidebody" id="lbody"></div><div class="sidefoot"><div class="row between"><span>${mode === 'canvas' ? '所有位置均可自由编辑' : '引用不复制原始正文'}</span><button id="backupBtn" title="私有项目备份">${ic('download')}</button></div></div>`;
+  l.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { leftTab = b.dataset.tab; renderLeft(); });
+  $('#leftAdd').onclick = () => mode === 'canvas' ? ActionRegistry.execute('note.new') : addSection();
+  $('#backupBtn').onclick = () => ActionRegistry.execute('system.backup');
+
+  const b = $('#lbody');
+  if (mode === 'canvas' && leftTab === 'components') {
+    b.innerHTML = `<div class="label">捕获与思考</div><div class="component-grid">${['fragment', 'source', 'image', 'link', 'file', 'heading'].map(comp).join('')}</div><div class="label" style="margin-top:20px">研究与设计</div><div class="component-grid">${['insight', 'question', 'option', 'decision'].map(comp).join('')}</div><div class="label" style="margin-top:20px">空间组织</div><button class="outline full" id="groupComp">${ic('frame')} 创建分组</button><p class="muted" style="margin-top:12px">点击添加，或拖入画布任意位置。不需要按类型摆放。</p>`;
+    b.querySelectorAll('[data-kind]').forEach(e => {
+      e.onclick = () => capture(e.dataset.kind);
+      e.ondragstart = ev => ev.dataTransfer.setData('catena-kind', e.dataset.kind);
+    });
+    $('#groupComp').onclick = () => ActionRegistry.execute('group.create');
+    return;
+  }
+  if (mode === 'report' && leftTab !== 'library') {
+    b.innerHTML = data.report.sections.map(s => `<div class="row between"><b style="font-size:12px">${esc(s.title)}</b><button title="编辑章节" data-sec="${s.id}">···</button></div>${s.blocks.map(z => `<button class="layer ${SelectionEngine.blockId === z.id ? 'selected' : ''}" data-block="${z.id}">${ic(z.kind === 'compare' ? 'layers' : z.kind === 'evidence' ? 'connect' : 'file')}<span class="truncate">${esc(z.heading || title(live(z.refs[0])) || BK[z.kind])}</span></button>`).join('') || '<p class="muted">空章节</p>'}<div class="sep" style="margin:10px 0"></div>`).join('') + `<button class="outline" id="moreSection">${ic('plus')} 新章节</button>`;
+    b.querySelectorAll('[data-block]').forEach(e => e.onclick = () => {
+      SelectionEngine.selectBlock(e.dataset.block);
+      document.getElementById('block-' + SelectionEngine.blockId)?.scrollIntoView({block: 'nearest'});
+    });
+    b.querySelectorAll('[data-sec]').forEach(e => e.onclick = () => editSection(e.dataset.sec));
+    $('#moreSection').onclick = addSection;
+    return;
+  }
+  b.innerHTML = `<div class="search">${ic('search')}<input id="search" placeholder="搜索卡片…" value="${esc(search)}"></div><div id="layers" style="margin-top:12px"></div>`;
+  $('#search').oninput = e => { search = e.target.value; renderLayers(); };
+  renderLayers();
+}
+
+function renderLayers() {
+  const root = $('#layers');
+  if (!root) return;
+  const cs = all().filter(c => !search || `${c.title} ${current(c).body}`.toLowerCase().includes(search.toLowerCase()));
+  const layer = c => {
+    const refCount = ContentReferenceEngine.referencingBlocks(c.id).length;
+    return `<button draggable="true" class="layer ${SelectionEngine.cardIds.includes(c.id) ? 'selected' : ''}" data-layer="${esc(c.id)}">${ic(K[c.kind][1])}<span class="truncate">${esc(title(c))}</span>${c.private ? ic('lock') : refCount ? `<span class="tag">${refCount}</span>` : ''}</button>`;
+  };
+  if (mode === 'report') {
+    root.innerHTML = `<div class="label">可引用材料</div>${cs.filter(c => c.kind !== 'heading').map(layer).join('') || '<p class="muted">无匹配对象</p>'}`;
+  } else {
+    root.innerHTML = `<div class="label">画布对象</div>${data.groups.map(g => {
+      const members = cs.filter(c => c.group === g.id);
+      return members.length ? `<button class="layer group-row" data-group="${g.id}">${ic('frame')}<span class="truncate">${esc(g.title)}</span><span class="tag">${members.length}</span></button><div style="margin-left:13px">${members.map(layer).join('')}</div>` : '';
+    }).join('')}${cs.filter(c => !data.groups.some(g => g.id === c.group)).map(layer).join('') || (!cs.length ? '<p class="muted">没有匹配对象</p>' : '')}${data.cards.some(c => c.archived) ? '<div class="sep" style="margin:12px 0"></div><button id="restoreArchived">查看归档</button>' : ''}`;
+  }
+  root.querySelectorAll('[data-layer]').forEach(e => {
+    e.onclick = ev => mode === 'report'
+      ? ExpressionProjectionEngine.addReportBlock([e.dataset.layer])
+      : (ev.shiftKey || ev.ctrlKey || ev.metaKey ? SelectionEngine.toggleCard(e.dataset.layer) : SelectionEngine.selectCards([e.dataset.layer]));
+    e.ondblclick = () => mode === 'canvas' && jump(e.dataset.layer);
+    e.ondragstart = ev => ev.dataTransfer.setData('catena-card', e.dataset.layer);
+  });
+  root.querySelectorAll('[data-group]').forEach(e => {
+    e.onclick = () => SelectionEngine.selectCards(all().filter(c => c.group === e.dataset.group).map(c => c.id));
+    e.oncontextmenu = ev => { ev.preventDefault(); editGroup(e.dataset.group); };
+  });
+  if ($('#restoreArchived')) {
+    $('#restoreArchived').onclick = () => modal('归档对象', data.cards.filter(c => c.archived).map(c => `<label class="row"><input style="width:auto" type="checkbox" data-restore="${c.id}"> ${esc(title(c))}</label>`).join(''), '恢复选中', () => {
+      const ids = [...$('#dialog').querySelectorAll('[data-restore]:checked')].map(e => e.dataset.restore);
+      HistoryEngine.transaction('恢复归档对象', () => ids.forEach(id => { get(id).archived = false; }));
+    });
+  }
+}
+
+function renderRight() {
+  const r = $('#right');
+  const subtitle = mode === 'canvas'
+    ? (SelectionEngine.edgeId ? '关系' : SelectionEngine.cardIds.length ? '对象' : '画布')
+    : (SelectionEngine.blockId ? '表达块' : '文档');
+  r.innerHTML = `<div class="sidehead row between"><b>属性</b><small>${subtitle}</small></div><div class="sep"></div><div class="inspector-scroll" id="inspector"></div>`;
+  const i = $('#inspector');
+  if (mode === 'preview') {
+    i.innerHTML = '<div class="inspector-section"><h3>发布检查</h3><p class="muted">仅批准的卡片、来源和媒体会被写入成果。未公开的依据只显示提示。</p></div>';
+    return;
+  }
+  if (mode === 'report') { reportInspector(i); return; }
+
+  if (SelectionEngine.edgeId) {
+    const e = data.relations.find(x => x.id === SelectionEngine.edgeId);
+    if (!e) { SelectionEngine.clear(); return; }
+    const drifted = SemanticRelationEngine.isRevisionDrifted(e);
+    i.innerHTML = `<div class="inspector-section"><h3>语义关系</h3><div class="row"><span class="grow">${esc(title(get(e.from)))}</span>${ic('arrow')}<span class="grow">${esc(title(get(e.to)))}</span></div>${drifted ? '<div class="drift-badge">源卡在派生后已有更新 · 仍锁定原修订</div>' : ''}<label>关系类型<select id="erel">${Object.entries(R).map(([k, v]) => `<option value="${k}" ${k === e.type ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>说明<textarea id="ernote" rows="4">${esc(e.note)}</textarea></label><button class="outline" id="flipEdge">交换方向</button><button class="danger" id="erdel">${ic('trash')} 移除关系 <kbd>Del</kbd></button><small class="muted">选中连线后按 Delete / Backspace，也可移除关系。</small></div>`;
+    $('#erel').onchange = () => {
+      if (!SemanticRelationEngine.changeType(e.id, $('#erel').value)) $('#erel').value = e.type;
+    };
+    directField($('#ernote'), `edge:${e.id}`, '编辑关系说明', v => { e.note = v; }, drawEdges);
+    $('#flipEdge').onclick = () => ActionRegistry.execute('relation.flip');
+    $('#erdel').onclick = () => ActionRegistry.execute('selection.delete');
+    return;
+  }
+
+  if (!SelectionEngine.cardIds.length) {
+    i.innerHTML = `<div class="inspector-section"><h3>画布</h3><div class="row between"><span class="muted">对象数量</span><b>${all().length}</b></div><div class="row between"><span class="muted">语义关系</span><b>${data.relations.length}</b></div><button class="outline" id="fitI">适应所有对象</button></div><div class="inspector-section"><h3>显示</h3><label class="row"><input type="checkbox" id="focusI" style="width:auto" ${focus ? 'checked' : ''}> 仅聚焦选区（选择后生效）</label></div><div class="inspector-section"><h3>开始思考</h3><p class="muted">选中对象可查看正文、来源、关系与引用位置。组件不限摆放区域。</p><button class="outline" id="newI">${ic('plus')} 添加卡片</button></div>`;
+    $('#fitI').onclick = () => ActionRegistry.execute('view.fitAll');
+    $('#focusI').onchange = e => { focus = e.target.checked; renderCanvas(); };
+    $('#newI').onclick = () => ActionRegistry.execute('note.new');
+    return;
+  }
+
+  if (SelectionEngine.cardIds.length > 1) {
+    const sel = SelectionEngine.cardIds;
+    i.innerHTML = `<div class="inspector-section"><h3>${sel.length} 个对象已选中</h3><p class="muted">选区是临时集合，不会改变信息类别。</p>${sel.map(id => `<button class="layer" data-jump="${id}">${ic(K[live(id).kind][1])}<span class="truncate">${esc(title(live(id)))}</span></button>`).join('')}</div><div class="inspector-section"><h3>选区操作</h3><button class="outline" id="multiDerive">${ic('spark')} 派生洞察</button><button class="outline" id="multiRel" ${sel.length !== 2 ? 'disabled' : ''}>${ic('connect')} 建立关系</button><button class="outline" id="multiGroup">${ic('frame')} 自由分组</button>${live(sel[0]).group && sel.every(id => live(id).group === live(sel[0]).group) ? '<button class="outline" id="groupEdit">分组属性 / 解散</button>' : ''}<button class="outline" id="alignH">水平对齐</button><button class="outline" id="alignV">垂直对齐</button><button class="primary" id="multiReport">加入 Aurea ${ic('arrow')}</button><button class="danger" id="multiDel">归档</button></div>`;
+    $('#multiDerive').onclick = () => ActionRegistry.execute('card.derive');
+    $('#multiRel').onclick = () => ActionRegistry.execute('relation.createBetweenSelected');
+    $('#multiGroup').onclick = () => ActionRegistry.execute('group.create');
+    if ($('#groupEdit')) $('#groupEdit').onclick = () => editGroup(live(sel[0]).group);
+    $('#multiReport').onclick = () => ActionRegistry.execute('projection.open');
+    $('#multiDel').onclick = () => ActionRegistry.execute('selection.delete');
+    $('#alignH').onclick = () => ActionRegistry.execute('align.horizontal');
+    $('#alignV').onclick = () => ActionRegistry.execute('align.vertical');
+    bindJumps(i);
+    return;
+  }
+
+  const c = live(SelectionEngine.cardIds[0]), v = current(c), rs = SemanticRelationEngine.near(c.id), used = ContentReferenceEngine.referencingBlocks(c.id);
+  i.innerHTML = `<div class="inspector-section"><div class="row between"><span class="pill">${ic(K[c.kind][1])} ${K[c.kind][0]}</span><small>${esc(c.id.slice(0, 8))}</small></div><label>类型<select id="ikind">${Object.entries(K).map(([k, a]) => `<option value="${k}" ${k === c.kind ? 'selected' : ''}>${a[0]}</option>`).join('')}</select></label><label>标题<input id="ititle" value="${esc(c.title)}" placeholder="未命名"></label><label>正文<textarea id="ibody" rows="4">${esc(v.body)}</textarea></label><small class="autosave-hint">直接编辑 · 自动保存 · 选中文本可按 Alt+E 摘取</small></div><div class="inspector-section"><details><summary style="cursor:pointer;font-weight:600;font-size:12px">位置与尺寸</summary><div class="fields" style="margin-top:9px">${['x', 'y', 'w', 'h'].map((k, j) => `<label>${['X', 'Y', '宽', '高'][j]}<input type="number" data-geom="${k}" value="${Math.round(c[k])}"></label>`).join('')}</div><label>分组<select id="igroup"><option value="">无分组</option>${data.groups.map(g => `<option value="${g.id}" ${c.group === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label></details></div><div class="inspector-section"><div class="row between"><h3>来源与原始记录</h3><button id="revisions" title="查看修订">${ic('file')} ${c.rev.length}</button></div><label>来源 URL / 定位<input id="isource" value="${esc(v.source)}" placeholder="未知 · 可稍后补充"></label>${http(v.source) ? `<a href="${esc(http(v.source))}" target="_blank" rel="noopener noreferrer">打开原始链接 ↗</a>` : ''}${v.asset ? `<div class="muted">附件：${esc(v.asset.name)} · ${Math.ceil(v.asset.size / 1024)} KB</div>${fileData(v.asset.data) ? '<button id="assetDownload" class="outline">下载原始附件</button>' : ''}` : ''}<label class="row"><input id="private" type="checkbox" style="width:auto" ${c.private ? 'checked' : ''}> 私人对象（禁止发布）</label></div><div class="inspector-section"><div class="row between"><h3>关联 ${rs.length}</h3><button id="connectI" title="连接其他卡片">${ic('plus')}</button></div>${rs.map(e => { const other = e.from === c.id ? e.to : e.from, oc = live(other); return `<button class="relationrow" data-edge="${e.id}"><span class="tag">${e.from === c.id ? '→' : '←'} ${R[e.type]}</span><span>${esc(oc ? title(oc) : '已归档 / 缺失')}</span>${ic('chevron')}</button>`; }).join('') || '<p class="muted">尚无关系，不影响自由记录。</p>'}</div><div class="inspector-section"><div class="row between"><h3>成果引用</h3><small>${used.length} 处</small></div>${used.map(b => `<button class="relationrow" data-report-block="${b.id}">${ic('link')}<span>${BK[b.kind]}</span>${ic('chevron')}</button>`).join('') || '<p class="muted">尚未被成果引用。</p>'}<button class="outline" id="extractI">摘取选中文字</button><button class="outline" id="deriveI">${ic('spark')} 派生新对象</button><button class="primary" id="reportI">加入 Aurea ${ic('arrow')}</button><button class="danger" id="delI">${ic('trash')} 归档卡片</button></div>`;
+  $('#ikind').onchange = e => HistoryEngine.transaction('变更卡片类型', () => { c.kind = e.target.value; });
+  bindCardField($('#ititle'), c.id, 'title');
+  bindCardField($('#ibody'), c.id, 'body');
+  bindCardField($('#isource'), c.id, 'source');
+  i.querySelectorAll('[data-geom]').forEach(e => e.onchange = () => {
+    const val = Number(e.value), k = e.dataset.geom;
+    if (!Number.isFinite(val)) return;
+    HistoryEngine.transaction('调整尺寸位置', () => {
+      c[k] = k === 'w' ? Math.max(120, Math.min(1000, val)) : k === 'h' ? Math.max(65, Math.min(1000, val)) : val;
+    });
+  });
+  $('#igroup').onchange = e => HistoryEngine.transaction('调整分组', () => { c.group = e.target.value || null; });
+  $('#private').onchange = () => ActionRegistry.execute('card.togglePrivate');
+  $('#revisions').onclick = () => modal('原始记录与修订', c.rev.map((r, j) => `<div style="border-top:1px solid var(--line);padding:12px 0"><small>${j === 0 ? '原始捕获' : `修订 ${j}`} · ${esc(r.at)}</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</p><small>${esc(r.source || '来源未知')}</small></div>`).join(''), '关闭', () => true);
+  if ($('#assetDownload')) $('#assetDownload').onclick = () => { const a = document.createElement('a'); a.href = fileData(v.asset.data); a.download = v.asset.name; a.click(); };
+  $('#connectI').onclick = () => ActionRegistry.execute('relation.connect');
+  i.querySelectorAll('[data-edge]').forEach(e => e.onclick = () => SelectionEngine.selectEdge(e.dataset.edge));
+  i.querySelectorAll('[data-report-block]').forEach(e => e.onclick = () => {
+    mode = 'report';
+    SelectionEngine.selectBlock(e.dataset.reportBlock);
+    document.getElementById('block-' + SelectionEngine.blockId)?.scrollIntoView({block: 'nearest'});
+  });
+  $('#extractI').onmousedown = e => e.preventDefault();
+  $('#extractI').onclick = () => ActionRegistry.execute('card.excerpt');
+  $('#deriveI').onclick = () => ActionRegistry.execute('card.derive');
+  $('#reportI').onclick = () => ActionRegistry.execute('projection.open');
+  $('#delI').onclick = () => ActionRegistry.execute('selection.delete');
+}
+
+function reportInspector(i) {
+  const b = blocks().find(x => x.id === SelectionEngine.blockId);
+  if (!b) {
+    i.innerHTML = `<div class="inspector-section"><h3>成果设置</h3><label>文档标题<input id="rt" value="${esc(data.report.title)}"></label><label>导语<textarea id="ri" rows="4">${esc(data.report.intro)}</textarea></label></div><div class="inspector-section"><h3>交付</h3><button id="rprev" class="primary">预览并确认公开范围</button><button id="releases" class="outline">发布记录 · ${data.releases.length}</button><p class="muted">草稿引用实时更新，已发布文件保持冻结。</p></div>`;
+    directField($('#rt'), 'report:title', '编辑成果标题', v => { data.report.title = v; }, renderReport);
+    directField($('#ri'), 'report:intro', '编辑导语', v => { data.report.intro = v; }, renderReport);
+    $('#rprev').onclick = () => ActionRegistry.execute('publish.preview');
+    $('#releases').onclick = showReleases;
+    return;
+  }
+  i.innerHTML = `<div class="inspector-section"><h3>表达块属性</h3><label>呈现方式<select id="btype">${Object.entries(BK).map(([k, v]) => `<option value="${k}" ${b.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>表达标题（选填）<input id="bheading" value="${esc(b.heading || '')}"></label><label>读者说明<textarea id="bcaption" rows="4">${esc(b.caption)}</textarea></label>${b.kind === 'compare' ? `<label>共同评价标准<input id="criterion" value="${esc(b.criterion || '')}"></label><label>当前决定<select id="compareChoice"><option value="">尚未决定</option>${b.refs.map((id, j) => `<option value="${esc(id)}" ${b.choice === id ? 'selected' : ''}>暂定选择 ${j === 0 ? 'A' : 'B'}</option>`).join('')}</select></label>${b.refs.map((id, j) => `<label>方案 ${j === 0 ? 'A' : 'B'} 评价<textarea data-option-note="${esc(id)}" rows="2" placeholder="按同一准则说明…">${esc(b.optionNotes?.[id] || '')}</textarea></label>`).join('')}<label>总体选择理由<textarea id="reason" rows="3">${esc(b.reason || '')}</textarea></label>` : ''}</div><div class="inspector-section"><h3>引用对象</h3>${b.refs.map(id => `<button class="layer" data-jump="${esc(id)}">${ic('link')}<span class="truncate">${esc(live(id) ? title(live(id)) : '缺失引用')}</span></button>`).join('')}<button class="outline" id="editRefs">调整引用对象</button><p class="muted">内容由原卡维护；此处标题和说明为表达层。</p><label>移动到章节<select id="moveSec">${data.report.sections.map(s => `<option value="${s.id}" ${s.blocks.includes(b) ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select></label><button id="bdelete" class="danger">移除块（保留原卡）</button></div>`;
+  $('#btype').onchange = e => {
+    const k = e.target.value;
+    if (k === 'compare' && b.refs.length !== 2) { toast('比较需要两张卡片'); e.target.value = b.kind; return; }
+    HistoryEngine.transaction('切换表达方式', () => {
+      b.kind = k;
+      if (k !== 'compare') { delete b.choice; delete b.optionNotes; }
+    });
+  };
+  [['bheading', 'heading'], ['bcaption', 'caption'], ['criterion', 'criterion'], ['reason', 'reason']].forEach(([id, k]) =>
+    directField($('#' + id), `block:${b.id}:${k}`, '编辑表达块', v => { b[k] = v; }, renderReport)
+  );
+  if ($('#compareChoice')) $('#compareChoice').onchange = e => HistoryEngine.transaction('更新方案决定', () => { b.choice = e.target.value || null; });
+  i.querySelectorAll('[data-option-note]').forEach(el =>
+    directField(el, `block:${b.id}:opt:${el.dataset.optionNote}`, '编辑方案评价', v => { b.optionNotes ??= {}; b.optionNotes[el.dataset.optionNote] = v; }, renderReport)
+  );
+  $('#moveSec').onchange = e => {
+    const s = data.report.sections.find(x => x.blocks.includes(b)), target = data.report.sections.find(x => x.id === e.target.value);
+    if (s !== target) HistoryEngine.transaction('移动表达块', () => { s.blocks = s.blocks.filter(x => x !== b); target.blocks.push(b); });
+  };
+  $('#bdelete').onclick = () => ActionRegistry.execute('selection.delete');
+  $('#editRefs').onclick = () => {
+    const old = $('#refPicker');
+    if (old) { old.remove(); return; }
+    const box = document.createElement('div');
+    box.id = 'refPicker';
+    box.className = 'ref-picker';
+    const cards = all().filter(c => c.kind !== 'heading');
+    const refresh = () => { renderReport(); renderLeft(); save(); };
+    if (b.kind === 'compare') {
+      box.innerHTML = b.refs.map((id, j) => `<label>方案 ${j === 0 ? 'A' : 'B'}<select data-slot="${j}">${cards.map(c => `<option value="${esc(c.id)}" ${c.id === id ? 'selected' : ''} ${b.refs[1 - j] === c.id ? 'disabled' : ''}>${esc(title(c))}</option>`).join('')}</select></label>`).join('');
+      box.querySelectorAll('[data-slot]').forEach(el => el.onchange = () => {
+        HistoryEngine.transaction('更换比较方案', () => {
+          const prev = b.refs[Number(el.dataset.slot)];
+          b.refs[Number(el.dataset.slot)] = el.value;
+          if (b.choice === prev) b.choice = null;
+          if (b.optionNotes) delete b.optionNotes[prev];
+        }, {redraw: false});
+        refresh();
+        renderRight();
+        $('#editRefs').click();
+      });
+    } else {
+      box.innerHTML = `<div class="search"><input id="refFilter" placeholder="查找材料…"></div>${cards.map(c => `<label class="row ref-choice"><input type="checkbox" style="width:auto" data-refcheck="${c.id}" ${b.refs.includes(c.id) ? 'checked' : ''}><span>${esc(title(c))}</span></label>`).join('')}`;
+      box.querySelector('#refFilter').oninput = e => box.querySelectorAll('.ref-choice').forEach(x => { x.hidden = !x.textContent.toLowerCase().includes(e.target.value.toLowerCase()); });
+      box.querySelectorAll('[data-refcheck]').forEach(el => el.onchange = () => {
+        const id = el.dataset.refcheck;
+        if (!el.checked && b.refs.length === 1) { el.checked = true; toast('至少保留一项引用'); return; }
+        HistoryEngine.transaction('调整引用对象', () => {
+          b.refs = el.checked ? [...new Set([...b.refs, id])] : b.refs.filter(x => x !== id);
+        }, {redraw: false});
+        refresh();
+        const q = box.querySelector('#refFilter').value;
+        renderRight();
+        $('#editRefs').click();
+        const input = $('#refFilter');
+        if (input) { input.value = q; input.dispatchEvent(new Event('input')); }
+      });
+    }
+    $('#editRefs').after(box);
+    box.scrollIntoView({block: 'nearest'});
+  };
+  bindJumps(i);
+}
+
+function renderCanvas() {
+  const stage = $('#stage');
+  const toolItems = [
+    ['tool.select', 'cursor', '选择 V', tool === 'cursor'],
+    ['tool.hand', 'hand', '平移 H', tool === 'hand'],
+    ['note.new', 'plus', '添加 N', false],
+    ['relation.connect', 'connect', '连接 C', tool === 'connect'],
+    ['group.create', 'frame', '分组 G', false],
+    ['view.focus', 'focus', '聚焦 F', focus]
+  ];
+  stage.innerHTML = `<div class="viewport" id="viewport" tabindex="0" aria-label="自由画布"><div class="world" id="world"><div id="groupLayer"></div><svg class="edges" id="edges" width="1" height="1"></svg><div id="nodeLayer"></div></div></div><div class="canvascrumb">${esc(data.title)} / 自由空间</div><div class="toolstrip">${toolItems.map(([aid, icon, label, active]) => `<button data-action="${aid}" title="${label}" aria-label="${label}" class="${active ? 'active' : ''}">${ic(icon)}</button>`).join('')}<span class="bar"></span><button id="toolComponents" title="组件库">${ic('layers')}</button><button data-action="ui.shortcuts" title="快捷键 (?)" aria-label="快捷键">?</button></div><div id="context" class="context ${SelectionEngine.cardIds.length ? '' : 'hidden'}"><small>${SelectionEngine.cardIds.length} 项</small><button data-action="card.derive">${ic('spark')} 派生</button><button data-action="relation.createBetweenSelected">${ic('connect')} 关联</button><button data-action="group.create">${ic('frame')} 分组</button><button data-action="projection.open" class="primary">转换表达 ${ic('arrow')}</button></div><div class="canvashelp">双击空白捕获 · Shift 多选 · Space 平移 · ? 快捷键 · ⌘/Ctrl / 或 K 命令</div><div class="bottomtools"><button data-action="view.zoomOut" title="缩小">−</button><span id="zoomText">${Math.round(zoom * 100)}%</span><button data-action="view.zoomIn" title="放大">+</button><button data-action="view.fitAll" title="适应画布">${ic('focus')}</button></div>`;
+  drawObjects();
+  transform();
+  updateContext();
+
+  const v = $('#viewport');
+  v.onpointerdown = pointerDown;
+  v.oncontextmenu = e => ContextMenu.open(e, e.target.closest('.node')?.dataset.id);
+  v.ondblclick = e => {
+    if (!e.target.closest('.node') && !e.target.closest('.glabel') && !e.target.closest('.edgepath')) {
+      ActionRegistry.execute('note.new', {pos: worldPoint(e)});
+    }
+  };
+  v.onwheel = e => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) changeZoom(Math.exp(-e.deltaY * .002), e.clientX - v.getBoundingClientRect().left, e.clientY - v.getBoundingClientRect().top);
+    else { pan.x -= e.deltaX; pan.y -= e.deltaY; transform(); }
+  };
+  v.ondragover = e => e.preventDefault();
+  v.ondrop = e => {
+    e.preventDefault();
+    const k = e.dataTransfer.getData('catena-kind');
+    if (k && K[k]) capture(k, worldPoint(e));
+    else if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files, worldPoint(e));
+    else {
+      const s = e.dataTransfer.getData('text/plain');
+      if (s) addCard(http(s) ? 'link' : 'fragment', s, null, worldPoint(e));
+    }
+  };
+  stage.querySelectorAll('[data-action]').forEach(b => {
+    b.onclick = () => ActionRegistry.execute(b.dataset.action);
+  });
+  $('#toolComponents').onclick = () => { leftTab = 'components'; $('#shell').classList.remove('leftoff'); renderLeft(); };
+}
+
+function updateContext() {
+  const c = $('#context');
+  if (!c) return;
+  c.classList.toggle('hidden', !SelectionEngine.cardIds.length);
+  c.querySelector('small').textContent = SelectionEngine.cardIds.length + ' 项';
+  c.querySelectorAll('[data-action]').forEach(b => {
+    b.disabled = !ActionRegistry.isAvailable(b.dataset.action);
+  });
+}
+
+function worldPoint(e) {
+  const r = $('#viewport').getBoundingClientRect();
+  return {x: Math.round((e.clientX - r.left - pan.x) / zoom), y: Math.round((e.clientY - r.top - pan.y) / zoom)};
+}
+
+function transform() {
+  const w = $('#world');
+  if (w) w.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
+  const z = $('#zoomText');
+  if (z) z.textContent = Math.round(zoom * 100) + '%';
+  const v = $('#viewport');
+  if (v) { v.style.backgroundSize = `${20 * zoom}px ${20 * zoom}px`; v.style.backgroundPosition = `${pan.x}px ${pan.y}px`; }
+}
+
+function changeZoom(f, x, y) {
+  const v = $('#viewport');
+  if (!v) return;
+  x = x ?? v.clientWidth / 2;
+  y = y ?? v.clientHeight / 2;
+  const n = Math.max(.25, Math.min(2.5, zoom * f));
+  pan.x = x - (x - pan.x) / zoom * n;
+  pan.y = y - (y - pan.y) / zoom * n;
+  zoom = n;
+  transform();
+}
+
+function fit() {
+  const v = $('#viewport');
+  if (!v || !all().length) return;
+  const cs = focus && SelectionEngine.cardIds.length
+    ? all().filter(c => SelectionEngine.cardIds.includes(c.id) || SemanticRelationEngine.relatedCardIds(SelectionEngine.cardIds).includes(c.id))
+    : all();
+  if (!cs.length) return;
+  const minx = Math.min(...cs.map(c => c.x)), miny = Math.min(...cs.map(c => c.y));
+  const maxx = Math.max(...cs.map(c => c.x + c.w)), maxy = Math.max(...cs.map(c => c.y + c.h));
+  zoom = Math.max(.25, Math.min(1.25, (v.clientWidth - 86) / Math.max(1, maxx - minx), (v.clientHeight - 124) / Math.max(1, maxy - miny)));
+  pan = {x: (v.clientWidth - (maxx - minx) * zoom) / 2 - minx * zoom, y: (v.clientHeight - (maxy - miny) * zoom) / 2 - miny * zoom};
+  transform();
+}
+
+function fitSelection() {
+  const cs = SelectionEngine.getLiveCards();
+  if (!cs.length) return fit();
+  const minX = Math.min(...cs.map(c => c.x)), minY = Math.min(...cs.map(c => c.y));
+  const maxX = Math.max(...cs.map(c => c.x + c.w)), maxY = Math.max(...cs.map(c => c.y + c.h));
+  const v = $('#viewport');
+  if (!v) return;
+  const z = Math.min(1.2, Math.max(.25, Math.min((v.clientWidth - 100) / (maxX - minX + 80), (v.clientHeight - 100) / (maxY - minY + 80))));
+  zoom = z;
+  pan = {x: (v.clientWidth - (maxX - minX) * z) / 2 - minX * z, y: (v.clientHeight - (maxY - minY) * z) / 2 - minY * z};
+  transform();
+}
+
+function drawObjects() {
+  const nl = $('#nodeLayer'), gl = $('#groupLayer');
+  if (!nl) return;
+  const sel = SelectionEngine.cardIds;
+  const relevant = focus && sel.length ? new Set([...sel, ...SemanticRelationEngine.relatedCardIds(sel)]) : null;
+  gl.innerHTML = data.groups.map(g => {
+    const c = all().filter(x => x.group === g.id);
+    if (!c.length) return '';
+    const x = Math.min(...c.map(z => z.x)) - 15, y = Math.min(...c.map(z => z.y)) - 17;
+    const w = Math.max(...c.map(z => z.x + z.w)) - x + 15, h = Math.max(...c.map(z => z.y + z.h)) - y + 17;
+    return `<div class="group" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><span class="glabel" data-glabel="${g.id}">${ic('frame')} ${esc(g.title)}</span></div>`;
+  }).join('');
+  nl.innerHTML = all().map(c => {
+    const r = current(c), image = safeImage(r.asset?.data);
+    const refCount = ContentReferenceEngine.referencingBlocks(c.id).length;
+    const drifted = SemanticRelationEngine.hasDriftedOrigins(c.id);
+    const originLabel = data.relations.some(e => e.from === c.id && e.type === 'derived_from')
+      ? (drifted ? '↳ 出处已更新' : '↳ 查看出处')
+      : (r.source ? '↳ 原始来源' : c.kind === 'insight' ? '暂定判断' : '原始记录');
+    return `<article tabindex="0" role="button" aria-label="${esc(title(c))}" class="node ${c.kind} ${sel.includes(c.id) ? 'selected' : ''} ${c.private ? 'private' : ''} ${relevant && !relevant.has(c.id) ? 'dim' : ''}" data-id="${esc(c.id)}" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px">${c.kind !== 'heading' ? `<div class="kind">${ic(K[c.kind][1])}<span class="grow">${K[c.kind][0]}</span>${c.private ? ic('lock') : ''}<span>${esc(c.id.slice(0, 6))}</span></div>` : ''}${c.title || c.kind === 'heading' ? `<div class="ntitle">${esc(c.title || '未命名')}</div>` : ''}${image ? `<img src="${esc(image)}" alt="${esc(r.asset.name)}" draggable="false">` : ''}<div class="nbody">${esc(r.body)}</div>${c.kind !== 'heading' ? `<div class="foot"><button class="trace-link" data-trace="${esc(c.id)}" title="回查原始记录">${originLabel}</button>${refCount ? `<button class="trace-link" data-uses="${esc(c.id)}" title="查看表达去向">${ic('link')} ${refCount} 处引用</button>` : ''}</div>` : ''}<button class="port" title="建立关系" aria-label="建立关系">+</button><div class="handle" title="调整尺寸"></div></article>`;
+  }).join('');
+  nl.querySelectorAll('.node').forEach(n => {
+    n.ondblclick = e => { e.stopPropagation(); ActionRegistry.execute('card.edit', {cardId: n.dataset.id}); };
+    n.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.shiftKey) SelectionEngine.toggleCard(n.dataset.id);
+        else ActionRegistry.execute('card.edit', {cardId: n.dataset.id});
+      }
+    };
+  });
+  nl.querySelectorAll('[data-trace]').forEach(b => b.onclick = e => { e.stopPropagation(); tracePeek(b.dataset.trace); });
+  nl.querySelectorAll('[data-uses]').forEach(b => b.onclick = e => { e.stopPropagation(); usedPeek(b.dataset.uses); });
+  drawEdges();
+}
+
+function drawEdges() {
+  const ed = $('#edges');
+  if (!ed) return;
+  const sel = SelectionEngine.cardIds;
+  const colors = {derived_from:'#a47c3d', supports:'#527363', challenges:'#993f32', addresses:'#84799a', related_to:'#99998c'};
+  ed.innerHTML = `<defs>${Object.entries(colors).map(([k, v]) => `<marker id="arr-${k}" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="${v}"/></marker>`).join('')}</defs>` +
+    data.relations.map(r => {
+      const a = live(r.from), b = live(r.to);
+      if (!a || !b) return '';
+      const rel = focus && sel.length && !sel.includes(a.id) && !sel.includes(b.id);
+      if (rel) return '';
+      const ac = {x: a.x + a.w / 2, y: a.y + a.h / 2}, bc = {x: b.x + b.w / 2, y: b.y + b.h / 2};
+      const dx = bc.x - ac.x, dy = bc.y - ac.y;
+      const ta = Math.min(Math.abs(a.w / 2 / (dx || .001)), Math.abs(a.h / 2 / (dy || .001)));
+      const tb = Math.min(Math.abs(b.w / 2 / (dx || .001)), Math.abs(b.h / 2 / (dy || .001)));
+      const x1 = ac.x + dx * ta, y1 = ac.y + dy * ta, x2 = bc.x - dx * tb, y2 = bc.y - dy * tb;
+      const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+      const p = Math.abs(dx) > Math.abs(dy) ? `M${x1} ${y1} C${midX} ${y1} ${midX} ${y2} ${x2} ${y2}` : `M${x1} ${y1} C${x1} ${midY} ${x2} ${midY} ${x2} ${y2}`;
+      const isSel = SelectionEngine.edgeId === r.id;
+      return `<g opacity="${rel ? .13 : 1}"><path d="${p}" fill="none" stroke="${colors[r.type]}" stroke-width="${isSel ? 2.5 : 1.3}" ${r.type === 'challenges' ? 'stroke-dasharray="5 3"' : ''} ${r.type !== 'related_to' ? `marker-end="url(#arr-${r.type})"` : ''}/><path class="edgepath ${isSel ? 'selected' : ''}" data-edge="${r.id}" d="${p}" stroke="transparent" stroke-width="13" fill="none"/><text class="edgelabel" x="${midX}" y="${midY - 5}" text-anchor="middle" fill="${colors[r.type]}">${R[r.type]}</text></g>`;
+    }).join('');
+  ed.querySelectorAll('[data-edge]').forEach(p => p.onpointerdown = e => {
+    e.stopPropagation();
+    SelectionEngine.selectEdge(p.dataset.edge);
+  });
+}
+
+function pointerDown(e) {
+  if (e.button !== 0 && e.button !== 1) return;
+  if (e.target.closest('.inline-edit')) return;
+  finishEdit();
+  const v = $('#viewport'), n = e.target.closest('.node'), g = e.target.closest('[data-glabel]');
+  const start = {x: e.clientX, y: e.clientY}, pan0 = {...pan};
+
+  if (n && e.target.closest('.port')) { startWire(e, n.dataset.id); return; }
+  if (n && e.target.closest('button')) return;
+  if (tool === 'connect' && n) {
+    if (connectFrom && connectFrom !== n.dataset.id) {
+      const a = connectFrom;
+      connectFrom = null;
+      tool = 'cursor';
+      SemanticRelationEngine.create(a, n.dataset.id);
+    } else {
+      connectFrom = n.dataset.id;
+      toast('选择目标卡片');
+    }
+    return;
+  }
+  if (space || tool === 'hand' || e.button === 1) {
+    drag = {kind: 'pan', start, pan0};
+    e.preventDefault();
+    return;
+  }
+  if (g) {
+    const ids = all().filter(c => c.group === g.dataset.glabel).map(c => c.id);
+    SelectionEngine.selectCards(ids, {redraw: false});
+    drag = {kind: 'move', start, ids, orig: ids.map(id => ({id, x: get(id).x, y: get(id).y})), before: clone(data)};
+    drawObjects(); renderLeft(); renderRight(); updateContext();
+    e.preventDefault();
+    return;
+  }
+  if (n) {
+    const id = n.dataset.id;
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { SelectionEngine.toggleCard(id); return; }
+    if (!SelectionEngine.cardIds.includes(id)) {
+      SelectionEngine.selectCards([id], {redraw: false});
+      document.querySelectorAll('.node').forEach(z => z.classList.toggle('selected', z.dataset.id === id));
+      drawEdges(); renderLeft(); renderRight(); updateContext();
+    }
+    const c = live(id);
+    if (e.target.closest('.handle')) drag = {kind: 'resize', start, id, w: c.w, h: c.h, before: clone(data)};
+    else drag = {kind: 'move', start, ids: [...SelectionEngine.cardIds], orig: SelectionEngine.cardIds.map(x => ({id: x, x: get(x).x, y: get(x).y})), before: clone(data)};
+    e.preventDefault();
+    return;
+  }
+  if (e.target.closest('.edgepath')) return;
+  const r = v.getBoundingClientRect();
+  drag = {kind: 'box', start, rect: r, base: e.shiftKey ? [...SelectionEngine.cardIds] : []};
+  const b = document.createElement('div');
+  b.className = 'selectionbox';
+  b.id = 'boxselect';
+  v.append(b);
+  e.preventDefault();
+}
+
+function renderReport() {
+  const stage = $('#stage');
+  stage.innerHTML = `<div class="paperstage"><div class="docbar"><div class="row"><span class="pill">草稿</span><span class="muted">${blocks().length} 个表达块 · 同源更新</span></div><button class="outline" id="reportPreview">${ic('eye')} 读者预览</button></div><article class="paper">${ExpressionProjectionEngine.renderPaperHTML(null, true)}</article></div>`;
+  stage.querySelectorAll('[data-editblock]').forEach(e => e.onclick = ev => {
+    if (ev.target.closest('button,a,summary')) return;
+    SelectionEngine.selectBlock(e.dataset.editblock, {redraw: false});
+    stage.querySelectorAll('.reportblock').forEach(b => b.classList.toggle('sel', b.id === 'block-' + SelectionEngine.blockId));
+    renderRight();
+    renderLeft();
+  });
+  stage.querySelectorAll('[data-up]').forEach(e => e.onclick = () => moveBlock(e.dataset.up, -1));
+  stage.querySelectorAll('[data-down]').forEach(e => e.onclick = () => moveBlock(e.dataset.down, 1));
+  stage.querySelectorAll('[data-remove]').forEach(e => e.onclick = () => removeBlock(e.dataset.remove));
+  stage.querySelectorAll('[data-dropsec]').forEach(e => {
+    e.onclick = () => { leftTab = 'library'; renderLeft(); toast('从引用库选择卡片加入章节'); };
+    e.ondragover = ev => { ev.preventDefault(); e.classList.add('over'); };
+    e.ondragleave = () => e.classList.remove('over');
+    e.ondrop = ev => {
+      ev.preventDefault();
+      e.classList.remove('over');
+      const id = ev.dataTransfer.getData('catena-card');
+      if (id) ExpressionProjectionEngine.addReportBlock([id], e.dataset.dropsec);
+    };
+  });
+  bindJumps(stage);
+  $('#reportPreview').onclick = () => ActionRegistry.execute('publish.preview');
+  bindReportEditable(stage);
+}
+
+function bindReportEditable(stage) {
+  function bind(el, key, label, apply) {
+    el.oninput = () => {
+      HistoryEngine.beginCoalesced(key, label);
+      apply(el.innerText);
+      HistoryEngine._invalidateApprovals();
+      save();
+    };
+    el.onblur = () => HistoryEngine.endCoalesced(key);
+    el.onkeydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); el.blur(); }
+      if (e.key === 'Enter' && /^H[12]$/.test(el.tagName)) { e.preventDefault(); el.blur(); }
+    };
+  }
+  stage.querySelectorAll('[data-docfield]').forEach(el => bind(el, `paper:${el.dataset.docfield}`, '编辑文档信息', v => {
+    const k = el.dataset.docfield;
+    data.report[k] = v;
+    const x = $(k === 'title' ? '#rt' : '#ri');
+    if (x) x.value = v;
+  }));
+  stage.querySelectorAll('[data-sectionfield]').forEach(el => bind(el, `papersec:${el.dataset.sectionfield}`, '编辑章节标题', v => {
+    const sec = data.report.sections.find(s => s.id === el.dataset.sectionfield);
+    if (sec) sec.title = v;
+    const x = $('#sectitle');
+    if (x) x.value = v;
+    renderLeft();
+  }));
+  stage.querySelectorAll('[data-captionfield]').forEach(el => bind(el, `papercap:${el.dataset.captionfield}`, '编辑读者说明', v => {
+    const b = blocks().find(x => x.id === el.dataset.captionfield);
+    if (b) b.caption = v;
+    const x = $('#bcaption');
+    if (x && SelectionEngine.blockId === b?.id) x.value = v;
+  }));
+}
+
+function renderPreview() {
+  const stage = $('#stage'), p = ContentReferenceEngine.getPublishCandidates();
+  const required = p.direct, missing = p.blockers;
+  stage.innerHTML = `<div class="previewwrap"><div class="approve"><div class="row between"><b>公开范围 / 读者预览</b><button id="backReport">返回编辑</button></div><p class="muted" style="margin:8px 0">逐项确认正文与关联依据。确认后生成独立文件；私人对象不能公开。文件附件本体不会进入公开成果，安全图片与文字会内联。</p>${[...required, ...p.sources].map(id => {
+    const c = live(id);
+    return `<label><input type="checkbox" data-approve="${esc(id)}" ${approved.has(id) ? 'checked' : ''} ${!c || c.private ? 'disabled' : ''}><span>${required.includes(id) ? '正文' : '可选依据'} · ${esc(c ? title(c) : '缺失对象')} ${c?.private ? '（私人）' : !c ? '（已归档）' : ''}</span></label>`;
+  }).join('') || '<p class="muted">没有可发布内容</p>'}${p.drifted.map(e => `<label class="history-approval"><input type="checkbox" data-approve-history="${esc(e.id)}" ${approvedHistory.has(e.id) && approved.has(e.to) ? 'checked' : ''} ${!approved.has(e.to) || live(e.to).private ? 'disabled' : ''}><span>旧修订 · ${esc(title(live(e.to)))}（单独授权）</span></label>`).join('')}<div class="row"><button id="allowPublic" class="outline">勾选所有非私人正文</button><button id="release" class="primary" ${!required.length || missing.length || required.some(id => !approved.has(id)) ? 'disabled' : ''}>冻结并下载 HTML</button></div>${missing.length ? '<p class="previewnotice">有私人或缺失正文：请返回修改表达块。</p>' : ''}<p class="muted" style="margin-top:8px">请确认成果标题、说明及原文均无敏感信息。外部来源链接需联网；批准摘录可离线阅读。</p></div><article class="paper">${ExpressionProjectionEngine.renderPaperHTML(approved, false, approvedHistory)}</article></div>`;
+  $('#backReport').onclick = () => setMode('report');
+  stage.querySelectorAll('[data-approve]').forEach(e => e.onchange = () => {
+    if (e.checked) approved.add(e.dataset.approve);
+    else {
+      approved.delete(e.dataset.approve);
+      data.relations.filter(r => r.to === e.dataset.approve).forEach(r => approvedHistory.delete(r.id));
+    }
+    const scroll = $('.previewwrap').scrollTop;
+    renderPreview();
+    $('.previewwrap').scrollTop = scroll;
+  });
+  stage.querySelectorAll('[data-approve-history]').forEach(e => e.onchange = () => {
+    if (e.checked) approvedHistory.add(e.dataset.approveHistory);
+    else approvedHistory.delete(e.dataset.approveHistory);
+    const scroll = $('.previewwrap').scrollTop;
+    renderPreview();
+    $('.previewwrap').scrollTop = scroll;
+  });
+  $('#allowPublic').onclick = () => {
+    required.forEach(id => { if (live(id) && !live(id).private) approved.add(id); });
+    renderPreview();
+  };
+  $('#release').onclick = release;
+}
+
+function showReleases() {
+  modal('发布记录', data.releases.length ? data.releases.map(r => `<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row between"><b>V${r.version} · 冻结</b><small>${esc(r.at.slice(0, 16).replace('T', ' '))}</small></div><div class="row"><button class="outline" data-html="${r.id}">HTML 下载</button><button class="outline" data-json="${r.id}">JSON 下载</button></div></div>`).join('') : '<div class="empty">暂无发布记录</div>', '关闭', () => true);
+  $('#dialog').querySelectorAll('[data-html]').forEach(e => e.onclick = () => { const r = data.releases.find(x => x.id === e.dataset.html); download('Aurea_V' + r.version + '.html', r.html, 'text/html'); });
+  $('#dialog').querySelectorAll('[data-json]').forEach(e => e.onclick = () => { const r = data.releases.find(x => x.id === e.dataset.json); download('Aurea_V' + r.version + '.json', JSON.stringify(r.json, null, 2)); });
+}
+
+function tracePeek(id) {
+  const c = get(id);
+  if (!c) return;
+  $('#shell').classList.remove('rightoff');
+  if (mode !== 'canvas') jump(id);
+  else if (!SelectionEngine.cardIds.includes(id)) SelectionEngine.selectCards([id]);
+  const root = $('#inspector');
+  if (!root) return;
+  root.querySelector('.trace-peek')?.remove();
+  const panel = document.createElement('section');
+  panel.className = 'inspector-section trace-peek';
+  const origins = data.relations.filter(e => e.from === id && e.type === 'derived_from');
+  const sourceRows = origins.length
+    ? origins.map(e => {
+        const source = get(e.to), r = source?.rev.find(x => x.id === e.based);
+        const drifted = SemanticRelationEngine.isRevisionDrifted(e);
+        return `<div class="trace-card"><div class="row between"><span class="trace-label">原始出处 · ${drifted ? '历史修订（源卡已更新）' : '关联修订'}</span><button data-trace-jump="${esc(e.to)}" title="定位来源">↗</button></div><b>${esc(source ? title(source) : '来源缺失')}</b><p>${esc(r?.body || '对应的原始记录不可用')}</p><small>${esc(r?.source || '未补充外部定位')}</small>${http(r?.source) ? `<a href="${esc(http(r.source))}" target="_blank" rel="noopener noreferrer">原始链接 ↗</a>` : ''}</div>`;
+      }).join('')
+    : `<div class="trace-card"><span class="trace-label">首条捕获 · ${esc(c.rev[0]?.at?.slice(0, 10) || '')}</span><p>${esc(c.rev[0]?.body || '尚无正文')}</p><small>${esc(c.rev[0]?.source || '未补充外部定位')}</small>${http(c.rev[0]?.source) ? `<a href="${esc(http(c.rev[0].source))}" target="_blank" rel="noopener noreferrer">原始链接 ↗</a>` : ''}</div>`;
+  panel.innerHTML = `<div class="row between"><h3>出处脉络</h3><button id="closeTrace" title="关闭出处">×</button></div>${sourceRows}<p class="muted">关联修订保留当时记录，不以当前正文覆盖。</p>`;
+  root.prepend(panel);
+  panel.querySelector('#closeTrace').onclick = () => panel.remove();
+  panel.querySelectorAll('[data-trace-jump]').forEach(b => b.onclick = () => {
+    const tid = b.dataset.traceJump;
+    if (live(tid)) jump(tid);
+    else toast('原卡已归档；历史记录仍可回查');
+  });
+  panel.scrollIntoView({block: 'nearest'});
+}
+
+function usedPeek(id) {
+  const list = ContentReferenceEngine.referencingBlocks(id);
+  if (!list.length) { toast('尚无成果引用'); return; }
+  if (!SelectionEngine.cardIds.includes(id)) SelectionEngine.selectCards([id]);
+  const root = $('#inspector');
+  $('#shell').classList.remove('rightoff');
+  root.querySelector('.trace-peek')?.remove();
+  const panel = document.createElement('section');
+  panel.className = 'inspector-section trace-peek';
+  panel.innerHTML = `<div class="row between"><h3>表达去向 · ${list.length}</h3><button id="closeTrace">×</button></div>${list.map(b => `<button class="layer trace-destination" data-destination="${b.id}">${ic('link')} <span class="truncate">${esc(data.report.sections.find(s => s.blocks.includes(b))?.title || '')} / ${BK[b.kind]}</span>↗</button>`).join('')}<p class="muted">所有活引用都跟随当前对象；已发布版本独立冻结。</p>`;
+  root.prepend(panel);
+  panel.querySelector('#closeTrace').onclick = () => panel.remove();
+  panel.querySelectorAll('[data-destination]').forEach(b => b.onclick = () => {
+    mode = 'report';
+    SelectionEngine.selectBlock(b.dataset.destination);
+    document.getElementById('block-' + SelectionEngine.blockId)?.scrollIntoView({block: 'center'});
+  });
+}
+
+/* ============================================================================
+ * 11. BACKUP / RESTORE & FILE DROP
+ * ============================================================================ */
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) { c ^= b; for (let j = 0; j < 8; j++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0); }
+  return (c ^ 0xffffffff) >>> 0;
+}
+function packBackup(d) {
+  const enc = new TextEncoder(), name = enc.encode('project.json'), bytes = enc.encode(JSON.stringify(d)), crc = crc32(bytes);
+  const loc = new Uint8Array(30 + name.length), lv = new DataView(loc.buffer);
+  lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint32(14, crc, true);
+  lv.setUint32(18, bytes.length, true); lv.setUint32(22, bytes.length, true); lv.setUint16(26, name.length, true);
+  loc.set(name, 30);
+  const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+  cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint32(16, crc, true);
+  cv.setUint32(20, bytes.length, true); cv.setUint32(24, bytes.length, true); cv.setUint16(28, name.length, true);
+  central.set(name, 46);
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
+  ev.setUint32(12, central.length, true); ev.setUint32(16, loc.length + bytes.length, true);
+  const result = new Uint8Array(loc.length + bytes.length + central.length + end.length);
+  result.set(loc); result.set(bytes, loc.length); result.set(central, loc.length + bytes.length); result.set(end, loc.length + bytes.length + central.length);
+  return result;
+}
+async function unpackBackup(f) {
+  if (!f.name.toLowerCase().endsWith('.zip')) return JSON.parse(await f.text());
+  const b = new Uint8Array(await f.arrayBuffer());
+  if (b.length < 52) throw Error('ZIP 不完整');
+  const v = new DataView(b.buffer);
+  if (v.getUint32(0, true) !== 0x04034b50 || v.getUint16(8, true) !== 0) throw Error('仅支持 Catena 导出的无压缩备份 ZIP');
+  const len = v.getUint16(26, true), extra = v.getUint16(28, true), size = v.getUint32(18, true), start = 30 + len + extra;
+  if (start + size + 46 + 22 > b.length || new TextDecoder().decode(b.slice(30, 30 + len)) !== 'project.json') throw Error('备份结构不兼容');
+  const bytes = b.slice(start, start + size);
+  if (crc32(bytes) !== v.getUint32(14, true)) throw Error('备份校验失败，当前项目未改变');
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function backup() {
+  download('Catena_私有项目备份.zip', packBackup(data), 'application/zip');
+  toast('完整备份包含私人内容，请勿作为公开成果分享');
+}
+function projectMenu() {
+  modal('项目文件', '<div class="stack"><button class="outline" id="menuBackup">下载完整私有备份 ZIP</button><button class="outline" id="menuRestore">导入备份（替换当前项目）</button><button class="outline" id="menuReleases">发布记录</button><button class="outline" id="menuSelfTest">运行核心链路自动化自检</button><button class="outline" id="menuNew">新建空白项目</button><button class="outline" id="menuDemo">恢复示例项目</button></div><p class="muted" style="margin-top:12px">本地浏览器保存；大文件可能触发存储配额限制。请定期备份。</p>', '关闭', () => true);
+  $('#menuBackup').onclick = () => ActionRegistry.execute('system.backup');
+  $('#menuRestore').onclick = () => { $('#dialog').close(); $('#backupInput').click(); };
+  $('#menuReleases').onclick = showReleases;
+  $('#menuSelfTest').onclick = () => { $('#dialog').close(); ActionRegistry.execute('system.selfTest'); };
+  $('#menuNew').onclick = () => resetProject(false);
+  $('#menuDemo').onclick = () => resetProject(true);
+}
+function resetProject(demo) {
+  modal(demo ? '恢复示例' : '新建空白项目', '<p>将替换当前工作项目。建议先下载完整备份。已下载文件不受影响。</p>', '确认替换', () => {
+    data = initial();
+    if (!demo) {
+      data.title = '未命名项目';
+      data.cards = [];
+      data.relations = [];
+      data.report = {title: '未命名成果', intro: '', sections: [{id: uid(), title: '第一章', blocks: []}]};
+    }
+    HistoryEngine.reset();
+    SelectionEngine.clear({redraw: false});
+    focus = false; zoom = 1; pan = {x: 0, y: 0}; mode = 'canvas';
+    save(); render();
+    if (demo) fit();
+  });
+}
+async function handleFiles(files, pos = null) {
+  let p = pos || centerPos();
+  for (const f of files) {
+    if (f.size > 3 * 1024 * 1024) { toast('单文件超过 3 MB，请缩小后导入'); continue; }
+    const isImage = /^image\/(png|jpeg|gif|webp|bmp)$/.test(f.type);
+    if (f.type.startsWith('image/') && !isImage) { toast('暂不支持此图片格式'); continue; }
+    const d = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(f); }).catch(() => null);
+    if (!d) { toast('文件读取失败'); continue; }
+    const asset = {name: f.name, mime: f.type || 'application/octet-stream', size: f.size, data: d};
+    addCard(isImage ? 'image' : 'file', isImage ? '' : `附件 · ${f.name}`, asset, p);
+    p = freePos({x: p.x + 30, y: p.y + 30}, 240, 230);
+  }
+}
+
+/* ============================================================================
+ * 12. WIRE CONNECTION & GLOBAL EVENT ROUTING
+ * ============================================================================ */
+function startWire(e, id) {
+  e.preventDefault(); e.stopPropagation();
+  const stage = $('#stage'), vr = $('#viewport').getBoundingClientRect(), c = live(id);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('wire-preview');
+  svg.setAttribute('width', stage.clientWidth);
+  svg.setAttribute('height', stage.clientHeight);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.append(path);
+  stage.append(svg);
+  wire = {id, svg, path, x: pan.x + (c.x + c.w) * zoom, y: pan.y + (c.y + c.h / 2) * zoom, vr, sx: e.clientX, sy: e.clientY};
+}
+
+function render() {
+  if (editSession) finishEdit();
+  SelectionEngine.reconcile();
+  $('#projectName').textContent = data.title;
+  $('#nav').querySelectorAll('[data-mode]').forEach(e => e.classList.toggle('active', e.dataset.mode === (mode === 'preview' ? 'report' : mode)));
+  $('#publishTop').textContent = mode === 'preview' ? '返回成果' : '预览与发布 ↗';
+  renderLeft();
+  renderRight();
+  if (mode === 'canvas') renderCanvas();
+  else if (mode === 'report') renderReport();
+  else renderPreview();
+  save();
+}
+
+/* ============================================================================
+ * 13. REPEATABLE IN-BROWSER CORE-LOOP AUTOMATED TEST SUITE
+ * ============================================================================ */
+const CatenaSelfTest = {
+  run() {
+    const savedData = clone(data);
+    const savedMode = mode;
+    const savedPast = clone(HistoryEngine.past);
+    const savedFuture = clone(HistoryEngine.future);
+    const results = [];
+    const assert = (name, cond, detail = '') => results.push({name, pass: !!cond, detail});
+
+    try {
+      data = initial();
+      HistoryEngine.reset();
+      SelectionEngine.clear({redraw: false});
+      mode = 'canvas';
+      render();
+
+      // 1. 捕获材料
+      const srcId = addCard('source', '用户访谈原话：每次切工具都要重新粘贴截图和出处。');
+      assert('1. 捕获材料 (addCard + Selection)', !!live(srcId) && SelectionEngine.cardIds[0] === srcId);
+
+      // 2. 摘取选段
+      const exId = excerptSelected('每次切工具都要重新粘贴截图和出处');
+      const exRel = data.relations.find(r => r.from === exId && r.to === srcId && r.type === 'derived_from');
+      assert('2. 摘取选段并绑定原始修订', !!live(exId) && !!exRel && exRel.based === current(live(srcId)).id);
+
+      // 3. 派生洞察 + 循环来源拦截
+      SelectionEngine.selectCards([exId], {redraw: false});
+      const insId = deriveSelected();
+      finishEdit();
+      assert('3. 派生洞察卡片', !!live(insId) && live(insId).kind === 'insight');
+      assert('3b. 防循环来源校验 (DAG)', SemanticRelationEngine.wouldCycle(srcId, insId) === true);
+
+      // 4. 建立语义关系 + 唯一性校验
+      const relId = SemanticRelationEngine.create(insId, 'Q01', 'addresses', '回应核心问题');
+      assert('4. 建立语义关系并自动选中边', !!relId && SelectionEngine.edgeId === relId && SelectionEngine.cardIds.length === 0);
+
+      // 5. 选择引擎互斥 + 转换表达
+      SelectionEngine.selectCards([insId], {redraw: false});
+      assert('5. 选择引擎互斥不变式', SelectionEngine.kind === 'cards' && SelectionEngine.edgeId === null);
+      const bid = ExpressionProjectionEngine.addReportBlock([insId], data.report.sections[0].id, 'evidence');
+      assert('6. 同源投影为依据关系块', !!bid && ContentReferenceEngine.referencingBlocks(insId).some(b => b.id === bid));
+
+      // 7. 更新源内容 → 活引用同步 + 历史修订漂移检测
+      const insCard = live(insId);
+      const newInsRev = rev('统一工作流可消除二次搬运', '', null);
+      insCard.rev.push(newInsRev);
+      insCard.current = newInsRev.id;
+      const srcCard = live(srcId);
+      const newSrcRev = rev('修订后的访谈原文', '', null);
+      srcCard.rev.push(newSrcRev);
+      srcCard.current = newSrcRev.id;
+      const renderedPaper = ExpressionProjectionEngine.renderPaperHTML(null, false);
+      assert('7. 源内容更新实时同步至 Aurea 草稿', renderedPaper.includes('统一工作流可消除二次搬运'));
+      assert('7b. 派生源修订漂移检测 (isRevisionDrifted)', SemanticRelationEngine.isRevisionDrifted(exRel) === true);
+
+      // 8. 预览治理：私人对象阻断 & 冻结快照
+      const pvtBlock = ExpressionProjectionEngine.addReportBlock(['PVT'], data.report.sections[0].id, 'reading');
+      const candWithPvt = ContentReferenceEngine.getPublishCandidates();
+      assert('8. 私人对象发布拦截', candWithPvt.blockers.includes('PVT'));
+      removeBlock(pvtBlock);
+      const candClean = ContentReferenceEngine.getPublishCandidates();
+      const approveSet = new Set(candClean.direct);
+      const snap = ContentReferenceEngine.buildFrozenSnapshot(approveSet, new Set());
+      assert('9. 冻结发布快照生成且不含私人内容', snap.version === 1 && !snap.html.includes('PRIVATE-TEST'));
+
+      // 10. 撤销/重做事务 + 快照不可变性
+      data.releases.push(snap);
+      HistoryEngine.syncImmutableReleases();
+      const countBeforeUndo = all().length;
+      HistoryEngine.undo();
+      assert('10. 撤销/重做事务恢复且保留已发布快照', data.releases.length === 1 && HistoryEngine.canRedo());
+      HistoryEngine.redo();
+      assert('10b. 重做恢复一致状态', all().length === countBeforeUndo && data.releases.length === 1);
+    } catch (err) {
+      assert('异常捕获', false, String(err));
+    } finally {
+      data = savedData;
+      mode = savedMode;
+      HistoryEngine.past = savedPast;
+      HistoryEngine.future = savedFuture;
+      SelectionEngine.clear({redraw: false});
+      render();
+    }
+    return results;
+  },
+  runWithUI() {
+    const results = this.run();
+    const passed = results.filter(r => r.pass).length;
+    const body = `<p class="muted" style="margin-bottom:10px">在当前真实浏览器中执行核心链路程序自检（非破坏性，已自动还原你的工作区）。通过：<b>${passed} / ${results.length}</b></p><div>${results.map(r => `<div class="selftest-row"><span>${esc(r.name)}${r.detail ? `<br><small>${esc(r.detail)}</small>` : ''}</span><span class="${r.pass ? 'selftest-pass' : 'selftest-fail'}">${r.pass ? 'PASS' : 'FAIL'}</span></div>`).join('')}</div>`;
+    modal('Catena 核心链路自动化自检', body, '完成', () => true);
+    return results;
+  }
+};
+window.CatenaSelfTest = CatenaSelfTest;
+
+/* ============================================================================
+ * 14. BOOTSTRAP EVENT LISTENERS
+ * ============================================================================ */
+window.addEventListener('pointermove', e => {
+  if (wire) {
+    const x = e.clientX - wire.vr.left, y = e.clientY - wire.vr.top;
+    wire.path.setAttribute('d', `M ${wire.x} ${wire.y} C ${wire.x + 40} ${wire.y}, ${x - 40} ${y}, ${x} ${y}`);
+    document.querySelectorAll('.node.wiretarget').forEach(n => n.classList.remove('wiretarget'));
+    const n = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node');
+    if (n && n.dataset.id !== wire.id) n.classList.add('wiretarget');
+    return;
+  }
+  if (!drag) return;
+  const dx = e.clientX - drag.start.x, dy = e.clientY - drag.start.y;
+  if (drag.kind === 'pan') {
+    pan = {x: drag.pan0.x + dx, y: drag.pan0.y + dy};
+    transform();
+  } else if (drag.kind === 'move') {
+    drag.orig.forEach(o => { const c = get(o.id); c.x = Math.round(o.x + dx / zoom); c.y = Math.round(o.y + dy / zoom); });
+    drawObjects();
+  } else if (drag.kind === 'resize') {
+    const c = get(drag.id);
+    c.w = Math.max(120, Math.round(drag.w + dx / zoom));
+    c.h = Math.max(65, Math.round(drag.h + dy / zoom));
+    drawObjects();
+  } else if (drag.kind === 'box') {
+    const b = $('#boxselect');
+    if (b) Object.assign(b.style, {left: Math.min(drag.start.x, e.clientX) - drag.rect.left + 'px', top: Math.min(drag.start.y, e.clientY) - drag.rect.top + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px'});
+  }
+});
+
+window.addEventListener('pointerup', e => {
+  if (wire) {
+    const w = wire; wire = null; w.svg.remove();
+    document.querySelectorAll('.wiretarget').forEach(n => n.classList.remove('wiretarget'));
+    const n = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node');
+    if (n && n.dataset.id !== w.id) SemanticRelationEngine.create(w.id, n.dataset.id);
+    else if (Math.hypot(e.clientX - w.sx, e.clientY - w.sy) < 5) { tool = 'connect'; connectFrom = w.id; toast('选择目标卡片'); }
+    else toast('连接未完成 · 未改变对象');
+    return;
+  }
+  if (!drag) return;
+  const d = drag; drag = null;
+  const dx = e.clientX - d.start.x, dy = e.clientY - d.start.y;
+  if (d.kind === 'move' || d.kind === 'resize') {
+    if (Math.abs(dx) + Math.abs(dy) > 3) {
+      HistoryEngine.pushRawSnapshot(d.before, d.kind === 'move' ? '移动对象' : '调整尺寸');
+      renderRight();
+    } else {
+      if (d.kind === 'move') d.orig.forEach(o => Object.assign(get(o.id), {x: o.x, y: o.y}));
+      else { get(d.id).w = d.w; get(d.id).h = d.h; }
+      if (Math.abs(dx) + Math.abs(dy) > 0) drawObjects();
+    }
+    return;
+  }
+  if (d.kind === 'box') {
+    const v = $('#viewport');
+    if (!v) return;
+    $('#boxselect')?.remove();
+    const x1 = (Math.min(d.start.x, e.clientX) - d.rect.left - pan.x) / zoom;
+    const y1 = (Math.min(d.start.y, e.clientY) - d.rect.top - pan.y) / zoom;
+    const x2 = (Math.max(d.start.x, e.clientX) - d.rect.left - pan.x) / zoom;
+    const y2 = (Math.max(d.start.y, e.clientY) - d.rect.top - pan.y) / zoom;
+    SelectionEngine.selectCards(
+      Math.abs(dx) + Math.abs(dy) < 5
+        ? d.base
+        : [...new Set([...d.base, ...all().filter(c => c.x < x2 && c.x + c.w > x1 && c.y < y2 && c.y + c.h > y1).map(c => c.id)])]
+    );
+  }
+});
+
+$('#projectName').onclick = () => {
+  const b = $('#projectName');
+  if (b.querySelector('input')) return;
+  const input = document.createElement('input');
+  input.value = data.title;
+  input.setAttribute('aria-label', '项目名称');
+  input.style.width = '150px';
+  b.textContent = '';
+  b.append(input);
+  input.focus();
+  input.select();
+  directField(input, 'project:title', '重命名项目', v => { data.title = v; });
+  input.addEventListener('blur', () => { data.title = data.title.trim() || '未命名项目'; b.textContent = data.title; save(); });
+};
+$('#projectMenu').onclick = projectMenu;
+$('#nav').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#undo').innerHTML = ic('undo');
+$('#undo').onclick = () => ActionRegistry.execute('history.undo');
+$('#redo').innerHTML = ic('redo');
+$('#redo').onclick = () => ActionRegistry.execute('history.redo');
+$('#toggleLeft').innerHTML = ic('panelL');
+$('#toggleLeft').onclick = () => $('#shell').classList.toggle('leftoff');
+$('#toggleRight').innerHTML = ic('panelR');
+$('#toggleRight').onclick = () => $('#shell').classList.toggle('rightoff');
+$('#publishTop').onclick = () => ActionRegistry.execute('publish.preview');
+$('#fileInput').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; await handleFiles(f); };
+$('#backupInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const d = await unpackBackup(f);
+    if (!valid(d)) throw Error('文件格式或版本不兼容');
+    modal('恢复私有备份', `<p>将打开「${esc(d.title)}」，包含 ${d.cards.length} 张卡片，并替换当前项目。</p>`, '恢复', () => {
+      data = d; HistoryEngine.reset(); SelectionEngine.clear({redraw: false});
+      focus = false; mode = 'canvas'; save(); render(); fit(); toast('备份已恢复');
+    });
+  } catch (err) { toast('导入失败：' + err.message); }
+};
+
+document.addEventListener('pointerdown', e => {
+  if (contextMenu && !e.target.closest('.quickmenu')) ContextMenu.close();
+  if (editSession && !e.target.closest('.inline-edit')) finishEdit();
+}, true);
+window.addEventListener('keydown', e => KeyboardDispatcher.handleKeyDown(e));
+window.addEventListener('keyup', e => { if (e.code === 'Space') space = false; });
+window.addEventListener('blur', () => { space = false; });
+window.addEventListener('paste', e => {
+  if (mode !== 'canvas' || KeyboardDispatcher.isTextEditing()) return;
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { e.preventDefault(); handleFiles(files); return; }
+  const t = e.clipboardData?.getData('text/plain');
+  if (t) { e.preventDefault(); addCard(http(t.trim()) ? 'link' : 'fragment', t); }
+});
+
+render();
+requestAnimationFrame(() => {
+  fit();
+  if (new URLSearchParams(location.search).get('selftest') === '1') CatenaSelfTest.runWithUI();
+});
+</script></body></html>
