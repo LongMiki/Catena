@@ -7,46 +7,90 @@ const cacheName = cachePrefix + VERSION;
 const staticUrls = new Set(PRECACHE.map((path) => new URL(path, scope).href));
 
 /**
+ * A release is < 1 MB, so keeping several is cheap and an open tab may still be
+ * importing hashed chunks from a build that is two releases old.
+ */
+const KEEP_RELEASES = 8;
+
+/**
  * `ignoreVary` is required, not cosmetic. Static hosts (Vite preview, Netlify,
  * Cloudflare Pages, S3 behind a CDN) answer with `Vary: Origin`. The precache
  * fetch carries no `Origin` header, but `<script type="module" crossorigin>`
  * requests do — so a plain `match()` misses and the offline page silently falls
- * back to the network and fails. Every precached URL is immutable and unique, so
- * ignoring Vary is safe here.
+ * back to the network.
  */
 const MATCH_OPTIONS = { ignoreVary: true };
 
-/**
- * Look in the active release first, then in the retained previous release.
- * Older releases are kept for a while because a page that was opened before an
- * upgrade is still running the old bundle and may lazily import old chunk URLs.
- */
+async function matchIn(name, request) {
+  try {
+    const cache = await caches.open(name);
+    return (await cache.match(request, MATCH_OPTIONS)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Active release first, then any retained release. */
 async function matchStored(request) {
-  const current = await caches.open(cacheName).then((cache) => cache.match(request, MATCH_OPTIONS));
+  const current = await matchIn(cacheName, request);
   if (current) return current;
-  const previous = (await caches.keys()).filter((key) => key.startsWith(cachePrefix) && key !== cacheName);
-  for (const key of previous.reverse()) {
-    const hit = await caches.open(key).then((cache) => cache.match(request, MATCH_OPTIONS));
+  let keys = [];
+  try {
+    keys = await caches.keys();
+  } catch {
+    return null;
+  }
+  const retired = keys.filter((key) => key.startsWith(cachePrefix) && key !== cacheName).reverse();
+  for (const key of retired) {
+    const hit = await matchIn(key, request);
     if (hit) return hit;
   }
   return null;
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) =>
-    cache.addAll([...staticUrls].map((url) => new Request(url, { cache: 'reload' })))
-  ));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll([...staticUrls].map((url) => new Request(url, { cache: 'reload' })));
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const previous = (await caches.keys()).filter((key) => key.startsWith(cachePrefix) && key !== cacheName);
-    // Keep exactly one retired release; older ones can never be needed again.
-    const retired = previous.slice(0, Math.max(0, previous.length - 1));
-    await Promise.all(retired.map((key) => caches.delete(key)));
+    let keys = [];
+    try {
+      keys = await caches.keys();
+    } catch {
+      keys = [];
+    }
+    const retired = keys.filter((key) => key.startsWith(cachePrefix) && key !== cacheName);
+    const stale = retired.slice(0, Math.max(0, retired.length - KEEP_RELEASES));
+    await Promise.all(stale.map((key) => caches.delete(key).catch(() => false)));
     await self.clients.claim();
   })());
 });
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+async function respond(event) {
+  const isNavigate = event.request.mode === 'navigate';
+  const target = isNavigate ? new Request(appEntry) : event.request;
+  const cached = await matchStored(target);
+  if (cached) return cached;
+  try {
+    return await fetch(event.request);
+  } catch {
+    // Never let respondWith reject: a rejected fetch event makes the browser show
+    // its network error page, and a rejected subresource breaks a lazy chunk.
+    if (isNavigate) {
+      const shell = await matchStored(new Request(appEntry));
+      if (shell) return shell;
+    }
+    return new Response('', { status: 504, statusText: 'Offline' });
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
@@ -58,9 +102,7 @@ self.addEventListener('fetch', (event) => {
     // `scope`, `scope/` and `scope/index.html` all resolve to the same shell.
     const entry = url.href.endsWith('/') ? url.href + 'index.html' : url.href;
     if (entry !== appEntry) return;
-    event.respondWith((async () => (await matchStored(new Request(appEntry))) ?? fetch(event.request))());
-    return;
   }
 
-  event.respondWith((async () => (await matchStored(event.request)) ?? fetch(event.request))());
+  event.respondWith(respond(event));
 });

@@ -8,6 +8,7 @@ import { ShortcutModal } from './components/overlays/ShortcutModal';
 import './components/overlays/overlays.css';
 import './components/workspace/workspace.css';
 import { useCatenaStore } from './store/useCatenaStore';
+import { applyUpdate } from './pwa/register';
 import { ProjectFilesModal } from './components/modals/ProjectFilesModal';
 import { ArchiveCardsModal } from './components/modals/ArchiveCardsModal';
 import './components/publish/publish.css';
@@ -19,6 +20,7 @@ export function App() {
   const { project, mode, storageStatus, storageError, storageConflict, projectLoading, initializeProject, projectFilesOpen, overlay, archiveRequest } = useCatenaStore();
   const [emergency, setEmergency] = useState('');
   const [commandNotice, setCommandNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
   const switchMode = runWorkspaceAction;
 
   useEffect(() => {
@@ -57,6 +59,12 @@ export function App() {
   useEffect(() => {
     void initializeProject();
   }, [initializeProject]);
+
+  useEffect(() => {
+    const onUpdate = () => setUpdateReady(true);
+    window.addEventListener('catena:update-ready', onUpdate);
+    return () => window.removeEventListener('catena:update-ready', onUpdate);
+  }, []);
 
   return (
     <div>
@@ -113,6 +121,11 @@ export function App() {
       </header>
 
       {emergency && storageStatus === 'error' && <div className="catena-storage-notice" role="alert">{emergency}</div>}
+      {updateReady && <div className="catena-update-banner" role="status">
+        <span>有新版本可用</span>
+        <button onClick={() => { setUpdateReady(false); applyUpdate(); }}>立即刷新</button>
+        <button className="catena-update-dismiss" aria-label="稍后更新" onClick={() => setUpdateReady(false)}>×</button>
+      </div>}
       {commandNotice && <div className="catena-storage-notice" role={commandNotice.error ? 'alert' : 'status'}>{commandNotice.text}</div>}
       <Suspense fallback={<main className="catena-loading" aria-busy="true">正在打开视图…</main>}>
         {projectLoading ? <main className="catena-loading" aria-busy="true">正在读取本地项目…</main>
