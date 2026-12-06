@@ -1,4 +1,4 @@
-import { BaseEdge, getBezierPath, useInternalNode, type Edge, type EdgeProps } from '@xyflow/react';
+import { BaseEdge, getSmoothStepPath, Position, useInternalNode, type Edge, type EdgeProps } from '@xyflow/react';
 import { useState } from 'react';
 import { RELATION_LABELS, type Relation, type RelationType } from '../../types/schema';
 import { edgeGeometry } from './edgeGeometry';
@@ -31,15 +31,28 @@ export function SemanticEdge({
   // Floating endpoints: connect the facing sides of the two cards instead of
   // always leaving the right handle and entering the left one.
   const geometry = sourceNode && targetNode ? edgeGeometry(sourceNode, targetNode) : null;
-  const [path] = getBezierPath({
-    sourceX: geometry?.sx ?? sourceX,
-    sourceY: geometry?.sy ?? sourceY,
-    sourcePosition: geometry?.sourcePosition ?? sourcePosition,
-    targetX: geometry?.tx ?? targetX,
-    targetY: geometry?.ty ?? targetY,
-    targetPosition: geometry?.targetPosition ?? targetPosition,
-    curvature: 0.26
-  });
+  const sx = geometry?.sx ?? sourceX;
+  const sy = geometry?.sy ?? sourceY;
+  const tx = geometry?.tx ?? targetX;
+  const ty = geometry?.ty ?? targetY;
+  const sourceSide = geometry?.sourcePosition ?? sourcePosition;
+  const targetSide = geometry?.targetPosition ?? targetPosition;
+  const horizontal = (side: Position) => side === Position.Left || side === Position.Right;
+  // Two cards on the same row: an orthogonal route would add a pointless jog, so
+  // connect them straight when the offset is within a hairline.
+  const collinear = horizontal(sourceSide) && horizontal(targetSide) && Math.abs(sy - ty) <= 10;
+  const [path] = collinear
+    ? [`M ${sx},${sy} L ${tx},${ty}`]
+    : getSmoothStepPath({
+      sourceX: sx,
+      sourceY: sy,
+      sourcePosition: sourceSide,
+      targetX: tx,
+      targetY: ty,
+      targetPosition: targetSide,
+      borderRadius: 14,
+      offset: 16
+    });
 
   const active = Boolean(selected) || hovered;
   return <g

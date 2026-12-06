@@ -24,8 +24,9 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
   const layerRow = (card: Card) => <div key={card.id} className="catena-layer-row">
     <button className="catena-layer-name" data-testid={`layer-card-${card.id}`} aria-pressed={selection.cardIds.includes(card.id)}
       disabled={archive} onClick={(event) => run(event.shiftKey ? 'selection.toggleCard' : 'card.reveal', { cardId: card.id })}>
-      {card.private && <Lock size={12} aria-label="私人" />}
+      <span className="catena-kind-dot" data-kind={card.kind} aria-hidden="true" />
       <span>{getCardDisplayTitle(card)}</span>
+      {card.private && <Lock size={12} aria-label="私人" />}
     </button>
     {archive && <button title="恢复卡片" aria-label={`恢复 ${getCardDisplayTitle(card)}`}
       onClick={() => run('card.restore', { cardId: card.id })}><ArchiveRestore size={14} /></button>}
@@ -64,7 +65,7 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       {!cards.length && <p className="canvas-muted">{archive ? '没有归档卡片' : '没有匹配的图层'}</p>}
     </>}
     {isCanvas && library && <div className="catena-library-grid">
-      {Object.entries(CARD_KINDS).map(([kind, definition]) => <button key={kind} data-testid={`component-${kind}`} draggable
+      {Object.entries(CARD_KINDS).map(([kind, definition]) => <button key={kind} data-testid={`component-${kind}`} data-kind={kind} draggable
         onDragStart={(event) => dragItem(event, CARD_KIND_MIME, kind)}
         onClick={() => run('note.new', { cardKind: kind as keyof typeof CARD_KINDS })}>{definition.label}</button>)}
     </div>}
