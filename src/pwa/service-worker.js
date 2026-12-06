@@ -7,16 +7,26 @@ const cacheName = cachePrefix + VERSION;
 const staticUrls = new Set(PRECACHE.map((path) => new URL(path, scope).href));
 
 /**
+ * `ignoreVary` is required, not cosmetic. Static hosts (Vite preview, Netlify,
+ * Cloudflare Pages, S3 behind a CDN) answer with `Vary: Origin`. The precache
+ * fetch carries no `Origin` header, but `<script type="module" crossorigin>`
+ * requests do — so a plain `match()` misses and the offline page silently falls
+ * back to the network and fails. Every precached URL is immutable and unique, so
+ * ignoring Vary is safe here.
+ */
+const MATCH_OPTIONS = { ignoreVary: true };
+
+/**
  * Look in the active release first, then in the retained previous release.
  * Older releases are kept for a while because a page that was opened before an
  * upgrade is still running the old bundle and may lazily import old chunk URLs.
  */
 async function matchStored(request) {
-  const current = await caches.open(cacheName).then((cache) => cache.match(request));
+  const current = await caches.open(cacheName).then((cache) => cache.match(request, MATCH_OPTIONS));
   if (current) return current;
   const previous = (await caches.keys()).filter((key) => key.startsWith(cachePrefix) && key !== cacheName);
   for (const key of previous.reverse()) {
-    const hit = await caches.open(key).then((cache) => cache.match(request));
+    const hit = await caches.open(key).then((cache) => cache.match(request, MATCH_OPTIONS));
     if (hit) return hit;
   }
   return null;

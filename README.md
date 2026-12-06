@@ -53,6 +53,14 @@ GitHub 仓库的 **Settings → Pages → Build and deployment → Source** 选�
 npm run test:pages -- https://owner.github.io/repository/
 ```
 
+本地也可以先在同构子路径下预演 Pages，用同一套验收脚本验证 Manifest、Service Worker、离线启动与本地保存：
+
+```bash
+npm run build
+npx vite preview --base=/Catena/ --port 4173    # 与 /<repo>/ 部署等价
+npm run test:pages -- http://127.0.0.1:4173/Catena/
+```
+
 用 `npm run preview` 预览生产构建。PWA 在 HTTPS 或 localhost 的生产构建中注册 Service Worker，首次在线加载并完成缓存后可离线重开。项目内容和附件保存在浏览器的 IndexedDB。换域名或浏览器时可用私有 ZIP 迁移。Aurea 导出的独立 HTML 可直接用 `file://` 打开。
 
 ## 目录结构
