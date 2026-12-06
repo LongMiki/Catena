@@ -63,3 +63,22 @@
   .catena-publish-card { padding: 12px; }
   .catena-reader-preview { height: 72dvh; }
 }
+
+/* ---------- Publish view polish ---------- */
+.catena-publish-card { border-radius: 10px; padding: 22px 24px; box-shadow: var(--elev-1); }
+.catena-publish h1 { font-size: 26px; letter-spacing: -0.02em; }
+.catena-publish h2 { font-size: 18px; letter-spacing: -0.015em; }
+.catena-publish fieldset {
+  margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fffefb;
+}
+.catena-publish legend {
+  padding: 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted);
+}
+.catena-approval-count { margin-left: 8px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--ink); }
+.catena-approval-row { padding: 7px 0; }
+.catena-approval-row + .catena-approval-row { border-top: 1px solid var(--line-soft); }
+.catena-approval-row label { font-size: 12px; }
+.catena-approval-row input { width: 14px; height: 14px; }
+.catena-approval-row small { display: block; margin-left: 22px; }
+.catena-approval-details { margin-left: 22px; margin-top: 2px; font-size: 11.5px; }
+.catena-reader-preview { border-radius: 8px; background: var(--paper); }

@@ -10,7 +10,13 @@
 
 /* ---------- Cards ---------- */
 .canvas-surface .react-flow__node-card { cursor: grab; }
-.canvas-surface .react-flow__node-card.dragging { cursor: grabbing; z-index: 12; }
+.canvas-surface .react-flow__node-card.dragging {
+  cursor: grabbing; z-index: 12;
+  /* Promote to its own compositor layer only while dragging: a card that is
+     being translated must not be repainted together with the canvas. */
+  will-change: transform;
+  backface-visibility: hidden;
+}
 
 .canvas-card {
   position: relative; width: 100%; height: 100%;
@@ -20,14 +26,17 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
   box-shadow: var(--elev-1);
-  transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
+  transition: box-shadow .15s ease, border-color .15s ease;
   user-select: none;
 }
 .canvas-surface .react-flow__node-card:hover .canvas-card { box-shadow: var(--elev-2); border-color: #cdc7b8; }
 .canvas-surface .react-flow__node-card.dragging .canvas-card {
-  box-shadow: var(--elev-3);
+  /* Cheaper shadow while dragging: a 28px blur is re-rasterised on every frame. */
+  box-shadow: 0 6px 16px -6px #2729234d, 0 1px 3px #27292314;
   border-color: #c4bdad;
   transition: none;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 .canvas-card.is-selected {
   border-color: var(--accent);
@@ -141,8 +150,7 @@
 /* ---------- Alignment guides ---------- */
 .canvas-guide {
   position: absolute; z-index: 6; pointer-events: none;
-  background: var(--accent); opacity: .45;
-  box-shadow: 0 0 0 .5px #fffefa80;
+  background: var(--accent); opacity: .42;
 }
 .canvas-guide-v { top: 0; bottom: 0; width: 1px; }
 .canvas-guide-h { left: 0; right: 0; height: 1px; }
@@ -162,8 +170,9 @@
 /* ---------- Floating chrome ---------- */
 .canvas-toolbar, .canvas-context-toolbar, .canvas-menu, .canvas-notice {
   position: absolute; z-index: 10;
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
-  backdrop-filter: blur(6px);
+  /* Solid, not `backdrop-filter`: Chromium re-samples a backdrop blur on every
+     frame that moves underneath it, which reads as flicker over the canvas. */
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 9px;
   box-shadow: var(--elev-2);

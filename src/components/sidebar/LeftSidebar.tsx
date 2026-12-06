@@ -1,7 +1,7 @@
 import { useState, type DragEvent } from 'react';
 import { ArchiveRestore, ChevronDown, ChevronRight, Lock, Search } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
-import { CARD_KINDS, getCardDisplayTitle, getCurrentRevision, type Card } from '../../types/schema';
+import { CARD_KINDS, BLOCK_LABELS, getCardDisplayTitle, getCurrentRevision, type Card } from '../../types/schema';
 import { CARD_KIND_MIME, CARD_REF_MIME, type WorkspaceDispatch } from '../workspace/workspaceActions';
 
 function dragItem(event: DragEvent, mime: string, value: string) {
@@ -81,7 +81,10 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
         <button className="catena-layer-name" onClick={() => run('report.openSection', { sectionId: section.id })}>{section.title || '未命名章节'}</button>
         {section.blocks.map((block) => <button key={block.id} className="catena-outline-block"
           aria-pressed={selection.blockId === block.id}
-          onClick={() => run('report.openBlock', { blockId: block.id })}>{block.heading || getCardDisplayTitle(project.cards.find((card) => card.id === block.refs[0]))}</button>)}
+          onClick={() => run('report.openBlock', { blockId: block.id })}>
+          <span className="catena-outline-kind" aria-hidden="true">{BLOCK_LABELS[block.kind].slice(0, 2)}</span>
+          <span>{block.heading || getCardDisplayTitle(project.cards.find((card) => card.id === block.refs[0]))}</span>
+        </button>)}
       </section>)}
     </>}
     {!isCanvas && library && <>

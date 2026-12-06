@@ -43,6 +43,8 @@ export function PublishPreview() {
   const srcDoc = useMemo(() => renderPublicationPreview(project, { ...approval, resolvedImageMap: prepared?.map }),
     [project, approval, prepared]);
   const pending = candidates.direct.some((id) => !allowed.has(id));
+  const directApproved = candidates.direct.filter((id) => allowed.has(id)).length;
+  const sourcesApproved = candidates.sources.filter((id) => allowed.has(id)).length;
   const last = project.releases.reduce<typeof project.releases[number] | null>((latest, item) =>
     !latest || latest.version < item.version ? item : latest, null);
   const setNotice = (text: string, error?: boolean) => setMessage({ text, error });
@@ -69,11 +71,11 @@ export function PublishPreview() {
       <h1>预览与发布</h1>
       <p>逐项核对公开内容。文档标题、导语、章节标题和读者说明会随成果公开。</p>
       <div className="catena-approval-grid">
-        <fieldset><legend>必选正文</legend>
+        <fieldset><legend>必选正文<span className="catena-approval-count">{directApproved}/{candidates.direct.length}</span></legend>
           {candidates.direct.map((id) => cardApproval(id, true))}
           {!candidates.direct.length && <p>请先在 Aurea 加入至少一张材料卡。</p>}
         </fieldset>
-        <fieldset><legend>可选依据</legend>
+        <fieldset><legend>可选依据<span className="catena-approval-count">{sourcesApproved}/{candidates.sources.length}</span></legend>
           {candidates.sources.map((id) => cardApproval(id, false))}
           {!candidates.sources.length && <p>暂无额外依据。</p>}
         </fieldset>
