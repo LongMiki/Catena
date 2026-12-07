@@ -4,6 +4,7 @@
 
 **在线体验**：<https://longmiki.github.io/Catena/>（GitHub Pages，`/<repo>/` 子路径部署，PWA 可离线重开）
 **CI**：`.github/workflows/pages.yml` — 默认分支通过类型检查、Vitest、Playwright 与产物白名单校验后自动发布 `dist/`，并用部署后的真实 URL 复验 Manifest、Service Worker、离线启动与本地保存。
+**接手开发**：先读 [HANDOFF.md](./HANDOFF.md)（环境陷阱、画布拖拽管线的设计约束、以及当前唯一未解决的拖拽频闪问题）。
 
 Catena 解决从私人杂乱思考到对外可读成果之间的**机械重复与上下文断裂**问题。你可以在自由画布中零摩擦捕获素材、渐进补充语义关系与原文溯源，再通过**活引用**将选定内容投影为 **Aurea** 成果章节，最终经白名单审批冻结为可离线独立打开的 HTML / 精选 JSON 快照。
 
