@@ -36,6 +36,11 @@ export function registerServiceWorker() {
       });
     });
     void registration.update();
+    // A tab that stays open for days would otherwise never notice a deployment.
+    window.setInterval(() => { void registration.update(); }, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void registration.update();
+    });
   }).catch((error: unknown) => {
     console.warn('Catena 无法启用离线应用缓存', error);
   });
