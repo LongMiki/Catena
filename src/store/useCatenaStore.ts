@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { resolvedDrawing, type Drawing, type DrawingTemplate } from '../engines/drawings';
 import { freeze, produce } from 'immer';
 import {
   BlockKind,
@@ -73,6 +74,8 @@ function rememberProject(id: string) {
 }
 
 export interface CatenaStoreState {
+  selectDrawings:(ids:string[],cards?:string[])=>void;
+  editDrawings:(label:string, changes:Drawing[], remove?:string[], template?:DrawingTemplate)=>void;
   project: Project;
   mode: WorkspaceMode;
   selection: SelectionState;
@@ -84,6 +87,7 @@ export interface CatenaStoreState {
   overlay: 'commands' | 'shortcuts' | null;
   storageStatus: 'saved' | 'saving' | 'error';
   storageError: string | null;
+  returnBlockId: string | null;
   storageConflict: boolean;
   projectLoading: boolean;
   switchingProject: boolean;
@@ -121,12 +125,16 @@ export interface CatenaStoreState {
   moveReportBlock: (id: string, destination: { step: -1 | 1 } | { sectionId: string }) => void;
   removeReportBlock: (id: string) => void;
   excerptCard: (cardId: string, body: string, excerpt: string, title?: string) => string | null;
-  moveCards: (positions: Record<string, { x: number; y: number }>) => void;
+  layoutCards: (ids: string[], patch: { w?: number; locked?: boolean; group?: string | null }) => void;
+  orderCards: (ids: string[], order: 'front' | 'back' | 'up' | 'down') => void;
+  renameGroup: (id: string, title: string) => void;
+  moveCards: (positions: Record<string, { x: number; y: number }>, groupId?: string) => void;
   groupCards: (ids: string[], ungroup?: boolean) => void;
+  reconnectRelation: (id: string, from: string, to: string) => void;
   updateRelation: (id: string, change: { type?: RelationType; note?: string; flip?: boolean }) => void;
   deriveFromSelection: () => string | null;
   addRelatedCard: (id: string) => string | null;
-  duplicateCards: (ids: string[]) => string[];
+  duplicateCards: (ids: string[], pos?: {x:number;y:number}, source?: Project) => string[];
   removeRelation: (id: string) => void;
   connectCards: (from: string, to: string, type?: RelationType, note?: string) => string | null;
   projectToReport: (cardIds: string[], sectionId?: string, kind?: BlockKind) => string | null;
@@ -204,7 +212,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       selection: { ...EMPTY_SELECTION },
       approvedIds: [], approvedHistoryEdgeIds: [],
       sidebarLibrary: false, sidebarArchive: false, collapsedGroupIds: [],
-      storageStatus: 'saved', storageError: null, storageConflict: false,
+      storageStatus: 'saved', storageError: null, storageConflict: false, returnBlockId:null,
       archiveRequest: null,
       publicationError: null, toastMessage: null, mode: 'canvas'
     });
@@ -258,6 +266,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     overlay: null,
     storageStatus: 'saved',
     storageError: null,
+    returnBlockId: null,
     storageConflict: false,
     projectLoading: true,
     switchingProject: false,
@@ -274,6 +283,32 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
         sidebarLibrary: mode === s.mode ? s.sidebarLibrary : false
       })),
 
+    selectDrawings: (ids,cards=[]) => set(s=>({selection:reconcileSelection(s.project,{...EMPTY_SELECTION,kind:'mixed',drawingIds:ids,cardIds:cards})})),
+    editDrawings: (label,changes,remove=[],template) => commit(label,draft=>{
+      const original=draft.drawings ?? [];
+      draft.drawings=original.filter(d=>!remove.includes(d.id)).map(d=>{
+        if (d.source && remove.includes(d.source)) return {...resolvedDrawing(d,original),source:undefined,instanceSet:undefined};
+        const changed=changes.find(c=>c.id===d.id);
+        if(changed)return changed;
+        if(d.instanceSet){
+          const sibling=changes.find(c=>c.instanceSet===d.instanceSet);
+          const before=sibling && original.find(c=>c.id===sibling.id);
+          if(sibling && before && (before.x!==sibling.x || before.y!==sibling.y))
+            return {...d,x:d.x+sibling.x-before.x,y:d.y+sibling.y-before.y};
+          const source=original.find(c=>c.id===d.source);
+          if(source?.assembly){
+            const origin=original.find(c=>c.assembly===source.assembly)!;
+            const nextSource=changes.find(c=>c.id===source.id)??source;
+            const nextOrigin=changes.find(c=>c.id===origin.id)??origin;
+            const dx=nextSource.x-source.x-nextOrigin.x+origin.x,dy=nextSource.y-source.y-nextOrigin.y+origin.y;
+            if(dx||dy)return {...d,x:d.x+dx,y:d.y+dy};
+          }
+        }
+        return d;
+      });
+      draft.drawings.push(...changes.filter(d=>!original.some(old=>old.id===d.id)));
+      if(template) (draft.drawingTemplates ??= []).push(template);
+    },changes.length ? {...EMPTY_SELECTION,kind:'drawings',drawingIds:changes.map(d=>d.id)} : undefined),
     setSelectionCards: (ids) => set((s) => ({ selection: selectCards(s.project, ids) })),
     toggleSelectionCard: (id) =>
       set((s) => ({ selection: toggleCardSelection(s.project, s.selection, id) })),
@@ -524,17 +559,50 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       return newId;
     },
 
-    moveCards: (positions) => {
-      if (!get().project.cards.some((card) => {
+    layoutCards: (ids, patch) => commit('调整卡片布局', (draft) => {
+      for (const card of draft.cards) {
+        if (!ids.includes(card.id) || card.archived) continue;
+        if (patch.locked !== undefined) card.locked = patch.locked;
+        if (card.locked) continue;
+        if (patch.w !== undefined && Number.isFinite(patch.w)) card.w = Math.max(180, Math.min(1600, patch.w));
+        if (patch.group === null || draft.groups.some(g => g.id === patch.group)) card.group = patch.group ?? null;
+      }
+    }),
+    renameGroup: (id, title) => commit('重命名分组', draft => {
+      const group = draft.groups.find(item => item.id === id);
+      if (group && title.trim()) group.title = title.trim();
+    }),
+    orderCards: (ids, order) => commit('调整叠放顺序', draft => {
+      const sorted = [...draft.cards].sort((a,b) => (a.layer ?? 0) - (b.layer ?? 0));
+      const selected = new Set(ids);
+      if (order === 'front' || order === 'back') {
+        const sign = order === 'front' ? 1 : -1;
+        sorted.sort((a,b) => sign * (Number(selected.has(a.id)) - Number(selected.has(b.id))));
+      } else {
+        if (order === 'up') sorted.reverse();
+        for (let i = 1; i < sorted.length; i++) {
+          if (selected.has(sorted[i].id) && !selected.has(sorted[i-1].id)) [sorted[i-1], sorted[i]] = [sorted[i], sorted[i-1]];
+        }
+        if (order === 'up') sorted.reverse();
+      }
+      sorted.forEach((card, index) => { card.layer = index + 3; });
+    }),
+    moveCards: (positions, groupId) => {
+      if (!get().project.drawings?.some(d=>positions['drawing:'+d.id]) && !get().project.cards.some((card) => {
         const position = positions[card.id];
-        return position && !card.archived && (card.x !== position.x || card.y !== position.y);
+        return position && !card.locked && !card.archived && (card.x !== position.x || card.y !== position.y || (groupId && card.group !== groupId));
       })) return;
       commit('移动卡片', (draft) => {
+        for(const d of draft.drawings??[]) {
+          const position=positions['drawing:'+d.id];
+          if(position){d.x=position.x;d.y=position.y;}
+        }
         for (const card of draft.cards) {
           const position = positions[card.id];
-          if (position && !card.archived) {
+          if (position && !card.locked && !card.archived) {
             card.x = position.x;
             card.y = position.y;
+            if (groupId && draft.groups.some(group => group.id === groupId)) card.group = groupId;
           }
         }
       });
@@ -548,10 +616,23 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
         for (const card of draft.cards) {
           if (ids.includes(card.id) && !card.archived) card.group = groupId;
         }
-        draft.groups = draft.groups.filter((group) => draft.cards.some((card) => card.group === group.id));
+        for(const d of draft.drawings??[]) if(get().selection.drawingIds?.includes(d.id))d.group=groupId;
+        draft.groups = draft.groups.filter((group) => draft.cards.some((card) => card.group === group.id)||draft.drawings?.some(d=>d.group===group.id));
       });
     },
 
+    reconnectRelation: (id, from, to) => {
+      const project = get().project, old = project.relations.find(r=>r.id===id);
+      if (!old || (from===old.from && to===old.to)) return;
+      const candidate = {...project, relations:project.relations.filter(r=>r.id!==id)};
+      const result = createRelationInPlace(candidate,from,to,old.type,old.note);
+      if (!result.ok || result.duplicate) { flash(result.error || '已存在相同关系'); return; }
+      const replacement = candidate.relations[candidate.relations.length-1];
+      commit('调整关系端点', draft => {
+        const edge = draft.relations.find(r=>r.id===id)!;
+        Object.assign(edge,{from,to,based:old.to===to ? old.based : replacement.based});
+      });
+    },
     updateRelation: (id, change) => {
       const project = get().project;
       const edge = project.relations.find((relation) => relation.id === id);
@@ -635,19 +716,30 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       return cardId;
     },
 
-    duplicateCards: (ids) => {
-      const project = get().project;
+    duplicateCards: (ids, pos, source) => {
+      const project = source ?? get().project;
+      if (project.id !== get().project.id) return [];
+      const originals = project.cards.filter(c => ids.includes(c.id) && !c.archived);
+      const dx = pos ? pos.x - Math.min(...originals.map(c=>c.x)) : 24;
+      const dy = pos ? pos.y - Math.min(...originals.map(c=>c.y)) : 24;
+      const cardMap = new Map<string,string>(), revisions = new Map<string,string>();
       const copies = [...new Set(ids)].flatMap((id) => {
         const card = getLiveCard(project, id);
         const revision = getCurrentRevision(card);
         if (!card || !revision) return [];
-        const current = uid();
-        const at = nowIso();
-        return [{ ...card, id: uid(), x: card.x + 24, y: card.y + 24, at, current,
-          rev: [{ ...revision, id: current, at, previousRevisionId: null }] }];
+        const copyId = uid();
+        cardMap.set(card.id,copyId);
+        card.rev.forEach(r=>revisions.set(r.id,uid()));
+        return [{ ...card, group: null, id: copyId, x: card.x + dx, y: card.y + dy, current: revisions.get(card.current)!,
+          rev: card.rev.map(r => ({...r,id:revisions.get(r.id)!,previousRevisionId:r.previousRevisionId ? revisions.get(r.previousRevisionId) ?? null : null})) }];
       });
       const cardIds = copies.map((card) => card.id);
-      if (cardIds.length) commit('创建独立副本', (draft) => { draft.cards.push(...copies); },
+      if (cardIds.length) commit('创建独立副本', (draft) => {
+        draft.cards.push(...copies);
+        for (const r of project.relations) if (cardMap.has(r.from) && cardMap.has(r.to)) {
+          draft.relations.push({...r,id:uid(),from:cardMap.get(r.from)!,to:cardMap.get(r.to)!,based:r.based ? revisions.get(r.based)! : null});
+        }
+      },
         { kind: 'cards', cardIds, edgeId: null, blockId: null });
       return cardIds;
     },
@@ -702,7 +794,8 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
         const sec =
           draft.report.sections.find((s) => s.id === target);
         if (sec) {
-          sec.blocks.push({ id: bid, kind, refs: clean, caption: '' });
+          const drawings=get().selection.kind==='mixed'&&kind==='image'?get().selection.drawingIds:undefined;
+          sec.blocks.push({ id: bid, kind, refs: clean, caption: '',...(drawings?.length?{drawingRefs:[...drawings]}:{}) });
         }
       });
       return bid;
@@ -714,8 +807,9 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     toggleApproval: (cardId) =>
       set((s) => {
         const scope = getPublishCandidates(s.project);
-        if (s.publishing || !canPublishCard(s.project, cardId) ||
-          (!scope.direct.includes(cardId) && !scope.sources.includes(cardId))) return s;
+        const drawing=s.project.drawings?.some(d=>'drawing:'+d.id===cardId && getAllBlocks(s.project).some(b=>b.drawingRefs?.includes(d.id)));
+        if (s.publishing || (!drawing && (!canPublishCard(s.project, cardId) ||
+          (!scope.direct.includes(cardId) && !scope.sources.includes(cardId))))) return s;
         const exists = s.approvedIds.includes(cardId);
         return {
           approvedIds: exists

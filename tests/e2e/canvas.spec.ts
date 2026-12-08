@@ -1,5 +1,34 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+test('card width, position lock, keyboard nudge and viewport survive normal workspace actions', async ({page}) => {
+  await page.goto('/');
+  await page.getByTestId('layer-card-U07').click();
+  const inspector = page.getByTestId('workspace-inspector');
+  await inspector.getByText('布局与分组').click();
+  const width = inspector.getByLabel('卡宽（画布单位）');
+  await width.fill('320');
+  await width.press('Tab');
+  const node = page.locator('.react-flow__node[data-id="U07"]');
+  await expect.poll(() => node.evaluate(el => el.getBoundingClientRect().width / Number(getComputedStyle(el.closest('.react-flow__viewport')!).transform.split('(')[1].split(',')[0]))).toBeCloseTo(320,0);
+  const position = () => node.evaluate(el => (el as HTMLElement).style.transform);
+  const baseline = await position();
+  await page.getByTestId('canvas-surface').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(position).not.toBe(baseline);
+  await page.keyboard.press('Control+z');
+  await expect.poll(position).toBe(baseline);
+  await inspector.getByRole('button',{name:'锁定位置'}).click();
+  await page.getByTestId('canvas-surface').focus();
+  await page.keyboard.press('ArrowDown');
+  expect(await position()).toBe(baseline);
+  await page.getByRole('button',{name:'实际大小'}).click();
+  await page.reload();
+  await expect(page.getByRole('button',{name:'实际大小'})).toHaveText('100%');
+  await page.getByTestId('layer-card-U07').click();
+  await inspector.getByText('布局与分组').click();
+  await expect(inspector.getByRole('button',{name:'解锁位置'})).toBeVisible();
+});
+
 async function drag(page: Page, from: Locator, to: Locator) {
   const origin = await from.boundingBox();
   const target = await to.boundingBox();

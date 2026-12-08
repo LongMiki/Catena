@@ -150,7 +150,7 @@ function renderBlockHtml(
   block: ReportBlock,
   allowed: Set<string>,
   allowedHist: Set<string>,
-  imageMap?: Record<string, string>
+  imageMap?: Record<string, string>, approvedDrawings=new Set<string>()
 ): string {
   const items = block.refs.map((id) => renderContentHtml(project, id, allowed, imageMap)).join('');
   let body = items;
@@ -168,7 +168,9 @@ function renderBlockHtml(
       )
       .join('')}</div>`;
   } else if (block.kind === 'image') {
-    body = `<div class="visual-block">${items}</div>`;
+    const figure=block.drawingRefs?.length && sanitizeInlineImage(imageMap?.['figure:'+block.id]);
+    const notes=figureNotes(project,block,approvedDrawings).map(note=>'<p>'+escapeHtml(note)+'</p>').join('');
+    body = `<div class="visual-block">${figure?`<img alt="研究图" src="${escapeHtml(figure)}">`:''}${notes}${items}</div>`;
   } else if (block.kind === 'evidence') {
     const evs = getEvidenceRelations(project, block.refs);
     const types: Array<'derived_from' | 'supports' | 'challenges'> = [
@@ -292,6 +294,11 @@ export function compileFrozenRelease(project: Project, options: CompileOptions):
       blocks: section.blocks.map((block): ReportBlock => {
         const refs = block.refs.filter((id) => allowed.has(id));
         const base = { id: block.id, kind: block.kind, refs, heading: block.heading, caption: block.caption };
+        if(block.kind==='image'&&block.drawingRefs?.length){
+          const figureImage=sanitizeInlineImage(options.resolvedImageMap?.['figure:'+block.id]);
+          if(!figureImage)throw new Error('研究图尚未生成，请重新核对审批');
+          return {...base,figureImage,figureNotes:figureNotes(project,block,options.approvedIds)};
+        }
         if (block.kind !== 'compare') return base;
         return {
           ...base, criterion: block.criterion, reason: block.reason,
@@ -301,7 +308,7 @@ export function compileFrozenRelease(project: Project, options: CompileOptions):
       })
     }))
   };
-  const html = renderPublicationHtml(project, allowed, historical, options.resolvedImageMap, { version, at });
+  const html = renderPublicationHtml(project, allowed, historical, options.resolvedImageMap, options.approvedIds,{ version, at });
   return {
     id: uid(), version, at, html,
     integrity: releaseIntegrity(html),
@@ -311,11 +318,11 @@ export function compileFrozenRelease(project: Project, options: CompileOptions):
 
 export function renderPublicationPreview(project: Project, options: CompileOptions): string {
   const { allowed, historical } = getPublicationScope(project, options.approvedIds, options.approvedHistoryEdgeIds);
-  return renderPublicationHtml(project, allowed, historical, options.resolvedImageMap);
+  return renderPublicationHtml(project, allowed, historical, options.resolvedImageMap,options.approvedIds);
 }
 
 function renderPublicationHtml(project: Project, allowed: Set<string>, historical: Set<string>,
-  imageMap: Record<string, string> | undefined, release?: { version: number; at: string }): string {
+  imageMap: Record<string, string> | undefined, approvedDrawings:Set<string>,release?: { version: number; at: string }): string {
   const sections = project.report.sections;
   const toc = sections.length > 1
     ? `<nav class="toc" aria-label="章节目录"><ol>${sections
@@ -334,7 +341,7 @@ function renderPublicationHtml(project: Project, allowed: Set<string>, historica
                   b,
                   allowed,
                   historical,
-                  imageMap
+                  imageMap,approvedDrawings
                 )}</div>`
             )
             .join('') || '<div class="empty">暂无表达块</div>'
@@ -348,3 +355,4 @@ function renderPublicationHtml(project: Project, allowed: Set<string>, historica
     project.report.title
   )}</h1><p class="lead">${escapeHtml(project.report.intro)}</p>${toc}${sectionsHtml}<footer>CATENA / AUREA · ${release ? 'V' + release.version + ' · ' + escapeHtml(release.at) + ' · 冻结发布（离线独立阅读）' : '公开范围预览'}</footer></main></body></html>`;
 }
+import {figureNotes} from './researchFigure';

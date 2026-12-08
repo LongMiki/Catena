@@ -19,11 +19,14 @@ import { CARD_KINDS, getLiveCard, RELATION_LABELS, type Project, type RelationTy
 import { CanvasCommands, CatenaCardNode, type CardNode } from './CatenaCardNode';
 import { SemanticEdge, RELATION_COLORS, type CanvasEdge } from './SemanticEdge';
 import { computeGuides, type GuideResult } from './alignment';
+import { DrawingNode, useDrawingStudio, type ShapeNode } from './DrawingStudio';
+import { resolvedDrawing } from '../../engines/drawings';
+import { ProjectionPanel } from '../inspector/ProjectionPanel';
 import '@xyflow/react/dist/style.css';
 import './canvas.css';
 
 type GroupNode = Node<{ label: string }, 'group'>;
-type CanvasNode = CardNode | GroupNode;
+type CanvasNode = CardNode | GroupNode | ShapeNode;
 type Command = WorkspaceCommand & {
   positions?: Record<string, XYPosition>;
   connection?: Connection;
@@ -61,20 +64,21 @@ const TOOLBAR_ICONS: Record<string, ReactNode> = {
   'view.fitAll': <Maximize2 size={14} aria-hidden="true" />
 };
 
-function makeNodes(project: Project, editing: string | null, selected: string[], visible: Set<string> | null): CanvasNode[] {
+function makeNodes(project: Project, editing: string | null, selected: string[], visible: Set<string> | null, heights: Record<string,number>): CanvasNode[] {
   const cards = project.cards.filter((card) => !card.archived && (!visible || visible.has(card.id)));
   const groups: GroupNode[] = [];
   const parents = new Map<string, GroupNode>();
   for (const group of project.groups) {
     const members = cards.filter((card) => card.group === group.id);
-    if (!members.length) continue;
-    const x = Math.min(...members.map((card) => card.x)) - 20;
-    const y = Math.min(...members.map((card) => card.y)) - 35;
-    const width = Math.max(...members.map((card) => card.x + card.w)) - x + 20;
-    const height = Math.max(...members.map((card) => card.y + card.h)) - y + 20;
+    const objects=[...members,...(visible?[]:(project.drawings??[]).filter(d=>d.group===group.id).map(d=>resolvedDrawing(d,project.drawings!)))];
+    if (!objects.length) continue;
+    const x = Math.min(...objects.map(obj => obj.x)) - 20;
+    const y = Math.min(...objects.map(obj => obj.y)) - 35;
+    const width = Math.max(...objects.map(obj => obj.x + obj.w)) - x + 20;
+    const height = Math.max(...objects.map(obj => obj.y + (heights[obj.id] ?? obj.h))) - y + 20;
     const node: GroupNode = {
       id: `group:${group.id}`, type: 'group', data: { label: group.title }, selectable: false, zIndex: 2,
-      position: { x, y }, className: 'canvas-group', style: { width, height },
+      draggable: members.some(card => card.locked) ? false : undefined, position: { x, y }, className: 'canvas-group', style: { width, height },
       ariaLabel: group.title, dragHandle: '.canvas-group-label'
     };
     groups.push(node);
@@ -91,8 +95,9 @@ function makeNodes(project: Project, editing: string | null, selected: string[],
        * the card's selection ring blinks on and off.
        */
       selected: selected.includes(card.id),
-      draggable: editing === card.id ? false : undefined,
-      style: { width: card.w, height: Math.max(card.h, editing === card.id ? 165 : 76) }
+      draggable: editing === card.id || card.locked ? false : undefined, zIndex: card.layer,
+      measured: heights[card.id] ? {width:card.w,height:heights[card.id]} : undefined,
+      style: { width: card.w, minHeight: Math.max(card.h, editing === card.id ? 165 : 76) }
     };
   })];
 }
@@ -101,13 +106,14 @@ function CanvasGroup({ data }: { data: GroupNode['data'] }) {
   return <div className="canvas-group-label">{data.label}</div>;
 }
 
-const canvasNodeTypes = { ...nodeTypes, group: CanvasGroup };
+const canvasNodeTypes = { ...nodeTypes, group: CanvasGroup, drawing:DrawingNode };
 
 function CanvasSurface() {
-  const { project, selection, toastMessage } = useCatenaStore();
+  const { project, selection, toastMessage, returnBlockId } = useCatenaStore();
   const flow = useReactFlow<CanvasNode, CanvasEdge>();
   const flowStore = useStoreApi<CanvasNode, CanvasEdge>();
   const viewport = useViewport();
+  const studio=useDrawingStudio();
   const [guides, setGuides] = useState<GuideResult>({ vx: null, hy: null, snapX: null, snapY: null });
   const guideRef = useRef<GuideResult>({ vx: null, hy: null, snapX: null, snapY: null });
   /**
@@ -122,6 +128,9 @@ function CanvasSurface() {
     setGuides(next);
   };
   const root = useRef<HTMLDivElement>(null);
+  const copied = useRef<{token:string;project:Project;ids:string[]} | null>(null);
+  const pointer = useRef<XYPosition | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const menuElement = useRef<HTMLDivElement>(null);
   const menuOpener = useRef<HTMLElement | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -134,11 +143,41 @@ function CanvasSurface() {
   const [message, setMessage] = useState('');
   const [pasteError, setPasteError] = useState('');
   const [reveal, setReveal] = useState<string | null>(() => useCatenaStore.getState().selection.cardIds[0] ?? null);
-  const fitOnMount = useRef(reveal === null).current;
+  const [savedView] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem('catena.viewport.' + project.id) ?? 'null');
+      if (value && [value.x, value.y, value.zoom].every(Number.isFinite) && value.zoom >= .12 && value.zoom <= 2.6) return { x: Number(value.x), y: Number(value.y), zoom: Number(value.zoom) };
+    } catch { /* Local preferences can be unavailable. */ }
+    return undefined;
+  });
+  const previousView = useRef<typeof viewport | null>(null);
+  const [guidesEnabled, setGuidesEnabled] = useState(true);
+  const fitOnMount = useRef(reveal === null && !savedView).current;
   const revealCard = reveal ? getLiveCard(project, reveal) : null;
   const [relationType, setRelationType] = useState<RelationType>('related_to');
   const visible = useMemo(() => focus ? new Set([...focus, ...getRelatedCardIds(project, focus)]) : null, [project, focus]);
-  const baseNodes = useMemo(() => makeNodes(project, editing, selection.cardIds, visible), [project, editing, selection.cardIds, visible]);
+  const [heights,setHeights] = useState<Record<string,number>>({});
+  const baseNodes = useMemo(() => {
+    const nodes=makeNodes(project, editing, selection.cardIds, visible,heights);
+    if(!visible) for(const item of project.drawings??[]) {
+      let d=resolvedDrawing(item,project.drawings!);
+      if((d.kind==='arrow'||d.kind==='line')&&d.points.some(p=>p.binding)){
+        const ends=d.points.map(p=>{
+          const b=p.binding;
+          const card=b&&project.cards.find(c=>c.id===b.id&&!c.archived);
+          const target=b&&project.drawings?.find(t=>'drawing:'+t.id===b.id);
+          const rect=card?{...card,h:heights[card.id]??card.h}:target?resolvedDrawing(target,project.drawings!):null;
+          return rect&&b?{x:rect.x+rect.w*b.u,y:rect.y+rect.h*b.v}:{x:d.x+d.w*p.x/100,y:d.y+d.h*p.y/100};
+        });
+        const x=Math.min(...ends.map(p=>p.x)),y=Math.min(...ends.map(p=>p.y));
+        const w=Math.max(2,...ends.map(p=>p.x-x)),h=Math.max(2,...ends.map(p=>p.y-y));
+        d={...d,x,y,w,h,points:d.points.map((p,i)=>({...p,x:(ends[i].x-x)*100/w,y:(ends[i].y-y)*100/h}))};
+      }
+      nodes.push({id:'drawing:'+d.id,type:'drawing',position:{x:d.x,y:d.y},data:{drawing:d},
+        connectable:false,zIndex:d.layer??0,selected:selection.drawingIds?.includes(d.id)??false,style:{width:d.w,height:d.h},ariaLabel:d.name});
+    }
+    return nodes;
+  }, [project, editing, selection.cardIds,selection.drawingIds, visible,heights]);
   /**
    * React Flow owns the live node positions. The store is only written on drag
    * stop, so a pointer move never has to round-trip through Zustand and Immer.
@@ -149,6 +188,7 @@ function CanvasSurface() {
   const baseRef = useRef(baseNodes);
   baseRef.current = baseNodes;
   const draggingRef = useRef(false);
+  const [dropGroup,setDropGroup] = useState<string | null>(null);
   /**
    * The rendered node trails the pointer by one React commit, so the last pointer
    * delta never reaches `node.position`. Recording the pointer and the positions
@@ -192,7 +232,7 @@ function CanvasSurface() {
   const plain = (key: string, shift = false) => (event: KeyboardEvent) =>
     !isModifier(event) && !event.altKey && event.shiftKey === shift && event.key.toLowerCase() === key;
   const fit = (ids?: string[]) => {
-    void flow.fitView({ nodes: ids?.map((id) => ({ id })), padding: 0.2, duration: 220, maxZoom: 1.1 });
+    void flow.fitView({ nodes: ids?.map((id) => ({ id })), padding: 0.2, duration: 0, maxZoom: 1.1 });
   };
   const focusCanvas = () => root.current?.focus({ preventScroll: true });
   const closeMenu = () => {
@@ -241,7 +281,18 @@ function CanvasSurface() {
       if (id) { state.setSelectionCards([id]); setPeek({ kind, id }); }
     }, (state, details) => Boolean(details?.cardId) || singleCard(state), '', undefined, true)),
     action('card.move', '移动卡片', (state, details) => {
-      if (details.positions) state.moveCards(details.positions);
+      if (details.positions) state.moveCards(details.positions,details.groupId);
+    }),
+    action('capture.file', '添加文件', () => fileInput.current?.click()),
+    action('card.copySelection', '复制所选卡', state => {
+      copied.current = {token:crypto.randomUUID(),project:state.project,ids:[...state.selection.cardIds]};
+    },hasCards),
+    action('card.pasteSelection','粘贴卡片副本',(state) => {
+      const data = copied.current, rect = root.current?.getBoundingClientRect();
+      if (data && rect && data.project.id === state.project.id) state.duplicateCards(data.ids,flow.screenToFlowPosition(pointer.current ?? {x:rect.left+rect.width/2,y:rect.top+rect.height/2}),data.project);
+    }),
+    action('relation.reconnect','调整连线端点',(state,{edgeId,connection}) => {
+      if (edgeId && connection) state.reconnectRelation(edgeId,connection.source,connection.target);
     }),
     action('card.paste', '粘贴捕获', (state, { clipboard }) => {
       if (!clipboard) return;
@@ -256,10 +307,16 @@ function CanvasSurface() {
       while (state.project.cards.some((card) => !card.archived &&
         card.x < position.x + 274 * columns - 24 && card.x + card.w > position.x &&
         card.y < position.y + 196 * rows - 24 && card.y + card.h > position.y)) position.y += 196;
-      void state.captureClipboard(clipboard, position).then((ids) => {
+      const oversized = clipboard.files.filter(file=>file.size > 3 * 1024 * 1024);
+      const skipped = oversized.map(file=>'「'+file.name+'」超过 3 MB，已跳过').join('；');
+      if (skipped) setPasteError(skipped);
+      const accepted = clipboard.files.filter(file=>!oversized.includes(file));
+      if (clipboard.files.length && !accepted.length) return;
+      void state.captureClipboard({...clipboard,files:accepted}, position).then((ids) => {
         if (!ids.length || useCatenaStore.getState().project.id !== state.project.id) return;
         setFocus(null);
         setReveal(ids[0]);
+        if (skipped) setPasteError('已添加 '+accepted.map(file=>file.name).join('、')+'。'+skipped);
         setMessage(ids.length === 1 ? '已捕获剪贴板内容' : `已捕获 ${ids.length} 个附件`);
       }).catch((error: unknown) => setPasteError(error instanceof Error ? error.message : '无法捕获剪贴板内容'));
     }, (state) => !state.switchingProject && !state.projectLoading),
@@ -306,14 +363,32 @@ function CanvasSurface() {
     action('group.ungroup', '解除分组', (state) => state.groupCards(state.selection.cardIds, true),
       (state) => state.selection.cardIds.some((id) => getLiveCard(state.project, id)?.group),
       'Ctrl/⌘ Shift G', (event) => isModifier(event) && event.shiftKey && event.key.toLowerCase() === 'g'),
-    action('view.fitAll', '适应画布', () => { setFocus(null); requestAnimationFrame(() => fit()); },
+    action('card.width', '调整卡宽', (state, details) => state.layoutCards(details.cardId ? [details.cardId] : state.selection.cardIds, { w: Number(details.value) })),
+    action('card.lock', '锁定或解锁位置', state => state.layoutCards(state.selection.cardIds, { locked: !state.selection.cardIds.every(id => getLiveCard(state.project,id)?.locked) }), hasCards),
+    action('group.assign', '移入分组', (state, details) => state.layoutCards(state.selection.cardIds, { group: details.groupId || null })),
+    action('group.rename', '重命名分组', (state, details) => state.renameGroup(details.groupId ?? '', details.value ?? '')),
+    ...(['front','back','up','down'] as const).map((order,i) => action('layer.'+order, ['置顶','置底','前移一层','后移一层'][i], state => state.orderCards(state.selection.cardIds,order), hasCards)),
+    action('view.actual', '实际大小', () => { void flow.zoomTo(1); }),
+    action('view.guides', '切换参考线', () => setGuidesEnabled(!guidesEnabled)),
+    action('view.fitAll', '适应画布', () => {
+      const cards=project.cards.filter(c=>!c.archived).map(c=>({...c,h:heights[c.id]??c.h}));
+      const objects=[...cards,...(project.drawings??[]).map(d=>resolvedDrawing(d,project.drawings!))];
+      if(objects.length){
+        const x=Math.min(...objects.map(o=>o.x)),y=Math.min(...objects.map(o=>o.y));
+        void flow.fitBounds({x,y,width:Math.max(...objects.map(o=>o.x+o.w))-x,height:Math.max(...objects.map(o=>o.y+o.h))-y},{padding:.2,duration:0});
+      }
+      setFocus(null);
+    },
       fitCards, 'Shift 1', (event) => event.shiftKey && !isModifier(event) && !event.altKey && event.code === 'Digit1'),
     action('view.fitSelection', '缩放至选区', (state) => fit(state.selection.cardIds),
       hasCards, 'Shift 2', (event) => event.shiftKey && !isModifier(event) && !event.altKey && event.code === 'Digit2'),
     action('view.zoomIn', '放大', () => { void flow.zoomIn({ duration: 140 }); }, undefined, '+',
       (event) => !isModifier(event) && (event.key === '+' || event.key === '=')),
     action('view.zoomOut', '缩小', () => { void flow.zoomOut({ duration: 140 }); }, undefined, '-', plain('-')),
-    action('view.focus', focus ? '退出聚焦' : '聚焦关联', (state) => setFocus(focus ? null : state.selection.cardIds),
+    action('view.focus', focus ? '退出聚焦' : '聚焦关联', (state) => {
+      if (focus) { setFocus(null); if (previousView.current) void flow.setViewport(previousView.current); }
+      else { previousView.current = flow.getViewport(); setFocus(state.selection.cardIds); }
+    },
       (state) => Boolean(focus) || hasCards(state), 'F', plain('f')),
     action('projection.open', '转换表达', () => setPeek({ kind: 'projection' }),
       (state) => getProjectableCardIds(state.project, state.selection).length > 0, 'P', plain('p')),
@@ -328,6 +403,23 @@ function CanvasSurface() {
     action('card.duplicate', '创建独立副本', (state) => {
       if (state.duplicateCards(state.selection.cardIds).length) setFocus(null);
     }, hasCards, 'Ctrl/⌘ D', (event) => isModifier(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd'),
+    ...(['left','right','top','bottom','centerX','centerY','spaceX','spaceY'] as const).map((mode,i) => action('arrange.' + mode,
+      ['左对齐','右对齐','顶对齐','底对齐','水平居中','垂直居中','横向等距','纵向等距'][i], state => {
+        const cards = state.project.cards.filter(card => state.selection.cardIds.includes(card.id)).map(card=>({...card,h:heights[card.id] ?? card.h}));
+        const horizontal = ['left','right','centerX','spaceX'].includes(mode);
+        const axis = horizontal ? 'x' : 'y', size = horizontal ? 'w' : 'h';
+        cards.sort((a,b) => a[axis] - b[axis]);
+        const start = cards[0][axis], end = Math.max(...cards.map(card => card[axis] + card[size]));
+        const last = cards[cards.length-1];
+        const gap = (last[axis]+last[size]-start-cards.reduce((n,c) => n+c[size],0))/(cards.length-1);
+        let cursor = start;
+        state.moveCards(Object.fromEntries(cards.map(card => {
+          const pos = mode.startsWith('space') ? cursor : mode.startsWith('center') ? (start+end-card[size])/2 :
+            mode === 'right' || mode === 'bottom' ? end-card[size] : start;
+          cursor += gap + card[size];
+          return [card.id, {x:card.x, y:card.y, [axis]:pos}];
+        })));
+      }, state => state.selection.cardIds.length >= (mode.startsWith('space') ? 3 : 2) && !state.project.cards.some(c => c.locked && state.selection.cardIds.includes(c.id)))),
     ...(['horizontal', 'vertical'] as const).map((axis) => action(`align.${axis}`,
       axis === 'horizontal' ? '水平对齐' : '垂直对齐', (state) => {
         const cards = state.selection.cardIds.map((id) => getLiveCard(state.project, id)).filter((card) => card !== null);
@@ -341,10 +433,11 @@ function CanvasSurface() {
       state.setSelectionCards(baseNodes.filter((node) => node.type === 'card').map((node) => node.id));
     }, fitCards, 'Ctrl/⌘ A', (event) => isModifier(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'a'),
     action('selection.delete', '移除所选对象', (state) => {
-      if (state.selection.edgeId) state.removeRelation(state.selection.edgeId);
+      if (state.selection.kind==='drawings') ACTION_REGISTRY.execute('drawing.remove',state);
+      else if (state.selection.edgeId) state.removeRelation(state.selection.edgeId);
       else ACTION_REGISTRY.execute('card.archive', state);
       setPeek(null);
-    }, (state) => state.selection.kind === 'cards' || state.selection.kind === 'edge', 'Delete / Backspace',
+    }, (state) => ['drawings','cards','edge'].includes(state.selection.kind), 'Delete / Backspace',
     (event) => event.key === 'Delete' || event.key === 'Backspace'),
     action('tool.select', '选择工具', () => { setTool('select'); focusCanvas(); }, undefined, 'V', plain('v')),
     action('tool.hand', '平移工具', () => { setTool('hand'); focusCanvas(); }, undefined, 'H', plain('h')),
@@ -372,6 +465,44 @@ function CanvasSurface() {
   useLayoutEffect(() => ACTION_REGISTRY.attachScope('canvas', actions));
 
   useEffect(() => {
+    const pressed = new Set<string>();
+    let delta = {x:0,y:0};
+    const finish = () => {
+      if (pressed.size) {
+        const state = useCatenaStore.getState();
+        const cards = state.project.cards.filter(c => state.selection.cardIds.includes(c.id) && !c.locked);
+        ACTION_REGISTRY.execute('card.move', state, {positions:Object.fromEntries(cards.map(c => [c.id,{x:c.x+delta.x,y:c.y+delta.y}]))} as Command);
+      }
+      pressed.clear(); delta = {x:0,y:0};
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key) || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey ||
+        !root.current?.contains(document.activeElement) || isTextEditingElement(document.activeElement) || document.querySelector('dialog[open],.canvas-menu')) return;
+      const ids = useCatenaStore.getState().selection.cardIds;
+      if (!ids.length) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const step = ev.shiftKey ? 10 : 1;
+      pressed.add(ev.key);
+      delta.x += (Number(ev.key === 'ArrowRight') - Number(ev.key === 'ArrowLeft')) * step;
+      delta.y += (Number(ev.key === 'ArrowDown') - Number(ev.key === 'ArrowUp')) * step;
+      const dx = delta.x, dy = delta.y;
+      setNodes(baseRef.current.map(node => node.type === 'card' && ids.includes(node.id) && !node.data.card.locked
+        ? {...node,position:{x:node.position.x+dx,y:node.position.y+dy}} : node));
+    };
+    const release = (ev: KeyboardEvent) => { if (pressed.has(ev.key)) finish(); };
+    const blur = () => { finish(); setSpacePan(false); };
+    window.addEventListener('keydown',key,true);
+    window.addEventListener('keyup',release);
+    window.addEventListener('blur',blur);
+    const onCopy = (event: ClipboardEvent) => {
+      if (!event.clipboardData || isTextEditingElement(document.activeElement) || !root.current?.contains(document.activeElement) || document.querySelector('dialog[open]') || window.getSelection()?.toString()) return;
+      if (ACTION_REGISTRY.execute('card.copySelection',useCatenaStore.getState()) && copied.current) {
+        event.clipboardData.setData('application/x-catena-selection',copied.current.token);
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('copy',onCopy);
     const onPaste = (event: ClipboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       const active = document.activeElement;
@@ -379,6 +510,9 @@ function CanvasSurface() {
         isTextEditingElement(target) || isTextEditingElement(active) ||
         (target && target !== document.body && !root.current?.contains(target))) return;
       const { clipboardData } = event;
+      if (copied.current && clipboardData.getData('application/x-catena-selection')===copied.current.token) {
+        ACTION_REGISTRY.execute('card.pasteSelection',useCatenaStore.getState()); event.preventDefault(); return;
+      }
       const files = Array.from(clipboardData.files);
       if (!files.length) {
         for (const item of Array.from(clipboardData.items)) {
@@ -395,7 +529,7 @@ function CanvasSurface() {
       }
     };
     window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
+    return () => { window.removeEventListener('copy',onCopy); window.removeEventListener('paste', onPaste); window.removeEventListener('keydown',key,true); window.removeEventListener('keyup',release); window.removeEventListener('blur',blur); };
   }, []);
 
   useEffect(() => {
@@ -414,7 +548,7 @@ function CanvasSurface() {
   }, []);
 
   useEffect(() => {
-    if (focus && visible) void flow.fitView({ nodes: [...visible].map((id) => ({ id })), duration: 220, padding: 0.2, maxZoom: 1.1 });
+    if (focus && visible) void flow.fitView({ nodes: [...visible].map((id) => ({ id })), duration: 0, padding: 0.2, maxZoom: 1.1 });
   }, [focus, visible, flow]);
 
   useEffect(() => {
@@ -451,17 +585,25 @@ function CanvasSurface() {
      * (an earlier attempt) made the card stand still until the drop.
      */
     setNodes((current) => applyNodeChanges(changes, current));
+    const sizes = changes.flatMap(change => change.type === 'dimensions' && change.dimensions && !change.id.startsWith('group:') && !change.id.startsWith('drawing:')
+      ? [[change.id,change.dimensions.height] as const] : []);
+    if (sizes.length) setHeights(previous => sizes.some(([id,h])=>previous[id]!==h)
+      ? {...previous,...Object.fromEntries(sizes)} : previous);
     const selections = changes.filter((change) => change.type === 'select');
     if (!selections.length) return;
     const state = useCatenaStore.getState();
+    const drawings=new Set(state.selection.drawingIds);
     const ids = new Set(state.selection.cardIds);
     for (const change of selections) {
       if (change.type !== 'select') continue;
-      if (change.selected) ids.add(change.id);
-      else ids.delete(change.id);
+      const shape=change.id.startsWith('drawing:');
+      const set=shape?drawings:ids;
+      const id=shape?change.id.slice(8):change.id;
+      if (change.selected) set.add(id);
+      else set.delete(id);
     }
-    if (ids.size) state.setSelectionCards([...ids]);
-    else if (state.selection.kind === 'cards') state.clearSelection();
+    if(drawings.size || ids.size)state.selectDrawings([...drawings],[...ids]);
+    else if (['cards','mixed','drawings'].includes(state.selection.kind)) state.clearSelection();
   };
 
   const onEdgesChange = (changes: EdgeChange<CanvasEdge>[]) => {
@@ -480,6 +622,7 @@ function CanvasSurface() {
   /** Alignment is applied once, on release: snapping mid-drag fights React Flow's
    *  pointer maths and shows up as a one-frame hop. */
   const snapToGuides = (node: CanvasNode, moved: CanvasNode[]): XYPosition => {
+    if (!guidesEnabled) return node.position;
     const dragged = new Set(moved.map((item) => item.id));
     const others = baseRef.current.filter((item) => item.type === 'card' && !dragged.has(item.id) && !item.parentId);
     const result = computeGuides(node, others, 6 / Math.max(viewport.zoom, 0.2));
@@ -517,6 +660,8 @@ function CanvasSurface() {
         for (const card of project.cards.filter((card) => `group:${card.group}` === item.id)) {
           next[card.id] = { x: card.x + item.position.x - initial.x, y: card.y + item.position.y - initial.y };
         }
+        for(const d of project.drawings??[]) if('group:'+d.group===item.id)
+          next['drawing:'+d.id]={x:d.x+item.position.x-initial.x,y:d.y+item.position.y-initial.y};
       } else if (!item.parentId && delta && origin?.positions.has(item.id)) {
         const start = origin.positions.get(item.id)!;
         const absolute = { x: start.x + delta.x, y: start.y + delta.y };
@@ -528,11 +673,22 @@ function CanvasSurface() {
     }
     draggingRef.current = false;
     applyGuides({ vx: null, hy: null, snapX: null, snapY: null });
-    run('card.move', { positions: next });
+    const drawings=(project.drawings??[]).filter(d=>next['drawing:'+d.id]).map(d=>({...d,...next['drawing:'+d.id]}));
+    if(drawings.length && drawings.length===Object.keys(next).length) ACTION_REGISTRY.execute('drawing.edit',useCatenaStore.getState(),{items:drawings} as Command);
+    else run('card.move', { positions: next, groupId:dropGroup ?? undefined });
+    setDropGroup(null);
   };
 
-  const onNodeDrag: OnNodeDrag<CanvasNode> = (_event, node) => {
-    if (node.type !== 'card' || node.parentId) {
+  const onNodeDrag: OnNodeDrag<CanvasNode> = (event, node) => {
+    const pointer = pointerOf(event);
+    if (node.type === 'card' && pointer && 'altKey' in event && event.altKey) {
+      const pos = flow.screenToFlowPosition(pointer);
+      const target = baseRef.current.find(item=>item.type==='group' && item.id!==node.parentId &&
+        pos.x>=item.position.x && pos.y>=item.position.y &&
+        pos.x<=item.position.x+Number(item.style?.width) && pos.y<=item.position.y+Number(item.style?.height));
+      setDropGroup(target?.id.slice(6) ?? null);
+    } else setDropGroup(null);
+    if (!guidesEnabled || node.type !== 'card' || node.parentId) {
       applyGuides({ vx: null, hy: null, snapX: null, snapY: null });
       return;
     }
@@ -579,11 +735,14 @@ function CanvasSurface() {
     <main className="canvas-workspace">
       <LeftSidebar run={run} />
       <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root}
+        onPointerMove={event=>{pointer.current={x:event.clientX,y:event.clientY};}} onPointerLeave={()=>{pointer.current=null;}}
         tabIndex={0} aria-label="空间画布" data-testid="canvas-surface" data-workspace-focus onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes(CARD_KIND_MIME)) return;
+        if (!event.dataTransfer.types.includes(CARD_KIND_MIME) && !event.dataTransfer.types.includes('Files')) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
       }} onDrop={(event) => {
+        const svg=Array.from(event.dataTransfer.files).find(file=>file.name.toLowerCase().endsWith('.svg'));
+        if(svg){event.preventDefault();void studio.importFile(svg,flow.screenToFlowPosition({x:event.clientX,y:event.clientY}));return;}
         const kind = event.dataTransfer.getData(CARD_KIND_MIME);
         if (!Object.hasOwn(CARD_KINDS, kind)) return;
         event.preventDefault();
@@ -595,6 +754,8 @@ function CanvasSurface() {
         }
       }}>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={canvasNodeTypes} edgeTypes={edgeTypes}
+          defaultViewport={savedView} panOnScroll zoomOnScroll={false}
+          onMoveEnd={(_, view) => { if (!focus) try { localStorage.setItem('catena.viewport.' + project.id, JSON.stringify(view)); } catch { /* Optional preference */ } }}
           fitView={fitOnMount} fitViewOptions={{ padding: 0.18, maxZoom: 1 }} minZoom={0.12} maxZoom={2.6}
           zoomOnDoubleClick={false} selectionKeyCode="Shift" multiSelectionKeyCode="Shift"
           selectionMode={SelectionMode.Partial} deleteKeyCode={null}
@@ -609,6 +770,7 @@ function CanvasSurface() {
           onNodeDragStop={(event, node, moved) => commitDrag(moved.length ? moved : [node], pointerOf(event))}
           onSelectionDragStart={(event, dragged) => startDrag(event, dragged)}
           onSelectionDragStop={(event, moved) => commitDrag(moved, pointerOf(event))}
+          onReconnect={(edge,connection)=>run('relation.reconnect',{edgeId:edge.id,connection})}
           onConnect={(connection) => run('relation.connect', { connection })}
           onNodeClick={(_event, node) => { if (tool === 'connect' && node.type === 'card') run('relation.pickEndpoint', { cardId: node.id }); }}
           onPaneClick={() => { setMenu(null); setPeek(null); }}
@@ -621,11 +783,15 @@ function CanvasSurface() {
           }}>
           <Background gap={22} color="#d8d5cc" size={1.15} />
         </ReactFlow>
+        {studio.layer}
+        {dropGroup && <div className="canvas-notice" role="status">松手移入「{project.groups.find(group=>group.id===dropGroup)?.title}」</div>}
         {guides.vx !== null && <div className="canvas-guide canvas-guide-v" aria-hidden="true"
           style={{ left: guides.vx * viewport.zoom + viewport.x }} />}
         {guides.hy !== null && <div className="canvas-guide canvas-guide-h" aria-hidden="true"
           style={{ top: guides.hy * viewport.zoom + viewport.y }} />}
         <div className="canvas-toolbar" aria-label="画布工具">
+          {studio.toolbar}
+          {returnBlockId && <button onClick={()=>run('report.openBlock',{blockId:returnBlockId})}>返回表达块</button>}
           {iconButton('note.new')}
           <span className="canvas-tool-divider" aria-hidden="true" />
           <label>连线 <select aria-label="新建连线类型" data-testid="canvas-relation-type" value={relationType} onChange={(event) =>
@@ -635,17 +801,19 @@ function CanvasSurface() {
           <span className="canvas-tool-divider" aria-hidden="true" />
           {iconButton('history.undo')}{iconButton('history.redo')}
           <span className="canvas-tool-divider" aria-hidden="true" />
-          {iconButton('view.zoomOut')}{iconButton('view.zoomIn')}{iconButton('view.fitAll')}
+          <button aria-label="实际大小" title="恢复 100%" onClick={() => run('view.actual')}>{Math.round(viewport.zoom * 100)}%</button>{iconButton('view.zoomOut')}{iconButton('view.zoomIn')}{iconButton('view.fitAll')}
         </div>
         {selection.kind === 'cards' && !editing && <div className="canvas-context-toolbar" aria-label="选区操作">
           <span>已选 {selection.cardIds.length} 张</span>
           {button('card.edit')}{button('projection.open')}{button('group.create')}{button('group.ungroup')}{button('view.fitSelection')}{button('view.focus')}
         </div>}
         {focus && selection.kind !== 'cards' && <div className="canvas-context-toolbar">{button('view.focus')}</div>}
-        {!project.cards.some((card) => !card.archived) && <section className="canvas-empty-state" aria-label="空白画布">
+        {!project.drawings?.length && !project.cards.some((card) => !card.archived) && <section className="canvas-empty-state" aria-label="空白画布">
           <h1>从一条材料开始</h1>
           <p>点击画布后粘贴文字、链接或图片，也可以双击空白新建笔记。</p>
           <div>
+            <input hidden multiple type="file" ref={fileInput} onChange={event=>{run('card.paste',{clipboard:{files:Array.from(event.target.files ?? []),text:''}});event.target.value='';}}/>
+            {button('capture.file')}
             <button onClick={() => run('note.new')}>新建第一张卡片</button>
             <button disabled={useCatenaStore.getState().switchingProject}
               onClick={() => run('files.create', { projectKind: 'demo', onFileResult: (text, error) => {
@@ -676,11 +844,11 @@ function CanvasSurface() {
             {button('note.new', { pos: flow.screenToFlowPosition({
               x: menu.x + (root.current?.getBoundingClientRect().left ?? 0),
               y: menu.y + (root.current?.getBoundingClientRect().top ?? 0)
-            }) })}{button('view.fitAll')}
+            }) })}{button('view.fitAll')}{button('view.guides')}
           </>}
         </div>}
       </div>
-      <RightInspector run={run} peek={peek} />
+      {selection.kind==='mixed'?<aside className="canvas-inspector catena-right-inspector" aria-label="混合选区"><h2>选区布局</h2><p>{selection.cardIds.length} 张卡片 · {selection.drawingIds?.length} 个图形</p>{button('group.create')}{button('group.ungroup')}<ProjectionPanel project={project} cardIds={selection.cardIds} drawingIds={selection.drawingIds} run={run}/></aside>:studio.inspector || <RightInspector run={run} peek={peek} />}
     </main>
   </CanvasCommands.Provider>;
 }

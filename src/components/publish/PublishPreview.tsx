@@ -48,6 +48,18 @@ export function PublishPreview() {
   const last = project.releases.reduce<typeof project.releases[number] | null>((latest, item) =>
     !latest || latest.version < item.version ? item : latest, null);
   const setNotice = (text: string, error?: boolean) => setMessage({ text, error });
+  const previousCards=new Map(last?.json.cards.map(card=>[card.id,card]));
+  const scopeChanges=last ? [
+    ...[...allowed].flatMap(id=>{
+      const card=getLiveCard(project,id);
+      if(!card)return [];
+      const before=previousCards.get(id);
+      const title=getCardDisplayTitle(card);
+      if(!before)return ['新增公开材料 · '+title];
+      return before.revision.id!==card.current || before.title!==card.title ? ['材料已修订 · '+title] : [];
+    }),
+    ...last.json.cards.filter(card=>!allowed.has(card.id)).map(card=>'本次未批准 · '+(card.title||'未命名材料'))
+  ] : [];
 
   function cardApproval(id: string, required: boolean) {
     const card = getCard(project, id);
@@ -62,6 +74,9 @@ export function PublishPreview() {
         <span>{card ? getCardDisplayTitle(card) : '缺失卡片'}</span>
         {reason && <small className={required ? 'catena-error-text' : 'canvas-muted'}>{reason}{required ? ' · 阻断发布' : ' · 不公开'}</small>}
       </label>
+      {required && project.report.sections.flatMap(section => section.blocks.filter(block=>block.refs.includes(id)).map(block=><div key={block.id}>
+        <small>{section.title} · {block.heading || '表达块'}</small>{reason && <button onClick={()=>run('report.openBlock',{blockId:block.id})}>修复此处引用</button>}
+      </div>))}
       {eligibility && <RevisionDisclosure revision={getCurrentRevision(card)} />}
     </div>;
   }
@@ -80,6 +95,9 @@ export function PublishPreview() {
           {!candidates.sources.length && <p>暂无额外依据。</p>}
         </fieldset>
       </div>
+      {project.report.sections.flatMap(s=>s.blocks.filter(b=>b.drawingRefs?.length).map(b=><fieldset key={b.id}><legend>{s.title} · 研究图公开范围</legend>
+        {b.drawingRefs!.map(id=>{const d=project.drawings?.find(item=>item.id===id);return <label key={id}><input type="checkbox" disabled={!d||publishing} checked={approvedIds.includes('drawing:'+id)} onChange={()=>run('publish.approve',{cardId:'drawing:'+id})}/>{d?.name??'来源图形已移除'} {d?.kind==='text'&&d.text}</label>;})}
+      </fieldset>))}
       {candidates.drifted.length > 0 && <fieldset><legend>历史修订单独授权</legend>
         {candidates.drifted.map((edge) => {
           const source = getLiveCard(project, edge.to);
@@ -104,6 +122,9 @@ export function PublishPreview() {
       </details>}
       {candidates.blockers.length > 0 ? <p className="catena-error-text" role="status">请在草稿中移除或修复被阻断的正文引用。</p>
         : pending && <p className="canvas-muted">请批准全部必选正文后冻结发布。</p>}
+      {last && <details><summary>与 V{last.version} 对照 · 公开材料变化 {scopeChanges.length} 项</summary>
+        {scopeChanges.length?<ul>{scopeChanges.map((change,index)=><li key={index}>{change}</li>)}</ul>:<p>两次的公开材料及当前修订一致。</p>}
+      </details>}
       {prepared?.error && <p className="catena-error-text" role="alert">{prepared.error}</p>}
       {publicationError && <p className="catena-error-text" role="alert">{publicationError}</p>}
       <div className="catena-file-actions">

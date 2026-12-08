@@ -19,7 +19,7 @@
 }
 
 .canvas-card {
-  position: relative; width: 100%; height: 100%;
+  position: relative; width: 100%; height: auto;
   display: flex; flex-direction: column; gap: 4px;
   padding: 9px 11px 8px;
   background: var(--panel);
@@ -86,7 +86,7 @@
 /* Truncate with a real ellipsis: a hard clip or a fade reads as a rendering bug. */
 .canvas-card-text {
   margin: 0;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  display: block;
   overflow: hidden;
 }
 .canvas-card-body img { width: 100%; max-height: 96px; object-fit: contain; display: block; margin-bottom: 4px; }
@@ -245,3 +245,13 @@
 @media (prefers-reduced-motion: reduce) {
   .canvas-card, .canvas-card .react-flow__handle, .canvas-surface .react-flow__edge-path { transition: none; }
 }
+.drawing-menu { position:relative; }
+.drawing-menu summary { cursor:pointer; padding:5px; white-space:nowrap; }
+.drawing-menu > div { position:absolute; top:100%; left:0; z-index:15; min-width:145px; max-height:55vh; overflow:auto; display:grid; gap:2px; padding:5px; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+.drawing-menu > div > button { text-align:left; }
+.drawing-node.selected { outline:1px solid var(--accent); }
+.drawing-node textarea { width:100%; height:100%; }
+.drawing-node svg { display:block; }
+.drawing-node circle.nodrag,.drawing-node .nodrag circle { cursor:crosshair; }
+.drawing-overlay { position:absolute; inset:0; width:100%; height:100%; z-index:8; cursor:crosshair; touch-action:none; }
+.drawing-guide { position:absolute; bottom:36px; left:12px; z-index:12; background:var(--panel); padding:6px; border:1px solid var(--line); }

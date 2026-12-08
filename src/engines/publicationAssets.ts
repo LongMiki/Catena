@@ -2,6 +2,8 @@ import { blobToDataUrl, getAssetBlob } from '../db/dexie';
 import { isPublishableImage, sanitizeInlineImage } from './compiler';
 import { getPublicationRevisions, getPublicationScope } from './references';
 import type { Project } from '../types/schema';
+import { getAllBlocks } from '../types/schema';
+import { figureKey,renderResearchFigure } from './researchFigure';
 
 export async function resolvePublicationImages(
   project: Project,
@@ -29,5 +31,7 @@ export async function resolvePublicationImages(
     map[asset.id] = data;
     cache?.set(asset.id, data);
   }));
+  for(const block of getAllBlocks(project))if(block.drawingRefs?.length)
+    map[figureKey(block.id)]=await renderResearchFigure(project,block,approvedIds);
   return map;
 }

@@ -14,11 +14,12 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
   const isCanvas = mode === 'canvas';
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState('');
+  const [kind,setKind] = useState(''), [group,setGroup] = useState(''), [privacy,setPrivacy] = useState('');
   const term = query.trim().toLocaleLowerCase();
   const matches = (card: Card) =>
     [getCardDisplayTitle(card), CARD_KINDS[card.kind].label, getCurrentRevision(card)?.body]
       .some((text) => text?.toLocaleLowerCase().includes(term));
-  const cards = project.cards.filter((card) => card.archived === archive && matches(card));
+  const cards = project.cards.filter((card) => card.archived === archive && matches(card) && (!kind || card.kind === kind) && (!group || card.group === group) && (!privacy || card.private === (privacy==='private')));
   const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
 
   const layerRow = (card: Card) => <div key={card.id} className="catena-layer-row">
@@ -49,6 +50,12 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
         value={query} onChange={(event) => setQuery(event.target.value)} />
     </label>}
     {isCanvas && !library && <>
+      <details><summary>筛选图层</summary>
+        <select aria-label="筛选类型" value={kind} onChange={e=>setKind(e.target.value)}><option value="">全部类型</option>{Object.entries(CARD_KINDS).map(([id,k])=><option key={id} value={id}>{k.label}</option>)}</select>
+        <select aria-label="筛选分组" value={group} onChange={e=>setGroup(e.target.value)}><option value="">全部分组</option>{project.groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select>
+        <select aria-label="私人状态" value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="">全部卡片</option><option value="private">私人</option><option value="other">普通</option></select>
+      </details>
+      {(kind || group || privacy || query) && <button onClick={()=>{setKind('');setGroup('');setPrivacy('');setQuery('');}}>清除筛选</button>}
       <button className="catena-archive-switch" aria-pressed={archive} onClick={() => run('sidebar.archive')}>{archive ? '返回现用图层' : '查看归档'}</button>
       {!archive && project.groups.map((group) => {
         const members = cards.filter((card) => card.group === group.id);
@@ -62,6 +69,8 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
         </section>;
       })}
       {cards.filter((card) => archive || !project.groups.some((group) => group.id === card.group)).map(layerRow)}
+      {!archive && !kind && !group && !privacy && project.drawings?.filter(d=>d.name.toLocaleLowerCase().includes(term)).map(d=>
+        <button key={d.id} className="catena-layer-name" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?[...new Set([...(selection.drawingIds??[]),d.id])]:[d.id]})}>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
       {!cards.length && <p className="canvas-muted">{archive ? '没有归档卡片' : '没有匹配的图层'}</p>}
     </>}
     {isCanvas && library && <div className="catena-library-grid">

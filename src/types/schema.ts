@@ -40,6 +40,8 @@ export interface CardRevision {
 }
 
 export interface Card {
+  locked?: boolean;
+  layer?: number;
   id: string;
   kind: CardKind;
   title: string;
@@ -71,6 +73,9 @@ export interface Group {
 }
 
 export interface ReportBlock {
+  drawingRefs?:string[];
+  figureImage?:string;
+  figureNotes?:string[];
   id: string;
   kind: BlockKind;
   refs: string[];
@@ -144,6 +149,8 @@ export interface Release {
 }
 
 export interface Project {
+  drawings?: Drawing[];
+  drawingTemplates?: DrawingTemplate[];
   schemaVersion: 3;
   id: string;
   title: string;
@@ -222,6 +229,7 @@ export function getAllBlocks(project: Project): ReportBlock[] {
 export function validateProject(raw: unknown): raw is Project {
   if (!raw || typeof raw !== 'object') return false;
   const d = raw as Partial<Project>;
+  if (!validScene(d.drawings,d.drawingTemplates)) return false;
   if (d.schemaVersion !== 3 || typeof d.id !== 'string' || !SAFE_ID_RE.test(d.id) ||
     typeof d.title !== 'string') return false;
   if (
@@ -356,3 +364,4 @@ export function validateProject(raw: unknown): raw is Project {
   }
   return true;
 }
+import { validScene, type Drawing, type DrawingTemplate } from '../engines/drawings';

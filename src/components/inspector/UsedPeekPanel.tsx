@@ -11,6 +11,7 @@ export function UsedPeekPanel({ project, cardId, run }: { project: Project; card
       const section = project.report.sections.find((item) => item.blocks.some((entry) => entry.id === block.id));
       return <section key={block.id}>
         <div className="canvas-muted">{section?.title}</div>
+        {block.caption && <p>{block.caption}</p>}
         <button onClick={() => run('report.openBlock', { blockId: block.id })}>{block.heading || BLOCK_LABELS[block.kind]} · 跳转</button>
       </section>;
     })}

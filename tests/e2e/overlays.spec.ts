@@ -125,7 +125,7 @@ test('reader HTML stacks evidence and comparison at 740px without horizontal scr
   const reader = await context.newPage();
   await reader.setViewportSize({ width: 740, height: 850 });
   await reader.goto((path.startsWith('/') ? 'file://' : 'file:///') + path.replaceAll('\\', '/'));
-  for (const width of [740, 360]) {
+  for (const width of [740, 390, 360, 320]) {
     await reader.setViewportSize({ width, height: 850 });
     for (const selector of ['.evidence-map', '.compare']) {
       await expect.poll(() => reader.locator(selector).evaluate((element) =>

@@ -204,6 +204,26 @@ test.describe('Catena Core Loop E2E', () => {
       return { evidence, compare, reading, decisionSection };
     });
 
+    if(realCase){
+      await page.getByTestId('mode-canvas').click();
+      for(const [index,name] of ['文本','箭头'].entries()){
+        await page.getByText('图形与组件',{exact:true}).click();
+        await page.locator('.drawing-menu').getByRole('button',{name,exact:true}).click();
+        await page.getByLabel('绘图区').click({position:{x:140+index*80,y:230}});
+        if(!index)await edit(page.getByLabel('文字内容'),'先确认公开范围');
+      }
+      await page.getByRole('button',{name:'适应画布',exact:true}).click();
+      await page.screenshot({path:testInfo.outputPath('dense.png')});
+      await selectCards(page,[note.original,note.privateId]);
+      for(const name of ['文本','箭头'])await page.locator('.catena-left-sidebar').getByRole('button',{name,exact:true}).click({modifiers:['Shift']});
+      const mix=page.getByRole('complementary',{name:'混合选区'});
+      await expect(mix.getByRole('img',{name:'研究图'})).toBeVisible();
+      await expect(mix).not.toContainText('PRIVATE-TEST');
+      await page.screenshot({path:testInfo.outputPath('mixed.png')});
+      await mix.getByTestId('projection-add').click();
+      await page.getByRole('button',{name:'定位研究图来源'}).click();
+      await expect(mix).toBeVisible();
+    }
     const frozenV1 = await test.step('拦截私人正文，批准白名单并冻结 V1', async () => {
       const privateBlock = await projectBlock(page, [note.privateId], 'reading', report.decisionSection);
       await page.getByTestId('mode-publish').click();
@@ -215,6 +235,7 @@ test.describe('Catena Core Loop E2E', () => {
       await page.getByTestId('report-remove-block').click();
       await page.getByTestId('mode-publish').click();
       await approveBody(page);
+      if(realCase)for(const cb of await page.getByRole('group',{name:/研究图公开范围/}).getByRole('checkbox').all())await cb.check();
       for (const id of [note.original, note.limitation]) await page.getByTestId(`publish-approve-${id}`).check();
       await page.getByTestId('publish-freeze').click();
       await expect(page.getByTestId('publish-latest')).toContainText('已冻结 V1');
@@ -225,12 +246,21 @@ test.describe('Catena Core Loop E2E', () => {
     });
 
     await test.step('修订判断后冻结 V2，校验 HTML 和精选 JSON', async () => {
+      if(realCase){
+        await page.getByTestId('mode-canvas').click();
+        await page.locator('.catena-left-sidebar').getByRole('button',{name:'文本',exact:true}).click();
+        await edit(page.getByLabel('文字内容'),'先排除私人材料，再确认公开范围');
+      }
       await selectCards(page, [synthesis.insight]);
       await edit(page.getByTestId('inspector-card-body'), contentV2);
       await page.getByTestId('mode-report').click();
       for (const id of [report.evidence, report.reading]) await expect(page.getByTestId(`report-block-${id}`)).toContainText(contentV2);
       await page.getByTestId('mode-publish').click();
       await approveBody(page);
+      if(realCase){
+        for(const cb of await page.getByRole('group',{name:/研究图公开范围/}).getByRole('checkbox').all())await cb.check();
+        await page.screenshot({path:testInfo.outputPath('approval.png')});
+      }
       for (const id of [note.original, note.limitation]) await page.getByTestId(`publish-approve-${id}`).check();
       await page.getByTestId('publish-freeze').click();
       await expect(page.getByTestId('publish-latest')).toContainText('已冻结 V2');
@@ -240,6 +270,11 @@ test.describe('Catena Core Loop E2E', () => {
       const jsonText = await readDownload(json);
       const manifest = JSON.parse(jsonText) as ReleaseJsonManifest;
       expect(manifest.version).toBe(2);
+      if(realCase){
+        const img=manifest.report.sections.flatMap(s=>s.blocks).find(b=>b.figureImage)?.figureImage;
+        expect(img).toMatch(/^data:image\/png;base64,/);
+        expect(published).toContain(img!);expect(frozenV1).not.toContain(img!);
+      }
       expect(manifest.cards.find((card) => card.id === note.original)?.revision.body).toBe(originalBody);
       expect(manifest.cards.find((card) => card.id === synthesis.excerpt)?.revision.body).toBe(excerptText);
       expect(manifest.cards.find((card) => card.id === synthesis.insight)?.revision.body).toBe(contentV2);
@@ -262,6 +297,7 @@ test.describe('Catena Core Loop E2E', () => {
         reader.on('request', (request) => { if (/^https?:/i.test(request.url())) networkRequests.push(request.url()); });
         const prefix = path.startsWith('/') ? 'file://' : 'file:///';
         await reader.goto(prefix + path.replaceAll('\\', '/'));
+        if(realCase){await reader.setViewportSize({width:390,height:844});await reader.getByRole('img',{name:'研究图',exact:true}).scrollIntoViewIfNeeded();await reader.screenshot({path:testInfo.outputPath('mobile.png')});}
         await expect(reader.getByRole('heading', { name: title })).toBeVisible();
         await expect(reader.getByText(contentV2, { exact: true })).toHaveCount(2);
         for (const name of images) {

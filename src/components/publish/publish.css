@@ -102,3 +102,4 @@
 .catena-release-row strong { font-size: 12px; }
 .catena-release-row small { font-size: 10px; color: var(--muted); }
 .catena-dialog-header button { border-radius: 6px; }
+.catena-publish-card fieldset > label:has(input[type="checkbox"]) { display:flex; align-items:baseline; gap:.5rem; padding:.35rem 0; overflow-wrap:anywhere; }

@@ -1,4 +1,4 @@
-import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
+import { NodeResizeControl, Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { createContext, useContext, useState } from 'react';
 import { ArrowUpRight, CornerUpLeft, Lock } from 'lucide-react';
 import { isCompositionKey } from '../../engines/actions';
@@ -9,6 +9,7 @@ import { CARD_KINDS, getCurrentRevision, type Card } from '../../types/schema';
 
 export type CanvasCommand = {
   cardId?: string;
+  value?: string;
   body?: string;
   title?: string;
   excerpt?: string;
@@ -77,11 +78,14 @@ export function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<C
 
   return (
     <article aria-label={card.title || label} data-testid={`canvas-card-${card.id}`}
+      style={{minHeight: Math.max(card.h, editing ? 165 : 76)}}
       className={`canvas-card kind-${card.kind}${isSelected ? ' is-selected' : ''}${card.private ? ' is-private' : ''}`}
       onDoubleClick={(event) => {
         event.stopPropagation();
         if (!editing) run('card.edit', { cardId: card.id });
       }}>
+      {isSelected && !editing && !card.locked && <NodeResizeControl position="right" resizeDirection="horizontal" minWidth={180} maxWidth={1600}
+        style={{top:'75%',height:14,width:6,background:'var(--accent)',cursor:'ew-resize'}} onResizeEnd={(_,size)=>run('card.width',{cardId:card.id,value:String(Math.round(size.width))})}/>}
       <Handle type="target" position={Position.Left} aria-label="关系终点" />
       <Handle type="source" position={Position.Right} aria-label="关系起点" />
       {card.kind !== 'heading' && <div className="canvas-card-kind">{label}{card.private && <Lock size={12} aria-label="私人卡片" />}</div>}
