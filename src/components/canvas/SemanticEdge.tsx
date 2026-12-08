@@ -65,6 +65,8 @@ export function SemanticEdge({
       path={path}
       markerEnd={markerEnd}
       interactionWidth={18}
+      labelX={(sx + tx) / 2}
+      labelY={(sy + ty) / 2}
       label={active ? RELATION_LABELS[type] : undefined}
       labelStyle={{ fill: color, fontSize: 10.5, fontWeight: 600, letterSpacing: '0.02em' }}
       labelBgStyle={{ fill: 'var(--panel)', fillOpacity: 0.94 }}

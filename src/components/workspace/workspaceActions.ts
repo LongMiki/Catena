@@ -8,6 +8,7 @@ export const CARD_KIND_MIME = 'application/x-catena-card-kind';
 export const CARD_REF_MIME = 'application/x-catena-card-ref';
 
 export type WorkspaceCommand = ActionContext & {
+  ids?:string[];
   cardIds?: string[];
   cardKind?: CardKind;
   blockId?: string;
@@ -156,6 +157,7 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     action('card.reveal', '定位卡片', (state, { cardId, cardIds }) => {
       const ids = (cardIds ?? (cardId ? [cardId] : [])).filter((id) => getLiveCard(state.project, id));
       if (!ids.length) return;
+      if (state.mode === 'report') useCatenaStore.setState({returnBlockId:state.selection.blockId});
       state.setMode('canvas');
       state.setSelectionCards(ids);
       reveal?.(ids[0]);
@@ -183,8 +185,14 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     action('asset.attach', '添加附件', (state, { cardId, file, onUpload }) => {
       if (cardId && file) void state.attachFile(cardId, file).then((error) => onUpload?.(error));
     }),
+    action('figure.reveal','定位研究图来源',(state,{blockId})=>{
+      const b=state.project.report.sections.flatMap(s=>s.blocks).find(b=>b.id===blockId);
+      if(!b?.drawingRefs?.length)return;
+      useCatenaStore.setState({returnBlockId:b.id});state.setMode('canvas');state.selectDrawings(b.drawingRefs,b.refs);
+    }),
     action('report.openBlock', '定位表达块', (state, { blockId }) => {
       if (!blockId) return;
+      useCatenaStore.setState({returnBlockId:null});
       state.setMode('report');
       state.setSelectionBlock(blockId);
     }),

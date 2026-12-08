@@ -1,8 +1,9 @@
 import { Project, getAllBlocks, getLiveCard } from '../types/schema';
 
-export type SelectionKind = 'none' | 'cards' | 'edge' | 'block';
+export type SelectionKind = 'none' | 'cards' | 'edge' | 'block' | 'drawings' | 'mixed';
 
 export interface SelectionState {
+  drawingIds?: string[];
   kind: SelectionKind;
   cardIds: string[];
   edgeId: string | null;
@@ -50,6 +51,11 @@ export function selectBlock(project: Project, blockId: string): SelectionState {
 }
 
 export function reconcileSelection(project: Project, sel: SelectionState): SelectionState {
+  if (sel.kind==='drawings'||sel.kind==='mixed') {
+    const drawingIds=sel.drawingIds?.filter(id=>project.drawings?.some(d=>d.id===id));
+    const cards=selectCards(project,sel.cardIds);
+    return drawingIds?.length ? {...cards,kind:cards.cardIds.length?'mixed':'drawings',drawingIds} : cards;
+  }
   const cardIds = sel.cardIds.filter((id) => Boolean(getLiveCard(project, id)));
   const edgeId = sel.edgeId && project.relations.some((r) => r.id === sel.edgeId) ? sel.edgeId : null;
   const blockId =

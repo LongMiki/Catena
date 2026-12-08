@@ -1,0 +1,203 @@
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react';
+import { NodeResizer, useReactFlow, type Node, type NodeProps } from '@xyflow/react';
+import { drawingLabels, newDrawing, pathData, resolvedDrawing, staticSvg, type Drawing, type DrawingKind, type Anchor, type Point } from '../../engines/drawings';
+import { useCatenaStore, type CatenaStoreState } from '../../store/useCatenaStore';
+import type { ActionContext, ActionDefinition } from '../../engines/actions';
+import { ACTION_REGISTRY } from '../workspace/workspaceActions';
+import { DraftField } from '../report/DraftField';
+
+export type ShapeNode = Node<{drawing:Drawing},'drawing'>;
+type Payload = ActionContext & {items?:Drawing[]; ids?:string[]; cardIds?:string[]; kind?:DrawingKind; name?:string};
+const dispatch = (id:string,details:Payload={})=>ACTION_REGISTRY.execute('drawing.'+id,useCatenaStore.getState(),details);
+const anchor=(p:Point):Anchor=>({...p,dx:0,dy:0});
+function fitted(kind:DrawingKind,points:Anchor[]) {
+  const x=Math.min(...points.map(p=>p.x)), y=Math.min(...points.map(p=>p.y));
+  const w=Math.max(2,...points.map(p=>p.x-x)), h=Math.max(2,...points.map(p=>p.y-y));
+  return {...newDrawing(kind,{x,y}),w,h,points:points.map(p=>({...p,x:(p.x-x)*100/w,y:(p.y-y)*100/h,dx:p.dx*100/w,dy:p.dy*100/h}))};
+}
+function Graphic({d}:{d:Drawing}) {
+  const props={stroke:d.stroke,strokeWidth:d.weight,fill:d.fill,strokeDasharray:d.dashed?'6 4':undefined};
+  if(d.kind==='rect') return <rect width={d.w} height={d.h} rx={d.radius} {...props}/>;
+  if(d.kind==='ellipse') return <ellipse cx={d.w/2} cy={d.h/2} rx={d.w/2} ry={d.h/2} {...props}/>;
+  if(d.kind==='svg') return <image width={d.w} height={d.h} href={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(d.svg)}/>;
+  if(d.kind==='text') return <foreignObject width={d.w} height={d.h}>
+    <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',color:d.stroke,fontWeight:d.bold?700:400,fontSize:d.fontSize,
+      lineHeight:1.2,textAlign:d.align==='middle'?'center':d.align==='end'?'right':'left'}}>{d.text}</div></foreignObject>;
+  const points=d.points.map(p=>({x:p.x*d.w/100,y:p.y*d.h/100,dx:p.dx*d.w/100,dy:p.dy*d.h/100}));
+  const last=points.at(-1), previous=points.at(-2);
+  return <><path {...props} fill={d.closed?d.fill:'none'} d={pathData(points,d.closed)}/>
+    {d.kind==='arrow' && last && previous && <path transform={'translate('+last.x+' '+last.y+') rotate('+Math.atan2(last.y-previous.y,last.x-previous.x)*180/Math.PI+')'} d="M 0 0 L -12 -5 L -12 5 Z" fill={d.stroke}/>}</>;
+}
+export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
+  const d=data.drawing;
+  const [draft,setDraft]=useState<Drawing|null>(null);
+  const [editing,setEditing]=useState(false);
+  const [text,setText]=useState('');
+  const svg=useRef<SVGSVGElement>(null);
+  const moving=useRef<{index:number;handle:boolean}|null>(null);
+  const current=draft??d;
+  const start=(ev:ReactPointer<SVGCircleElement>,index:number,handle:boolean)=>{
+    ev.stopPropagation();ev.currentTarget.setPointerCapture(ev.pointerId);moving.current={index,handle};setDraft(d);
+  };
+  const updatePoint=(ev:ReactPointer<SVGSVGElement>)=>{
+    const m=moving.current, matrix=svg.current?.getScreenCTM();
+    if(!m || !matrix)return;
+    const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse());
+    const x=p.x*100/d.w,y=p.y*100/d.h;
+    return {...d,points:d.points.map((a,i)=>i!==m.index?a:m.handle?{...a,dx:x-a.x,dy:y-a.y}:{...a,x,y,binding:undefined})};
+  };
+  const canResize=selected&&!d.source&&!d.rotation&&!d.points.some(p=>p.binding);
+  return <><NodeResizer isVisible={canResize} minWidth={8} minHeight={8} keepAspectRatio={d.kind==='svg'}
+    onResizeEnd={(_,box)=>dispatch('edit',{items:[{...d,x:box.x,y:box.y,w:box.width,h:box.height}]})}/>
+  <div className={'drawing-node'+(selected?' selected':'')} style={{width:'100%',height:'100%',transform:'rotate('+d.rotation+'deg)'}} onDoubleClick={ev=>{
+    ev.stopPropagation();if(d.kind==='text'&&!d.source){setText(d.text);setEditing(true);}
+  }}>
+    {editing ? <textarea autoFocus aria-label="编辑图形文字" className="nodrag nopan" value={text} onChange={e=>setText(e.target.value)} onBlur={()=>{dispatch('edit',{items:[{...d,text}]});setEditing(false);}}/> :
+    <svg ref={svg} width="100%" height="100%" viewBox={'0 0 '+d.w+' '+d.h} preserveAspectRatio="none" overflow="visible" onPointerMove={ev=>{const next=updatePoint(ev);if(next)setDraft(next);}}
+      onPointerUp={ev=>{const next=updatePoint(ev);if(next)dispatch('edit',{items:[next]});moving.current=null;setDraft(null);}}
+      onPointerCancel={()=>{moving.current=null;setDraft(null);}}>
+      <g opacity={d.opacity}><Graphic d={current}/></g>
+      {selected&&!d.source&&current.points.map((p,i)=>{
+        const x=p.x*d.w/100,y=p.y*d.h/100,hx=x+p.dx*d.w/100,hy=y+p.dy*d.h/100;
+        return <g key={i} className="nodrag nopan">
+          {d.kind==='path' && (p.dx!==0||p.dy!==0) && <><line x1={x} y1={y} x2={hx} y2={hy} stroke="#527363"/><circle cx={hx} cy={hy} r={4} fill="#527363" onPointerDown={ev=>start(ev,i,true)}/></>}
+          <circle cx={x} cy={y} r={4} fill="white" stroke="#9b4335" onPointerDown={ev=>start(ev,i,ev.altKey && d.kind==='path')}/>
+        </g>;
+      })}
+    </svg>}
+  </div></>;
+}
+
+export function useDrawingStudio() {
+  const {project,selection}=useCatenaStore();
+  const flow=useReactFlow();
+  const all=project.drawings??[];
+  const selected=all.filter(d=>selection.drawingIds?.includes(d.id));
+  const item=selected.length===1?resolvedDrawing(selected[0],all):null;
+  const [tool,setTool]=useState<DrawingKind|null>(null);
+  const [points,setPoints]=useState<Anchor[]>([]);
+  const [tip,setTip]=useState<Point|null>(null);
+  const [error,setError]=useState('');
+  const [templateName,setTemplateName]=useState('研究模板');
+  const menu=useRef<HTMLDetailsElement>(null), input=useRef<HTMLInputElement>(null), overlay=useRef<SVGSVGElement>(null);
+  const down=useRef<Point|null>(null);
+  const cancel=()=>{setTool(null);setPoints([]);setTip(null);down.current=null;};
+  const finishPath=()=>{if(points.length>=2) dispatch('edit',{items:[fitted('path',points)]});cancel();};
+  function command(id:string,label:string,fn:(s:CatenaStoreState,p:Payload)=>void):ActionDefinition<CatenaStoreState> {
+    return {id:'drawing.'+id,label,group:'研究画布',palette:false,shortcut:'',available:s=>s.mode==='canvas',run:(s,p)=>fn(s,p??{})};
+  }
+  const center=()=>{const b=document.querySelector('.canvas-surface')!.getBoundingClientRect();return flow.screenToFlowPosition({x:b.left+b.width/2,y:b.top+b.height/2});};
+  useLayoutEffect(()=>ACTION_REGISTRY.attachScope('drawings',[
+    command('tool','选择绘制工具',(_,p)=>{cancel();setError('');if(menu.current)menu.current.open=false;if(p.kind==='svg')input.current?.click();else setTool(p.kind??null);}),
+    command('edit','修改画布图形',(s,p)=>{if(p.items?.length)s.editDrawings('编辑画布图形',p.items);}),
+    command('select','选中图形',(s,p)=>s.selectDrawings(p.ids??[],p.cardIds)),
+    command('remove','移除图形',(s)=>s.editDrawings('移除图形',[],s.selection.drawingIds)),
+    command('finish','完成路径',finishPath),command('cancel','取消绘制',cancel),
+    command('template','保存图形模板',(s,p)=>{if(selected.length && p.name?.trim())s.editDrawings('保存图形模板',[],[],{id:crypto.randomUUID(),name:p.name.trim(),items:selected.map(d=>({...resolvedDrawing(d,all),master:false,source:undefined,assembly:undefined,instanceSet:undefined}))});}),
+    command('insert','插入模板',(s,p)=>{const t=s.project.drawingTemplates?.find(t=>t.id===p.name);if(!t)return;
+      const pos=center(),x=Math.min(...t.items.map(d=>d.x)),y=Math.min(...t.items.map(d=>d.y));
+      s.editDrawings('插入模板',t.items.map(d=>({...d,id:crypto.randomUUID(),x:pos.x+d.x-x,y:pos.y+d.y-y})));if(menu.current)menu.current.open=false;}),
+    command('master','设为主组件',(s)=>{
+      if(!selected.length || selected.some(d=>d.source||d.master))return;
+      const assembly=selected.length>1?crypto.randomUUID():undefined;
+      s.editDrawings('设为主组件',selected.map(d=>({...d,master:true,assembly})));
+    }),
+    command('instance','插入组件实例',(s,p)=>{
+      const m=all.find(d=>d.id===p.name&&d.master);if(!m)return;
+      const members=m.assembly?all.filter(d=>d.assembly===m.assembly):[m];
+      const offset=Math.max(...members.map(d=>d.x+d.w))-Math.min(...members.map(d=>d.x))+24;
+      const instanceSet=m.assembly?crypto.randomUUID():undefined;
+      s.editDrawings('插入组件实例',members.map(d=>({...d,id:crypto.randomUUID(),x:d.x+offset,source:d.id,master:false,assembly:undefined,instanceSet})));
+      if(menu.current)menu.current.open=false;
+    }),
+    command('detach','解除联动',(s)=>{if(item?.source)s.editDrawings('解除实例联动',(item.instanceSet?all.filter(d=>d.instanceSet===item.instanceSet):[item]).map(d=>({...resolvedDrawing(d,all),source:undefined,instanceSet:undefined})));}),
+  ]));
+  useEffect(()=>{if(!tool)return;
+    const keys=(e:KeyboardEvent)=>{if(document.querySelector('dialog[open]') || e.isComposing || (e.target instanceof Element && e.target.closest('input,textarea,select')))return;
+      if(e.key==='Escape'||(tool==='path'&&e.key==='Enter')){e.preventDefault();e.stopImmediatePropagation();dispatch(e.key==='Escape'?'cancel':'finish');}};
+    document.addEventListener('keydown',keys,true);return()=>document.removeEventListener('keydown',keys,true);
+  },[tool]);
+  async function importFile(file:File,pos:Point) {
+    const projectId=project.id;
+    try {
+      if(file.size>3*1024*1024)throw new Error('SVG 超过 3 MB');
+      const svg=staticSvg(await file.text());
+      if(useCatenaStore.getState().project.id!==projectId)return;
+      const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
+      const box=root.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number);
+      const ratio=box?.[2] && box[3]>0 ? box[2]/box[3] : parseFloat(root.getAttribute('width')??'')/parseFloat(root.getAttribute('height')??'');
+      dispatch('edit',{items:[{...newDrawing('svg',pos),name:file.name,svg,w:200,h:Number.isFinite(ratio)&&ratio>0?Math.max(1,200/ratio):200}]});
+      setError('');
+    } catch(e){setError(e instanceof Error?e.message:'导入失败');}
+  }
+  const toolbar=<details ref={menu} className="drawing-menu"><summary>图形与组件</summary><div>
+    {Object.entries(drawingLabels).map(([kind,label])=><button key={kind} onClick={()=>dispatch('tool',{kind:kind as DrawingKind})}>{label}</button>)}
+    {(project.drawingTemplates??[]).map(t=><button key={t.id} onClick={()=>dispatch('insert',{name:t.id})}>模板 · {t.name}</button>)}
+    {all.filter(d=>d.master && (!d.assembly || all.find(o=>o.assembly===d.assembly)?.id===d.id)).map(d=><button key={d.id} onClick={()=>dispatch('instance',{name:d.id})}>实例 · {d.name}{d.assembly?'（组合）':''}</button>)}
+    <input ref={input} hidden type="file" accept=".svg,image/svg+xml" onChange={e=>{const f=e.target.files?.[0];if(f)void importFile(f,center());e.target.value='';}}/>
+  </div></details>;
+  function point(e:ReactPointer) {
+    const p=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});
+    if(tool!=='line'&&tool!=='arrow')return p;
+    const targets=flow.getNodes().filter(n=>n.type==='card'||(n.type==='drawing'&&!['arrow','line'].includes((n as ShapeNode).data.drawing.kind))).flatMap(n=>{
+      const b=flow.getNodesBounds([n]);
+      return [[.5,0],[.5,1],[0,.5],[1,.5]].map(([u,v])=>({x:b.x+b.width*u,y:b.y+b.height*v,binding:{id:n.id,u,v}}));
+    });
+    return targets.find(t=>Math.hypot(t.x-p.x,t.y-p.y)<9/flow.getZoom())??p;
+  }
+  const view=flow.getViewport();
+  const layer=<>{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
+    if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);down.current=point(e);setTip(down.current);
+  }} onPointerMove={e=>setTip(point(e))} onPointerCancel={()=>{down.current=null;setTip(null);}} onPointerUp={e=>{
+    const a=down.current;if(!a)return;down.current=null;const b=point(e);
+    if(tool==='path'){setPoints([...points,{...a,dx:b.x-a.x,dy:b.y-a.y}]);return;}
+    const click=Math.hypot(b.x-a.x,b.y-a.y)<3;
+    const shape=fitted(tool,[anchor(a),anchor(click?{x:a.x+160,y:a.y+(tool==='text'?44:80)}:b)]);
+    if(tool!=='line'&&tool!=='arrow')shape.points=[];
+    dispatch('edit',{items:[shape]});cancel();
+  }}><g transform={'translate('+view.x+' '+view.y+') scale('+view.zoom+')'} pointerEvents="none">
+    {tool==='path'?<path d={pathData([...points,...(tip?[anchor(tip)]:[])],false)} fill="none" stroke="#9b4335"/>:
+      down.current&&tip&&<g transform={'translate('+Math.min(down.current.x,tip.x)+' '+Math.min(down.current.y,tip.y)+')'}><Graphic d={fitted(tool,[anchor(down.current),anchor(tip)])}/></g>}
+  </g></svg>}
+  {tool&&<div className="drawing-guide">{drawingLabels[tool]} · {tool==='path'?'点击加节点，拖出曲线手柄': '在画布点击或拖出尺寸'}
+    {tool==='path'&&<button disabled={points.length<2} onClick={()=>dispatch('finish')}>完成路径</button>}<button onClick={()=>dispatch('cancel')}>取消</button></div>}
+  {error&&<div role="alert" className="canvas-notice">{error}</div>}</>;
+  const update=(patch:Partial<Drawing>)=>{if(item)dispatch('edit',{items:[{...item,...patch}]});};
+  const numeric=(key:'x'|'y'|'w'|'h'|'rotation'|'weight'|'opacity'|'radius'|'fontSize',label:string,min=-100000,max=100000)=>item&&<DraftField key={key} label={label} value={String(item[key])} onCommit={value=>{
+    const n=Number(value);if(!value.trim()||!Number.isFinite(n))return;
+    const v=Math.max(min,Math.min(max,n));update(item.kind==='svg'&&key==='w'?{w:v,h:item.h*v/item.w}:item.kind==='svg'&&key==='h'?{h:v,w:item.w*v/item.h}:{[key]:v});
+  }}/>;
+  const inspector=selected.length>0 && <aside className="canvas-inspector catena-right-inspector" aria-label="图形属性">
+    <h2>{item?.source?'实例属性':item?.master?'主组件属性':'图形属性'}</h2>
+    {item&&project.report.sections.flatMap(section=>section.blocks.filter(b=>b.drawingRefs?.some(id=>id===item.id||all.find(d=>d.id===id)?.source===item.id)).map(b=><button key={b.id} onClick={()=>ACTION_REGISTRY.execute('report.openBlock',useCatenaStore.getState(),{blockId:b.id} as Payload)}>影响草稿 · {section.title}</button>))}
+    {item?<>{item.source?<p>主组件名称 · {item.name}</p>:<DraftField label="名称" value={item.name} onCommit={name=>update({name})}/>}
+      {numeric('x','X')}{numeric('y','Y')}
+      <button onClick={()=>update({layer:Math.max(0,...all.map(d=>d.layer??0),...project.cards.map(c=>c.layer??0))+1})}>置顶图形</button>
+      <button onClick={()=>update({layer:Math.min(0,...all.map(d=>d.layer??0),...project.cards.map(c=>c.layer??0))-1})}>置底图形</button>
+      {item.source?<><button onClick={()=>dispatch('select',{ids:[item.source!]})}>编辑主组件</button><button onClick={()=>dispatch('detach')}>解除实例联动</button></>:<>
+        {numeric('w','宽度',1)}{numeric('h','高度',1)}{numeric('rotation','旋转角度')}{numeric('opacity','不透明度',0,1)}
+        {(item.kind==='rect'||item.kind==='ellipse'||(item.kind==='path'&&item.closed))&&<label>填充<input type="color" value={item.fill} onChange={e=>update({fill:e.target.value})}/></label>}
+        {item.kind!=='svg'&&<label>{item.kind==='text'?'文字颜色':'描边颜色'}<input type="color" value={item.stroke} onChange={e=>update({stroke:e.target.value})}/></label>}
+        {item.kind!=='svg'&&item.kind!=='text'&&<>{numeric('weight','线宽',0,100)}<label><input type="checkbox" checked={item.dashed} onChange={e=>update({dashed:e.target.checked})}/>虚线</label></>}
+        {item.kind==='rect'&&numeric('radius','圆角',0)}
+        {item.kind==='text'&&<><DraftField label="文字内容" multiline value={item.text} onCommit={text=>update({text})}/>{numeric('fontSize','字号',1,500)}
+          <label><input type="checkbox" checked={item.bold} onChange={e=>update({bold:e.target.checked})}/>粗体</label>
+          <select aria-label="文字对齐" value={item.align} onChange={e=>update({align:e.target.value as Drawing['align']})}><option value="start">左对齐</option><option value="middle">居中</option><option value="end">右对齐</option></select></>}
+        {(item.kind==='line'||item.kind==='arrow')&&<button onClick={()=>update({kind:item.kind==='line'?'arrow':'line'})}>{item.kind==='line'?'添加箭头':'移除箭头'}</button>}
+        {item.kind==='path'&&<><label><input type="checkbox" checked={item.closed} onChange={e=>update({closed:e.target.checked})}/>闭合路径</label><p>拖动节点调整位置，Alt 拖动节点调整曲线手柄。</p>
+          {item.points.map((p,i)=><div key={i}>节点 {i+1}
+            <button disabled={!item.closed&&i===item.points.length-1} onClick={()=>{
+              const next=item.points[(i+1)%item.points.length];
+              const mid=anchor({x:(p.x+next.x)/2+3*(p.dx-next.dx)/8,y:(p.y+next.y)/2+3*(p.dy-next.dy)/8});
+              mid.dx=(next.x-p.x)/4-(p.dx+next.dx)/8;mid.dy=(next.y-p.y)/4-(p.dy+next.dy)/8;
+              const pts=[...item.points];pts.splice(i+1,0,mid);update({points:pts});
+            }}>插入节点</button>
+            <button disabled={item.points.length<=2} onClick={()=>update({points:item.points.filter((_,j)=>j!==i)})}>删除节点</button></div>)}</>}
+        <button onClick={()=>item.master?dispatch('instance',{name:item.id}):dispatch('master')}>{item.master?'创建实例':'设为主组件'}</button>
+      </>}</>:<><p>已选 {selected.length} 个图形</p>{selected.every(d=>!d.master&&!d.source)&&<button onClick={()=>dispatch('master')}>创建组合主组件</button>}
+        {selected[0]?.assembly&&selected.every(d=>d.assembly===selected[0].assembly)&&<button onClick={()=>dispatch('instance',{name:selected[0].id})}>创建组合实例</button>}</>}
+    <label>模板名称<input value={templateName} onChange={e=>setTemplateName(e.target.value)}/></label><button onClick={()=>dispatch('template',{name:templateName})}>保存为模板</button>
+    <button onClick={()=>dispatch('remove')}>删除所选图形</button>
+  </aside>;
+  return {toolbar,layer,inspector,importFile};
+}

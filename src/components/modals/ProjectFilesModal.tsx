@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { liveQuery } from 'dexie';
+import { MAX_BACKUP_BYTES, unpackBackupZip } from '../../engines/backup';
 import { listLocalProjects, type LocalProjectSummary } from '../../db/dexie';
 import { useModalFocus } from '../overlays/useModalFocus';
 import { useCatenaStore } from '../../store/useCatenaStore';
@@ -10,6 +11,19 @@ export function ProjectFilesModal() {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [summary,setSummary] = useState('');
+  useEffect(()=>{
+    let current = true;
+    setSummary('');
+    if (file) void (async()=>{
+      try {
+        if (file.size > MAX_BACKUP_BYTES) throw new Error('备份 ZIP 超过 256 MB');
+        const data = unpackBackupZip(new Uint8Array(await file.arrayBuffer()));
+        if (current) setSummary(data.project.title+' · '+data.project.cards.length+' 张卡 · '+Object.keys(data.assets ?? {}).length+' 个附件 · '+data.project.releases.length+' 个冻结版本');
+      } catch (error) { if (current) setNotice({message:error instanceof Error ? error.message : '备份文件损坏',error:true}); }
+    })();
+    return ()=>{current=false;};
+  },[file]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
   const [projects, setProjects] = useState<LocalProjectSummary[]>([]);
@@ -85,7 +99,8 @@ export function ProjectFilesModal() {
       <label className="catena-backup-input">选择备份 ZIP
         <input type="file" data-testid="backup-file" accept=".zip,application/zip" disabled={disabled} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       </label>
-      <button data-testid="backup-restore" disabled={!file || disabled}
+      {summary && <p role="status">{summary}</p>}
+      <button data-testid="backup-restore" disabled={!file || (!summary && !notice?.error) || disabled}
         onClick={() => { if (file) execute('files.restore', { file }); }}>校验并恢复备份</button>
       <p className="canvas-muted">恢复会打开一个独立项目，保留当前项目的本地记录。</p>
     </section>

@@ -1,0 +1,62 @@
+import { getCardDisplayTitle,getLiveCard,type Project,type ReportBlock } from '../types/schema';
+import { resolvedDrawing,pathData,staticSvg } from './drawings';
+
+export const figureKey=(id:string)=>'figure:'+id;
+export const drawingKey=(id:string)=>'drawing:'+id;
+export function figureNotes(project:Project,block:ReportBlock,approved:Set<string>) {
+  return (project.drawings??[]).filter(d=>block.drawingRefs?.includes(d.id)&&approved.has(drawingKey(d.id)))
+    .map(d=>resolvedDrawing(d,project.drawings!)).filter(d=>d.kind==='text'&&d.text).map(d=>d.text);
+}
+
+/** Build the picture from approved objects only; never capture the workspace DOM. */
+export async function renderResearchFigure(project:Project,block:ReportBlock,approved:Set<string>) {
+  const cards=block.refs.flatMap(id=>{
+    const c=getLiveCard(project,id);return c&&!c.private&&approved.has(id)?[c]:[];
+  });
+  const drawings=(project.drawings??[]).filter(d=>block.drawingRefs?.includes(d.id)&&approved.has(drawingKey(d.id)))
+    .map(d=>resolvedDrawing(d,project.drawings!)).filter(d=>d.points.every(p=>!p.binding||
+      cards.some(c=>c.id===p.binding!.id)||block.drawingRefs?.some(id=>drawingKey(id)===p.binding!.id&&approved.has(drawingKey(id)))));
+  if(!cards.length&&!drawings.length)return '';
+  const objects=[...cards,...drawings];
+  const x=Math.min(...objects.map(o=>o.x))-16,y=Math.min(...objects.map(o=>o.y))-16;
+  const w=Math.max(...objects.map(o=>o.x+o.w))-x+16,h=Math.max(...objects.map(o=>o.y+o.h))-y+16;
+  const scale=Math.min(2,1500/w,1000/h);
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(w*scale));canvas.height=Math.max(1,Math.ceil(h*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('无法生成研究图');
+  ctx.scale(scale,scale);ctx.translate(-x,-y);ctx.fillStyle='#fffefa';ctx.fillRect(x,y,w,h);
+  function label(value:string,width:number,height:number,size:number) {
+    let line='',baseline=size;
+    for(const ch of value){
+      if(ch==='\n'||(line&&ctx!.measureText(line+ch).width>width)){
+        ctx!.fillText(line,0,baseline);baseline+=size*1.25;line='';
+        if(baseline>height)return;
+      }
+      if(ch!=='\n')line+=ch;
+    }
+    ctx!.fillText(line,0,baseline);
+  }
+  for(const card of cards){
+    ctx.save();ctx.translate(card.x,card.y);ctx.fillStyle='#f5f4f0';ctx.fillRect(0,0,card.w,card.h);
+    ctx.translate(10,10);ctx.fillStyle='#272923';ctx.font='16px sans-serif';label(getCardDisplayTitle(card),card.w-20,card.h-20,16);ctx.restore();
+  }
+  for(const d of drawings){
+    ctx.save();ctx.translate(d.x+d.w/2,d.y+d.h/2);ctx.rotate(d.rotation*Math.PI/180);ctx.translate(-d.w/2,-d.h/2);
+    ctx.strokeStyle=d.stroke;ctx.fillStyle=d.fill;ctx.lineWidth=d.weight;ctx.globalAlpha=d.opacity;ctx.setLineDash(d.dashed?[6,4]:[]);
+    ctx.beginPath();
+    if(d.kind==='text'){ctx.fillStyle=d.stroke;ctx.font=(d.bold?'bold ':'')+d.fontSize+'px sans-serif';label(d.text,d.w,d.h,d.fontSize);}
+    else if(d.kind==='svg'){const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(staticSvg(d.svg));await img.decode();ctx.drawImage(img,0,0,d.w,d.h);}
+    else if(d.kind==='rect'||d.kind==='ellipse'){
+      if(d.kind==='rect')ctx.roundRect(0,0,d.w,d.h,d.radius);else ctx.ellipse(d.w/2,d.h/2,d.w/2,d.h/2,0,0,Math.PI*2);
+      ctx.fill();if(d.weight)ctx.stroke();
+    }else{
+      const pts=d.points.map(p=>{
+        const b=p.binding,t=b&&(cards.find(c=>c.id===b.id)??drawings.find(o=>drawingKey(o.id)===b.id));
+        return {x:t&&b?t.x+t.w*b.u-d.x:p.x*d.w/100,y:t&&b?t.y+t.h*b.v-d.y:p.y*d.h/100,dx:p.dx*d.w/100,dy:p.dy*d.h/100};
+      });
+      const path=new Path2D(pathData(pts,d.closed));if(d.closed)ctx.fill(path);if(d.weight)ctx.stroke(path);
+      const a=pts.at(-2),b=pts.at(-1);if(d.kind==='arrow'&&a&&b){ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));ctx.fillStyle=d.stroke;ctx.fill(new Path2D('M0 0 L-12 -5 L-12 5 Z'));}
+    }
+    ctx.restore();
+  }
+  return canvas.toDataURL('image/png');
+}

@@ -70,6 +70,15 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
           <button onClick={() => run('relation.flip', { edgeId: edge.id })}>交换方向</button>
         </> : cards.length ? <>
           {card ? <CardFields key={card.id} card={card} run={run} /> : <p>已选 {cards.length} 张卡片</p>}
+          <details><summary>布局与分组</summary>
+            {card && !card.locked && <TextField label="卡宽（画布单位）" value={String(card.w)} onCommit={value => run('card.width',{cardId:card.id,value})} />}
+            <button onClick={() => run('card.lock')}>{cards.every(c=>c.locked) ? '解锁位置' : '锁定位置'}</button>
+            <label title="也可按住 Alt 拖入画布分组">所属分组<select value={cards.every(c=>c.group===cards[0].group) ? cards[0].group ?? '' : 'mixed'} onChange={e=>run('group.assign',{groupId:e.target.value})}>
+              <option disabled value="mixed">多个分组</option><option value="">未分组</option>{project.groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></label>
+            {card?.group && <TextField label="分组名称" value={project.groups.find(g=>g.id===card.group)?.title ?? ''} onCommit={value=>run('group.rename',{groupId:card.group!,value})}/>}
+            <div className="catena-inspector-actions">{['置顶','置底','前移一层','后移一层'].map((label,i)=><button key={label} onClick={()=>run('layer.'+['front','back','up','down'][i])}>{label}</button>)}</div>
+            {cards.length >= 2 && <div className="catena-inspector-actions">{['左对齐','右对齐','顶对齐','底对齐','水平居中','垂直居中','横向等距','纵向等距'].map((label,i)=><button key={label} disabled={cards.some(c=>c.locked) || (i>=6 && cards.length<3)} onClick={()=>run('arrange.'+['left','right','top','bottom','centerX','centerY','spaceX','spaceY'][i])}>{label}</button>)}</div>}
+          </details>
           <div className="catena-inspector-actions">
             {card && card.kind !== 'heading' && <>
               <button onClick={() => run('card.trace', { cardId: card.id })}>出处回查</button>

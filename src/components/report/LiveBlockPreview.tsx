@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import {ResearchFigure} from './ResearchFigure';
 import { getEvidenceRelations, isRevisionDrifted } from '../../engines/relations';
 import { resolveCardReference } from '../../engines/references';
 import { getCardDisplayTitle, getCurrentRevision, getLiveCard, RELATION_LABELS,
@@ -9,7 +10,11 @@ import type { WorkspaceDispatch } from '../workspace/workspaceActions';
 type BlockProps = { project: Project; block: ReportBlock; run?: WorkspaceDispatch };
 
 function SourceJump({ id, run }: { id: string; run?: WorkspaceDispatch }) {
-  return run ? <button className="catena-original-card" onClick={() => run('card.reveal', { cardId: id })}>原卡</button> : null;
+  return run ? <button className="catena-original-card" onClick={event => {
+    const blockId = event.currentTarget.closest('[data-block-id]')?.getAttribute('data-block-id');
+    if (blockId) run('report.openBlock',{blockId});
+    run('card.reveal', { cardId: id });
+  }}>原卡</button> : null;
 }
 
 function CardText({ card, revision, run }: { card: Card; revision: CardRevision; run?: WorkspaceDispatch }) {
@@ -45,11 +50,11 @@ export function ReadingBlock({ project, block, run }: BlockProps) {
 }
 
 export function ImageBlock({ project, block, run }: BlockProps) {
-  return <References project={project} block={block} render={(card, revision) =>
+  return <>{block.drawingRefs?.length ? <><ResearchFigure project={project} block={block}/>{run && <button onClick={()=>run('figure.reveal',{blockId:block.id})}>定位研究图来源</button>}</>:null}<References project={project} block={block} render={(card, revision) =>
     <div className="catena-image-layout">
-      <CardImage asset={revision.asset} fallback={<div className="catena-image-empty">暂无可预览图片</div>} />
+      <CardImage asset={revision.asset} fallback={block.drawingRefs?.length?null:<div className="catena-image-empty">暂无可预览图片</div>} />
       <CardText card={card} revision={revision} run={run} />
-    </div>} />;
+    </div>} /></>;
 }
 
 const branchTypes = ['derived_from', 'supports', 'challenges'] as const;

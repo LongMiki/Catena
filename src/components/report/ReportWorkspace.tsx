@@ -55,7 +55,7 @@ export function ReportWorkspace() {
             className="catena-paper-section-title" placeholder="未命名章节" value={section.title}
             onCommit={(value) => run('report.sectionTitle', { sectionId: section.id, value })} /></h2>
           {section.blocks.map((block) => <section key={block.id}
-            data-testid={`report-block-${block.id}`} data-block-kind={block.kind}
+            data-testid={`report-block-${block.id}`} data-block-kind={block.kind} data-block-id={block.id}
             ref={selection.blockId === block.id ? blockRef : undefined}
             className={`catena-report-block${selection.blockId === block.id ? ' is-selected' : ''}`}>
             <button aria-pressed={selection.blockId === block.id} className="catena-block-select"
@@ -66,7 +66,7 @@ export function ReportWorkspace() {
                 className="catena-paper-caption" onCommit={(value) => run('report.blockField', { blockId: block.id, blockField: 'caption', value })} />
             } />
           </section>)}
-          {!section.blocks.length && <p className="canvas-muted">可从材料库加入本节。</p>}
+          {!section.blocks.length && <p className="canvas-muted">可从材料库加入本节。<button onClick={()=>run('sidebar.library')}>选择可引用材料</button></p>}
         </section>)}
       </article>
     </div>
