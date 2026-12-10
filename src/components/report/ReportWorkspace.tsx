@@ -5,6 +5,7 @@ import { RightInspector } from '../inspector/RightInspector';
 import { LeftSidebar } from '../sidebar/LeftSidebar';
 import { LiveBlockPreview } from './LiveBlockPreview';
 import { CARD_REF_MIME, runWorkspaceAction as run } from '../workspace/workspaceActions';
+import { EmptyState } from '../workspace/EmptyState';
 import { DraftField } from './DraftField';
 
 export function ReportWorkspace() {
@@ -33,6 +34,10 @@ export function ReportWorkspace() {
         <DraftField inline multiline label="草稿导语" placeholder="添加导语" value={project.report.intro}
           onFocus={() => run('report.selectDocument')}
           className="catena-paper-intro" onCommit={(value) => run('report.field', { reportField: 'intro', value })} />
+        {!project.report.sections.length && <EmptyState title="还没有章节" testId="empty-report"
+          actions={<button data-testid="empty-add-section" onClick={() => run('report.addSection')}>新建第一章</button>}>
+          先建一节，再把卡片放进去；读者看到的是引用内容加上你写的说明。
+        </EmptyState>}
         {project.report.sections.map((section) => <section id={'section-' + section.id} key={section.id}
           data-testid="report-section" data-section-id={section.id}
           aria-label={section.title} className="catena-report-section"
@@ -66,7 +71,11 @@ export function ReportWorkspace() {
                 className="catena-paper-caption" onCommit={(value) => run('report.blockField', { blockId: block.id, blockField: 'caption', value })} />
             } />
           </section>)}
-          {!section.blocks.length && <p className="canvas-muted">可从材料库加入本节。<button onClick={()=>run('sidebar.library')}>选择可引用材料</button></p>}
+          {!section.blocks.length && <EmptyState compact testId={`empty-section-${section.id}`}
+            title="这一节还没有内容"
+            actions={<button onClick={() => run('sidebar.library')}>从材料库选择</button>}>
+            在左侧材料库点选或拖入卡片，它会成为这一节的第一个表达块。
+          </EmptyState>}
         </section>)}
       </article>
     </div>

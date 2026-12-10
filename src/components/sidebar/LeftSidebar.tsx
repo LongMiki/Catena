@@ -3,6 +3,7 @@ import { ArchiveRestore, ChevronDown, ChevronRight, Lock, Search } from 'lucide-
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, BLOCK_LABELS, getCardDisplayTitle, getCurrentRevision, type Card } from '../../types/schema';
 import { CARD_KIND_MIME, CARD_REF_MIME, type WorkspaceDispatch } from '../workspace/workspaceActions';
+import { EmptyState } from '../workspace/EmptyState';
 
 function dragItem(event: DragEvent, mime: string, value: string) {
   event.dataTransfer.setData(mime, value);
@@ -71,7 +72,16 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       {cards.filter((card) => archive || !project.groups.some((group) => group.id === card.group)).map(layerRow)}
       {!archive && !kind && !group && !privacy && project.drawings?.filter(d=>d.name.toLocaleLowerCase().includes(term)).map(d=>
         <button key={d.id} className="catena-layer-name" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?(selection.drawingIds?.includes(d.id)?selection.drawingIds.filter(id=>id!==d.id):[...(selection.drawingIds??[]),d.id]):[d.id]})}>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
-      {!cards.length && <p className="canvas-muted">{archive ? '没有归档卡片' : '没有匹配的图层'}</p>}
+      {!cards.length && !project.drawings?.some(d => d.name.toLocaleLowerCase().includes(term)) && <EmptyState compact
+        testId="empty-layers"
+        title={archive ? '没有归档卡片' : (kind || group || privacy || query) ? '没有匹配的图层' : '还没有卡片'}
+        actions={!archive && (kind || group || privacy || query)
+          ? <button onClick={() => { setKind(''); setGroup(''); setPrivacy(''); setQuery(''); }}>清除筛选</button>
+          : undefined}>
+        {archive ? '归档的卡片会留在这里，可随时恢复。'
+          : (kind || group || privacy || query) ? '换个关键词，或清除筛选后再看。'
+            : '在画布上双击空白，或直接粘贴文字、链接和图片。'}
+      </EmptyState>}
     </>}
     {isCanvas && library && <div className="catena-library-grid">
       {Object.entries(CARD_KINDS).map(([kind, definition]) => <button key={kind} data-testid={`component-${kind}`} data-kind={kind} draggable

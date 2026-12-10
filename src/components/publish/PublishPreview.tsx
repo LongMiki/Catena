@@ -7,6 +7,7 @@ import { useCatenaStore } from '../../store/useCatenaStore';
 import { getCard, getCardDisplayTitle, getCurrentRevision, getLiveCard, BLOCK_LABELS, RELATION_LABELS,
   type CardRevision } from '../../types/schema';
 import { SourceLocator } from '../workspace/cardMedia';
+import { EmptyState } from '../workspace/EmptyState';
 import { runWorkspaceAction as run } from '../workspace/workspaceActions';
 
 function RevisionDisclosure({ revision }: { revision: CardRevision | undefined }) {
@@ -79,7 +80,10 @@ export function PublishPreview() {
       <div className="catena-approval-grid">
         <fieldset><legend>必选正文<span className="catena-approval-count">{directApproved}/{candidates.direct.length}</span></legend>
           {candidates.direct.map((id) => cardApproval(id, true))}
-          {!candidates.direct.length && <p>请先在 Aurea 加入至少一张材料卡。</p>}
+          {!candidates.direct.length && <EmptyState compact testId="empty-publish" title="还没有可发布的正文"
+            actions={<button onClick={() => run('mode.report')}>去 Aurea 加入材料</button>}>
+            发布只包含 Aurea 章节里引用到的卡片；先在草稿里建一节。
+          </EmptyState>}
         </fieldset>
         <fieldset><legend>可选依据<span className="catena-approval-count">{sourcesApproved}/{candidates.sources.length}</span></legend>
           {candidates.sources.map((id) => cardApproval(id, false))}

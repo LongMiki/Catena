@@ -1,5 +1,5 @@
 import { NodeResizeControl, Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { createContext, useContext, useState } from 'react';
+import { memo, createContext, useContext, useState } from 'react';
 import { ArrowUpRight, CornerUpLeft, Lock } from 'lucide-react';
 import { isCompositionKey } from '../../engines/actions';
 import {CardContent} from './CardContent';
@@ -67,7 +67,11 @@ function CardEditor({ card }: { card: Card }) {
   );
 }
 
-export function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<CardNode>) {
+/**
+ * Memoised on purpose: with 200 cards a drag frame re-renders the whole node
+ * list, and unchanged nodes must not pay for the moved one.
+ */
+export const CatenaCardNode = memo(function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<CardNode>) {
   const run = useContext(CanvasCommands);
   const isSelected = useCatenaStore((state) =>
     state.selection.kind === 'cards' && state.selection.cardIds.includes(card.id));
@@ -112,4 +116,4 @@ export function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<C
       </>}
     </article>
   );
-}
+});

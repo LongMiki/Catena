@@ -38,7 +38,7 @@
 | 当前分支 | `codex/research-figure-release`（比 `main` 多一个提交，且第七轮改动尚未提交） |
 | 产品进度 | 六轮交互升级 + 第七轮作者复核已完成；下一阶段是**系统视觉重设计**（阶段 6） |
 | 技术栈 | Vite 6 + React 19 + TS strict + `@xyflow/react` 12 + Dexie 4 + Zustand 5 + Immer + fflate + Vitest + Playwright |
-| 规模 | `src/` 58 个文件、约 7700 行；单测 **29** 项（7 文件）；E2E **50** 项（11 文件） |
+| 规模 | `src/` 59 个文件、约 7800 行；单测 **29** 项（7 文件）；E2E **52** 项（12 文件） |
 | 包管理 | `package-lock.json` 已提交，CI 用 `npm ci` |
 
 ---
@@ -88,7 +88,7 @@ $env:CATENA_CHROMIUM_EXECUTABLE = "C:\Program Files (x86)\Microsoft\Edge\Applica
 npm run typecheck      # 期望 0 错误（tsconfig 开了 noUnusedLocals / noUnusedParameters）
 npm test               # 期望 7 files / 29 tests 全绿
 npm run build          # 期望 dist/ 产出
-npx playwright test    # 期望 50 passed（dev server 由 playwright.config 自动拉起）
+npx playwright test    # 期望 52 passed（dev server 由 playwright.config 自动拉起）
 node scripts/check-pages-artifact.mjs   # 期望 "Verified Pages allowlist: 13 static files"
 ```
 
@@ -305,7 +305,7 @@ const delta = { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zo
 
 ## 10. 已知产品缺口
 
-- **系统视觉重设计（阶段 6）进行中**：已完成四视图审计、token 收敛（去青绿、三档纸面、控件三档高度）、三个工具条统一、多选混合值、窄屏让位；逐屏走查、空态统一与 200 卡性能记录待做。见 `docs/06_视觉审计.md`。
+- **系统视觉重设计（阶段 6）进行中**：审计、token 收敛（去青绿、三档纸面、控件三档高度）、三个工具条统一、多选混合值、空态统一、200 卡性能记录与 DPR 1/1.25/2 已完成；长文/宽图/异常/手机逐屏走查、低端 GPU 对照、读者页视觉复核待做。见 `docs/06_视觉审计.md` 与 `docs/07_性能记录.md`。
 - **作者复核面板**只有空态说明，没有引导；窄屏未逐档验证。
 - **Aurea 的图文块 / 双方案比较块**在窄屏下排版未细调（`@container` 断点已有，但未逐档验证）。
 - **命令面板**只做了基础样式，行高/分组未精修。
@@ -317,7 +317,7 @@ const delta = { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zo
 
 ## 11. 提交与发布惯例
 
-1. 每次改动跑 §4 全套；E2E 必须 50/50。
+1. 每次改动跑 §4 全套；E2E 必须 52/52。
 2. 提交信息用 `type(scope): 摘要` + 正文说明**为什么**（本仓库历史即是范例）。
 3. push 后 CI 会自动 部署 + 用真实 URL 复验；用 GitHub API 轮询 `actions/runs` 确认三个作业 success。
 4. 更新 `docs/05_修复记录.md`（它是本项目的工程日志，按主题编号）。

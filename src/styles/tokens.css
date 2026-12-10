@@ -202,6 +202,18 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=c
 dialog select { min-height: var(--control-h); padding: 0 8px; }
 dialog textarea { padding: 6px 8px; }
 dialog :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Empty state: one anatomy for every surface ---------- */
+.catena-empty {
+  display: grid; gap: 6px; justify-items: start;
+  padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: var(--radius-panel);
+  background: var(--surface-0);
+}
+.catena-empty--compact { padding: 12px 14px; gap: 4px; }
+.catena-empty-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+.catena-empty-body { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.catena-empty-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.canvas-workspace .catena-empty button { min-height: var(--control-h-sm); }
 .catena-update-banner {
   position: fixed; right: 16px; bottom: 16px; z-index: 30;
   display: flex; align-items: center; gap: 10px;

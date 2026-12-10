@@ -1,6 +1,7 @@
 import { BLOCK_LABELS, getCard, getCardDisplayTitle, type Project } from '../../types/schema';
 import { getReferencingBlocks } from '../../engines/references';
 import type { WorkspaceDispatch } from '../workspace/workspaceActions';
+import { EmptyState } from '../workspace/EmptyState';
 
 export function UsedPeekPanel({ project, cardId, run }: { project: Project; cardId: string; run: WorkspaceDispatch }) {
   const blocks = getReferencingBlocks(project, cardId);
@@ -15,6 +16,8 @@ export function UsedPeekPanel({ project, cardId, run }: { project: Project; card
         <button onClick={() => run('report.openBlock', { blockId: block.id })}>{block.heading || BLOCK_LABELS[block.kind]} · 跳转</button>
       </section>;
     })}
-    {!blocks.length && <p>尚未加入 Aurea 成果</p>}
+    {!blocks.length && <EmptyState compact title="尚未加入 Aurea 成果">
+      在画布里选中这张卡片并「转换表达」，它就会出现在章节里。
+    </EmptyState>}
   </>;
 }
