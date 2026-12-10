@@ -9,6 +9,7 @@ import './components/overlays/overlays.css';
 import './components/workspace/workspace.css';
 import { useCatenaStore } from './store/useCatenaStore';
 import { applyUpdate } from './pwa/register';
+import { friendlyStorageMessage } from './engines/messages';
 import { ProjectFilesModal } from './components/modals/ProjectFilesModal';
 import { ArchiveCardsModal } from './components/modals/ArchiveCardsModal';
 import { ReviewPanel } from './components/review/ReviewPanel';
@@ -125,7 +126,7 @@ export function App() {
 
       {storageStatus === 'error' && <div className="catena-storage-banner" role="alert" data-testid="storage-banner">
         <strong>本地保存失败</strong>
-        <span>{storageError ?? '浏览器存储不可用'}{storageConflict ? '（另一标签页已更新此项目）' : ''}。当前草稿仍在内存中，请重试或导出备份。</span>
+        <span>{friendlyStorageMessage(storageError)}{storageConflict ? ' 另一标签页已更新此项目。' : ''} 当前草稿仍在内存中。</span>
         <button onClick={() => switchMode('files.retrySave', { onFileResult: setEmergency })}>重试保存</button>
         <button onClick={() => switchMode('system.emergencyExport', { onFileResult: setEmergency })}>导出私有备份</button>
       </div>}

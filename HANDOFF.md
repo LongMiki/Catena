@@ -38,7 +38,7 @@
 | 当前分支 | `codex/research-figure-release`（比 `main` 多一个提交，且第七轮改动尚未提交） |
 | 产品进度 | 六轮交互升级 + 第七轮作者复核已完成；下一阶段是**系统视觉重设计**（阶段 6） |
 | 技术栈 | Vite 6 + React 19 + TS strict + `@xyflow/react` 12 + Dexie 4 + Zustand 5 + Immer + fflate + Vitest + Playwright |
-| 规模 | `src/` 59 个文件、约 7800 行；单测 **29** 项（7 文件）；E2E **53** 项（13 文件） |
+| 规模 | `src/` 61 个文件、约 8200 行；单测 **34** 项（8 文件）；E2E **53** 项（13 文件） |
 | 包管理 | `package-lock.json` 已提交，CI 用 `npm ci` |
 
 ---
@@ -91,7 +91,7 @@ git -c http.proxy=http://127.0.0.1:7897 push origin HEAD:main
 ```powershell
 $env:CATENA_CHROMIUM_EXECUTABLE = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 npm run typecheck      # 期望 0 错误（tsconfig 开了 noUnusedLocals / noUnusedParameters）
-npm test               # 期望 7 files / 29 tests 全绿
+npm test               # 期望 8 files / 34 tests 全绿
 npm run build          # 期望 dist/ 产出
 npx playwright test    # 期望 53 passed（dev server 由 playwright.config 自动拉起）
 node scripts/check-pages-artifact.mjs   # 期望 "Verified Pages allowlist: 13 static files"

@@ -26,6 +26,7 @@ export function ProjectFilesModal() {
     return ()=>{current=false;};
   },[file]);
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
   const [projects, setProjects] = useState<LocalProjectSummary[]>([]);
   const [listError, setListError] = useState(false);
@@ -43,15 +44,17 @@ export function ProjectFilesModal() {
   const rows = [{ id: project.id, title: project.title, updatedAt: activeProject?.updatedAt },
     ...projects.filter((item) => item.id !== project.id)];
 
-  function execute(id: string, details: WorkspaceCommand = {}) {
+  function execute(id: string, details: WorkspaceCommand = {}, label?: string) {
     setNotice(null);
     setBusy(true);
+    setBusyLabel(label ?? null);
     const accepted = run(id, { ...details, onFileResult: (message, error) => {
       setNotice({ message, error });
       setBusy(false);
+      setBusyLabel(null);
       if (!error && id === 'files.restore') setFile(null);
     } });
-    if (!accepted) setBusy(false);
+    if (!accepted) { setBusy(false); setBusyLabel(null); }
   }
 
   return <dialog ref={dialog} data-testid="project-files" className="catena-project-dialog" aria-labelledby="catena-project-files-title"
@@ -96,12 +99,12 @@ export function ProjectFilesModal() {
     <section aria-label="私有备份">
       <h3>私有备份与恢复</h3>
       <p className="catena-private-warning">私有备份包含完整项目、私人卡片和附件。请勿公开分享。</p>
-      <button data-testid="backup-download" disabled={busy} onClick={() => execute('system.backup')}>下载完整私有备份 ZIP</button>
+      <button data-testid="backup-download" disabled={busy} onClick={() => execute('system.backup', {}, '正在打包私有备份…')}>下载完整私有备份 ZIP</button>
       <FileButton label="选择备份 ZIP" testId="backup-file" accept=".zip,application/zip" disabled={disabled}
         fileName={file?.name} onFile={setFile} />
       {summary && <p role="status">{summary}</p>}
       <button data-testid="backup-restore" disabled={!file || (!summary && !notice?.error) || disabled}
-        onClick={() => { if (file) execute('files.restore', { file }); }}>校验并恢复备份</button>
+        onClick={() => { if (file) execute('files.restore', { file }, '正在校验并恢复备份…'); }}>校验并恢复备份</button>
       <p className="canvas-muted">恢复会打开一个独立项目，保留当前项目的本地记录。</p>
     </section>
     <section aria-label="发布历史">
@@ -121,7 +124,7 @@ export function ProjectFilesModal() {
         <button disabled={disabled} onClick={() => execute('files.create', { projectKind: 'demo' })}>恢复示例项目</button>
       </div>
     </section>
-    {busy && <p role="status">正在处理项目文件…</p>}
+    {busy && <p role="status" aria-live="polite">{busyLabel ?? '正在处理项目文件…'}</p>}
     {notice && <p role={notice.error ? 'alert' : 'status'} className={notice.error ? 'catena-error-text' : undefined}>{notice.message}</p>}
   </dialog>;
 }
