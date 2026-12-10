@@ -123,6 +123,12 @@ export function App() {
         </div>
       </header>
 
+      {storageStatus === 'error' && <div className="catena-storage-banner" role="alert" data-testid="storage-banner">
+        <strong>本地保存失败</strong>
+        <span>{storageError ?? '浏览器存储不可用'}{storageConflict ? '（另一标签页已更新此项目）' : ''}。当前草稿仍在内存中，请重试或导出备份。</span>
+        <button onClick={() => switchMode('files.retrySave', { onFileResult: setEmergency })}>重试保存</button>
+        <button onClick={() => switchMode('system.emergencyExport', { onFileResult: setEmergency })}>导出私有备份</button>
+      </div>}
       {emergency && storageStatus === 'error' && <div className="catena-storage-notice" role="alert">{emergency}</div>}
       {updateReady && <div className="catena-update-banner" role="status">
         <span>有新版本可用</span>

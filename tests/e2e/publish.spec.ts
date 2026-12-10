@@ -159,5 +159,5 @@ test('storage failure offers an emergency private JSON when IndexedDB is unavail
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '应急导出私有数据' }).click()]);
   expect(download.suggestedFilename()).toContain('.json');
   expect(await downloadText(download)).toContain('PRIVATE-TEST');
-  await expect(page.getByRole('alert')).toContainText('JSON 不含附件二进制');
+  await expect(page.locator('.catena-storage-notice')).toContainText('JSON 不含附件二进制');
 });

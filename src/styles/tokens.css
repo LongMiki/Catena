@@ -203,8 +203,7 @@ dialog select { min-height: var(--control-h); padding: 0 8px; }
 dialog textarea { padding: 6px 8px; }
 dialog :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* ---------- Empty state: one anatomy for every surface ---------- */
-.catena-empty {
+/* ---------- Empty state: one anatomy for every surface ---------- */.catena-empty {
   display: grid; gap: 6px; justify-items: start;
   padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: var(--radius-panel);
   background: var(--surface-0);
@@ -214,6 +213,21 @@ dialog :is(button, input, textarea, select):focus-visible { outline: 2px solid v
 .catena-empty-body { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .catena-empty-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .canvas-workspace .catena-empty button { min-height: var(--control-h-sm); }
+
+/* ---------- Storage failure banner: the header text alone is too easy to miss ---------- */
+.catena-storage-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 8px 14px; background: var(--soft); border-bottom: 1px solid var(--accent-line);
+  font-size: 12px;
+}
+.catena-storage-banner strong { color: var(--accent); font-weight: 600; }
+.catena-storage-banner span { flex: 1; min-width: 180px; color: var(--ink-body); }
+.catena-storage-banner button {
+  height: var(--control-h-sm); padding: 0 10px; border: 1px solid var(--accent-line);
+  border-radius: var(--radius-control); background: var(--panel); color: var(--ink); cursor: pointer;
+  font: inherit; font-size: 11.5px;
+}
+.catena-storage-banner button:hover { border-color: var(--accent); color: var(--accent); }
 .catena-update-banner {
   position: fixed; right: 16px; bottom: 16px; z-index: 30;
   display: flex; align-items: center; gap: 10px;

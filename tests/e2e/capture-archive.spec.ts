@@ -145,7 +145,7 @@ test('a draft write failure keeps pasted text in memory until retry succeeds', a
   await expect(page.getByRole('button', { name: '应急导出私有数据' })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('catena-restore-capture-write')));
   await page.getByTestId('project-files-open').click();
-  await page.getByRole('button', { name: '重试保存' }).click();
+  await page.getByTestId('project-files').getByRole('button', { name: '重试保存' }).click();
   await expect(page.getByTestId('project-files')).toContainText('项目已保存');
   await page.reload();
   await expect(page.locator('.canvas-card')).toContainText('保存失败后留在内存的原文');
