@@ -1,6 +1,8 @@
 # HANDOFF · Catena（纂）工程交接
 
-> **给接手的 AI / 工程师**：你没有本项目的任何上下文，这份文档是全部起点。请先读完第 1–5 节再动代码；第 9 节是**当前唯一未解决的问题**（拖拽频闪），里面记录了已经试过并失败的方向，不要重复。
+> **给接手的 AI / 工程师**：你没有本项目的任何上下文，这份文档是全部起点。请先读完第 1–5 节再动代码。
+>
+> **2026-12-10 更新**：拖拽频闪**已结案**（用户确认不再复现，见 §9）；代码已推进到**第七轮「作者复核」**（见 `docs/INTERACTION_EXECUTION.md` 与 `docs/05_修复记录.md` §8–§9）。测试规模已变为 29 项单测 / 49 项 E2E，本文中的旧数字仅作历史参照。
 
 ---
 
@@ -27,17 +29,17 @@
 
 ---
 
-## 2. 当前状态快照（2026-12-07）
+## 2. 当前状态快照（2026-12-10）
 
 | 项 | 值 |
 | --- | --- |
 | 仓库 | `https://github.com/LongMiki/Catena`（public，默认分支 `main`） |
-| 线上 | `https://longmiki.github.io/Catena/`（GitHub Pages，**子路径部署**） |
-| 当前线上构建标记 | **`v0.7.0·38ufb`**（顶栏右侧显示，见 §12.4） |
-| 最近提交 | `d368819` → `5fcc939` → `dd9e3f5` → `c5b79eb` → `f6622ed` → `c0a0eeb` → `6849a95` → `023a98c` |
+| 线上 | `https://longmiki.github.io/Catena/`（GitHub Pages，**子路径部署**；只部署 `main`） |
+| 当前分支 | `codex/research-figure-release`（比 `main` 多一个提交，且第七轮改动尚未提交） |
+| 产品进度 | 六轮交互升级 + 第七轮作者复核已完成；下一阶段是**系统视觉重设计**（阶段 6） |
 | 技术栈 | Vite 6 + React 19 + TS strict + `@xyflow/react` 12 + Dexie 4 + Zustand 5 + Immer + fflate + Vitest + Playwright |
-| 规模 | `src/` 46 个文件、约 6000 行；E2E 31 项；单测 10 项 |
-| 包管理 | `package-lock.json` 已提交，CI 用 `npm ci`（**锁文件曾被修过一次，见 §9.5**） |
+| 规模 | `src/` 58 个文件、约 7700 行；单测 **29** 项（7 文件）；E2E **49** 项（11 文件） |
+| 包管理 | `package-lock.json` 已提交，CI 用 `npm ci` |
 
 ---
 
@@ -84,9 +86,9 @@ git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION
 ```powershell
 $env:CATENA_CHROMIUM_EXECUTABLE = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 npm run typecheck      # 期望 0 错误（tsconfig 开了 noUnusedLocals / noUnusedParameters）
-npm test               # 期望 3 files / 10 tests 全绿
+npm test               # 期望 7 files / 29 tests 全绿
 npm run build          # 期望 dist/ 产出
-npx playwright test    # 期望 31 passed（dev server 由 playwright.config 自动拉起）
+npx playwright test    # 期望 49 passed（dev server 由 playwright.config 自动拉起）
 node scripts/check-pages-artifact.mjs   # 期望 "Verified Pages allowlist: 13 static files"
 ```
 
@@ -114,23 +116,29 @@ npm run test:pages -- http://127.0.0.1:4173/Catena/
 src/
 ├── types/schema.ts            数据契约 + 运行时校验 validateProject（含 DAG 拓扑排序查环）
 ├── engines/                   纯逻辑，无 React
-│   ├── selection.ts           互斥选区 none|cards|edge|block + reconcile
+│   ├── selection.ts           互斥选区 none|cards|edge|block|drawings|mixed + reconcile
 │   ├── history.ts             撤销栈（快照 Omit<Project,'releases'>，undo/redo 回填当前 releases）
 │   ├── relations.ts           建/改/翻转关系、DAG 防环、重复边、isRevisionDrifted（按内容比较）
 │   ├── references.ts          发布候选：direct/sources/drifted/blockers + 白名单 scope
+│   ├── review.ts              作者复核：影响面 / 旧锚点 / 待复核说明 / V1→V2 公开范围 diff
 │   ├── compiler.ts            发布编译：escapeHtml / URL 与图片白名单 / 四种块 HTML / 冻结 Release
+│   ├── content.ts             正文格式识别：code / imageLink / link / markdown / text
+│   ├── drawings.ts            图形契约 + staticSvg 白名单净化 + validScene 校验
+│   ├── drawingGesture.ts      绘制端点约束与旋转框角点缩放几何
+│   ├── researchFigure.ts      从已批准对象重绘研究图 PNG（不抓 DOM）
 │   ├── integrity.ts           共享 CRC32（发布签名 + 备份完整性）
 │   ├── publicationAssets.ts   获批图片 Blob → DataURL，带 assetId 缓存
 │   ├── backup.ts              fflate ZIP + integrity.json + 路径白名单 + 大小上限
 │   ├── projectFiles.ts        备份导出/恢复、新建项目、下载；assertStaticRelease（发布产物结构白名单）
 │   └── actions.ts             ActionRegistry：唯一动作分发入口
 ├── db/dexie.ts                IndexedDB v2：projects / assets / releases（复合主键 [projectId+id]）
-├── store/useCatenaStore.ts    866 行：所有业务动作经 commit → Immer → history → persist
+├── store/useCatenaStore.ts    约 1000 行：所有业务动作经 commit → Immer → history → persist
 ├── components/
-│   ├── canvas/                画布（见 §7）
+│   ├── canvas/                画布（见 §7）+ DrawingStudio（图形/研究图）+ CardContent/MarkdownPreview
 │   ├── sidebar/LeftSidebar    图层 / 组件库 / 章节大纲 / 材料库
-│   ├── inspector/             右栏 4 种互斥面板 + 出处回查 / 引用去向 / 同源预览
+│   ├── inspector/             右栏互斥面板 + 出处回查 / 引用去向 / 同源预览
 │   ├── report/                Aurea 纸面编辑 + 四种表达块
+│   ├── review/                作者复核面板（第七轮）
 │   ├── publish/PublishPreview 公开范围审批 + 冻结 + 脱敏读者预览 iframe
 │   ├── modals/                项目文件、归档确认
 │   └── overlays/              命令面板、快捷键表、焦点管理
@@ -227,7 +235,9 @@ const delta = { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zo
 
 ---
 
-## 9. **未解决问题：拖拽频闪**（优先处理）
+## 9. 拖拽频闪（2026-12-10 结案）
+
+> **结论**：用户已确认拖拽不再频闪，本条关闭。下文保留为**历史排查记录与回归护栏**——那些"已经试过并失败"的方向仍然不要重做。
 
 ### 9.1 用户的两次描述
 
@@ -295,7 +305,9 @@ const delta = { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zo
 
 ## 10. 已知产品缺口
 
-- **Aurea 的图文块 / 双方案比较块**在窄屏下排版本轮未细调（>`@container` 断点已有，但未逐档验证）。
+- **系统视觉重设计（阶段 6）尚未开始**：工作台 / 检查器 / Aurea / 读者页的统一控件层级、混合值、组件缩略预览、长文与窄屏走查仍是待办。
+- **作者复核面板**只有空态说明，没有引导；窄屏未逐档验证。
+- **Aurea 的图文块 / 双方案比较块**在窄屏下排版未细调（`@container` 断点已有，但未逐档验证）。
 - **命令面板**只做了基础样式，行高/分组未精修。
 - **空态**：仅画布有空状态；Aurea 无块、发布无候选时只有一行灰字。
 - **无「新建后引导」**：第一次进入只有示例项目，没有"从这里开始"的渐进引导。
@@ -305,7 +317,7 @@ const delta = { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zo
 
 ## 11. 提交与发布惯例
 
-1. 每次改动跑 §4 全套；E2E 必须 31/31。
+1. 每次改动跑 §4 全套；E2E 必须 49/49。
 2. 提交信息用 `type(scope): 摘要` + 正文说明**为什么**（本仓库历史即是范例）。
 3. push 后 CI 会自动 部署 + 用真实 URL 复验；用 GitHub API 轮询 `actions/runs` 确认三个作业 success。
 4. 更新 `docs/05_修复记录.md`（它是本项目的工程日志，按主题编号）。

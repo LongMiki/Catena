@@ -5,7 +5,7 @@
 ## 1. 不可突破的产品边界（源自 03 产品定义）
 - **唯一核心链路**：自由捕获 → 渐进组织与可追溯关联 → 同源内容转换 → 可阅读、可交互、可独立交付。
 - **严禁范围膨胀**：
-  - 不做通用手绘白板（无自由画笔、几何图形库、复杂矢量绘图）。
+  - 不做通用手绘白板。**已批准例外：研究画布**——矩形 / 椭圆 / 线段 / 箭头 / 文本 / SVG 插图 / 钢笔路径、旋转与等比缩放、主组件-实例-模板，仅用于「研究图」与画布标注（`src/components/canvas/DrawingStudio.tsx`、`src/engines/drawings.ts`）。不得继续扩展为自由绘画、插画 / 矢量设计工具、图形库管理或多边形布尔运算；新增图形种类前必须先写进 `docs/03`。
   - 不做全功能知识库（无多级文件树、双向链接图谱全局管理、PDF 全文标注器）。
   - 不做建站器或像素级排版编辑器（Aurea 仅保留 4 种预置表达块：阅读块、图文块、依据关系、双方案比较）。
   - **产品内零云端付费 AI API**：禁止引入任何 OpenAI/Anthropic/Gemini 运行时推理调用；AI 仅用于离线辅助研发。
@@ -28,8 +28,9 @@
 ## 3. 统一交互架构铁律
 - 所有用户动作（快捷键、工具条、浮动上下文栏、右键菜单、右侧属性栏、命令面板）必须统一经由 `src/engines/actions.ts` 的 `ActionRegistry` 注册与分发。
 - 禁止为快捷键和菜单按钮分别编写重复的业务逻辑。
-- 选区状态必须经由 `src/engines/selection.ts` 保持互斥（`none | cards | edge | block`）。
+- 选区状态必须经由 `src/engines/selection.ts` 保持互斥（`none | cards | edge | block | drawings | mixed`；后两态用于研究画布，仍只保留一类主选中）。
 - 历史记录必须经由 `src/engines/history.ts` 的事务机制提交；连续文本输入与拖拽必须合并为单次可撤销事务。
+- 作者复核（`src/engines/review.ts`）只读地汇总草稿与最近一次冻结发布；它写入的两个动作——标记说明已复核、重新锚定来源修订——必须走 `commit()`，不得直接改 project。
 
 ## 4. 编码与测试验收标准
 - 技术栈锁定：Vite + React 19 + TypeScript (strict) + `@xyflow/react` + Dexie.js (IndexedDB) + Zustand + Immer + `fflate` + Vitest + Playwright。
