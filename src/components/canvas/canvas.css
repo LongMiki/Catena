@@ -1,7 +1,7 @@
-.canvas-workspace { display: flex; height: calc(100dvh - 54px); min-height: 360px; }
-.selection-frame { position:absolute; z-index:6; pointer-events:none; outline:1.5px solid #16786b; }
-.selection-frame button { position:absolute; pointer-events:auto; touch-action:none; transform:translate(-50%,-50%); padding:0; width:14px; height:14px; min-height:0; border:2px solid #16786b; border-radius:3px; background:white; }
-.selection-frame span { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:8px; white-space:nowrap; background:#15594f; color:white; padding:3px 8px; border-radius:5px; font-size:12px; }
+.canvas-workspace { display: flex; flex: 1; min-height: 0; }
+.selection-frame { position:absolute; z-index:6; pointer-events:none; outline:1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); }
+.selection-frame button { position:absolute; pointer-events:auto; touch-action:none; transform:translate(-50%,-50%); padding:0; width:14px; height:14px; min-height:0; border:1.5px solid var(--accent); border-radius:3px; background:var(--panel); }
+.selection-frame span { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:8px; white-space:nowrap; background:var(--ink); color:var(--panel); padding:3px 8px; border-radius:5px; font-size:12px; }
 .canvas-surface { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 
 /* ---------- React Flow substrate ---------- */
@@ -46,7 +46,7 @@
 .canvas-surface .react-flow__node-card.dragging .canvas-card {
   /* Cheaper shadow while dragging: a 28px blur is re-rasterised on every frame. */
   box-shadow: 0 6px 16px -6px #2729234d, 0 1px 3px #27292314;
-  border-color: #c4bdad;
+  border-color: var(--line-strong);
   transition: none;
 }
 .canvas-card.is-selected {
@@ -66,8 +66,8 @@
   background: var(--kind-accent, transparent);
 }
 .kind-source { --kind-accent: var(--kind-source); }
-.kind-insight { --kind-accent: var(--kind-insight); background: #fffaf0; }
-.kind-question { --kind-accent: var(--kind-question); background: #f7f9f5; }
+.kind-insight { --kind-accent: var(--kind-insight); background: var(--kind-insight-bg); }
+.kind-question { --kind-accent: var(--kind-question); background: var(--kind-question-bg); }
 .kind-option { --kind-accent: var(--kind-option); }
 .kind-decision { --kind-accent: var(--kind-decision); }
 .kind-image { --kind-accent: var(--kind-image); }
@@ -80,10 +80,10 @@
   color: var(--kind-ink, var(--muted));
 }
 .canvas-card-kind svg { flex: none; }
-.kind-source .canvas-card-kind { color: #8a6f42; }
-.kind-insight .canvas-card-kind { color: #8f6f34; }
-.kind-question .canvas-card-kind { color: #5c6f5b; }
-.kind-option .canvas-card-kind { color: #56677a; }
+.kind-source .canvas-card-kind { color: var(--kind-source-ink); }
+.kind-insight .canvas-card-kind { color: var(--kind-insight-ink); }
+.kind-question .canvas-card-kind { color: var(--kind-question-ink); }
+.kind-option .canvas-card-kind { color: var(--kind-option-ink); }
 .kind-decision .canvas-card-kind { color: var(--green); }
 
 .canvas-card > strong {
@@ -93,7 +93,7 @@
 }
 .canvas-card-body {
   flex: 1; min-height: 0; overflow: hidden;
-  font-size: 12.5px; line-height: 1.55; color: #45463e;
+  font-size: 12.5px; line-height: 1.55; color: var(--ink-body);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 /* Truncate with a real ellipsis: a hard clip or a fade reads as a rendering bug. */
@@ -113,14 +113,14 @@
 }
 .canvas-card .canvas-card-footer button {
   display: inline-flex; align-items: center; gap: 3px;
-  padding: 2px 4px; border: 0; background: transparent; border-radius: 4px;
+  min-height: 18px; padding: 2px 4px; border: 0; background: transparent; border-radius: 4px;
   font-size: 10px; color: var(--muted); box-shadow: none;
 }
 .canvas-card-footer button:hover { background: var(--soft); color: var(--accent); }
 .canvas-drift {
   display: inline-flex; align-items: center; gap: 3px;
   padding: 1px 5px; border-radius: 999px;
-  background: #fbf1de; color: #7a5a17; font-size: 9.5px; font-weight: 600;
+  background: var(--surface-warning); color: var(--warning-ink); font-size: 9.5px; font-weight: 600;
 }
 
 .canvas-card-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -168,13 +168,13 @@
 
 /* ---------- Groups ---------- */
 .canvas-group.react-flow__node {
-  border: 1px dashed #c8c1b1; border-radius: 12px;
-  background: #eae6db4d; pointer-events: none;
+  border: 1px dashed var(--line-strong); border-radius: 12px;
+  background: color-mix(in srgb, var(--line-strong) 30%, transparent); pointer-events: none;
 }
 .canvas-group-label {
   position: absolute; top: 0; left: 0; pointer-events: auto; cursor: grab;
   padding: 5px 10px; border-radius: 10px 0 10px 0;
-  background: #eae6dbcc; color: #5d5645;
+  background: color-mix(in srgb, var(--line-strong) 78%, transparent); color: var(--ink-soft);
   font: 13px/1.2 var(--font-serif); letter-spacing: -0.01em;
 }
 
@@ -192,9 +192,10 @@
 .canvas-toolbar, .canvas-context-toolbar { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 4px; }
 .canvas-toolbar .canvas-tool-divider { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
 .canvas-toolbar label {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap;
   padding: 0 6px 0 4px; color: var(--muted); font-size: 10.5px;
 }
+.canvas-toolbar button, .canvas-toolbar select, .drawing-menu summary { white-space: nowrap; }
 .canvas-toolbar select {
   border: 0; background: transparent; padding: 3px 2px; font-size: 11px; color: var(--ink);
 }
@@ -212,9 +213,13 @@
 
 /* controls inside the canvas */
 .canvas-workspace button, .canvas-workspace input, .canvas-workspace select, .canvas-workspace textarea {
-  font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 6px;
-  background: var(--panel); padding: 4px 8px;
+  font: inherit; color: inherit; border: 1px solid var(--line); border-radius: var(--radius-control);
+  background: var(--panel);
 }
+.canvas-workspace button { min-height: var(--control-h); padding: 0 9px; }
+.canvas-workspace input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),
+.canvas-workspace select { min-height: var(--control-h); padding: 0 8px; }
+.canvas-workspace textarea { padding: 6px 8px; }
 .canvas-workspace button { cursor: pointer; transition: background .12s ease, border-color .12s ease, color .12s ease; }
 .canvas-workspace button:hover:not(:disabled) { background: var(--soft); border-color: color-mix(in srgb, var(--accent) 25%, var(--line)); }
 .canvas-workspace button:active:not(:disabled) { transform: translateY(.5px); }
@@ -223,13 +228,13 @@
 
 .canvas-toolbar button, .canvas-context-toolbar button, .canvas-menu button {
   display: inline-flex; align-items: center; gap: 5px;
-  height: 26px; padding: 0 8px; border-color: transparent; background: transparent;
+  height: var(--control-h); padding: 0 8px; border-color: transparent; background: transparent;
   font-size: 11.5px; color: var(--ink);
 }
 .canvas-toolbar button:hover:not(:disabled), .canvas-context-toolbar button:hover:not(:disabled),
 .canvas-menu button:hover:not(:disabled) { background: var(--soft); border-color: transparent; }
 .canvas-toolbar button:disabled, .canvas-context-toolbar button:disabled { background: transparent; }
-.canvas-toolbar button[data-icon-only="true"] { width: 26px; padding: 0; justify-content: center; }
+.canvas-toolbar button[data-icon-only="true"] { width: var(--control-h); padding: 0; justify-content: center; }
 
 /* ---------- Empty state ---------- */
 .canvas-empty-state {
@@ -244,7 +249,7 @@
 
 /* ---------- Inspector ---------- */
 .canvas-inspector {
-  position: relative; width: min(300px, 34vw); padding: 18px 18px 24px;
+  position: relative; padding: 16px 16px 24px;
   border-left: 1px solid var(--line); background: var(--panel); overflow: auto;
 }
 .canvas-inspector h2 { margin: 0 30px 10px 0; font: 500 18px/1.3 var(--font-serif); letter-spacing: -0.02em; }
@@ -254,6 +259,12 @@
 .canvas-inspector .canvas-close { position: absolute; right: 10px; top: 10px; }
 .canvas-source-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .canvas-muted { color: var(--muted); }
+
+@media (max-width: 760px) {
+  /* One row that scrolls, instead of a column that covers the canvas. */
+  .canvas-toolbar { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100% - 20px); left: 10px; top: 10px; }
+  .canvas-context-toolbar { max-width: calc(100% - 20px); overflow-x: auto; flex-wrap: nowrap; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .canvas-card, .canvas-card .react-flow__handle, .canvas-surface .react-flow__edge-path { transition: none; }
@@ -270,11 +281,11 @@
 .drawing-guide { position:absolute; bottom:36px; left:12px; z-index:12; background:var(--panel); padding:6px; border:1px solid var(--line); }
 
 .selection-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin:12px 0; }
-.selection-layout button { min-height:32px; }
+.selection-layout button { min-height:var(--control-h); }
 .canvas-card-body [data-content-format] { overflow-wrap:anywhere; white-space:pre-wrap; }
 .canvas-card-body [data-content-format] strong[role="heading"],.canvas-card-body [data-content-format] small { display:block; margin:4px 0; }
-.canvas-card-body [data-content-format] blockquote { margin:5px 0; border-left:2px solid #16786b; padding-left:9px; }
-.canvas-card-body [data-content-format] pre { overflow:auto; padding:10px; margin:0; border-radius:5px; background:#ecece6; color:#243b36; font:13px/1.5 monospace; }
+.canvas-card-body [data-content-format] blockquote { margin:5px 0; border-left:2px solid var(--accent); padding-left:9px; }
+.canvas-card-body [data-content-format] pre { overflow:auto; padding:10px; margin:0; border-radius:5px; background:var(--code-bg); color:var(--code-ink); font:13px/1.5 monospace; }
 
 .canvas-card-body :is(ul,ol) { margin:5px 0; padding-left:1.6em; }
-.canvas-card-body :not(pre)>code { background:#ecece6; padding:1px 4px; border-radius:3px; }
+.canvas-card-body :not(pre)>code { background:var(--code-bg); padding:1px 4px; border-radius:3px; }

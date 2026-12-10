@@ -188,7 +188,10 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
       state.setCardsPrivate(ids, ids.some((id) => !getLiveCard(state.project, id)?.private));
     }, (state) => state.mode === 'canvas' && state.selection.kind === 'cards',
     (event) => event.key.toLowerCase() === 'p' && event.shiftKey && !isModifier(event) && !event.altKey),
-    action('card.format','切换显示方式',(state,{cardId,value})=>{if(cardId&&value)state.setDisplayFormat(cardId,value);}),
+    action('card.format','切换显示方式',(state,{cardId,cardIds,value})=>{
+      const ids = cardIds ?? (cardId ? [cardId] : []);
+      if (ids.length && value) state.setDisplayFormat(ids, value);
+    }),
     action('card.update', '修改卡片属性', (state, { cardId, body, source, title }) => {
       if (!cardId) return;
       const revision = getCurrentRevision(getLiveCard(state.project, cardId));

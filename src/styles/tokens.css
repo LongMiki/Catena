@@ -11,6 +11,43 @@
   --green: #527363;
   --gold: #a47c3d;
 
+  /* ---------- surfaces: three paper planes + one well ---------- */
+  --surface-0: var(--paper);
+  --surface-1: var(--panel);
+  --surface-2: #fffdf7;   /* selected block / editing field */
+  --surface-sunk: #f0eee7; /* search, code, wells */
+  --surface-warning: #fbf1de;
+  --warning-ink: #7a5a17;
+
+  /* ---------- control scale: every chrome control uses these ---------- */
+  --header-h: 52px;
+  --control-h: 26px;
+  --control-h-sm: 24px;
+  --control-h-xs: 22px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --scrim: #27292355;
+
+  /* ---------- semantic inks and surfaces ---------- */
+  --ink-body: #45463e;
+  --ink-soft: #5d5645;
+  --accent-strong: #81382d;
+  --accent-line: #dcc3ba;
+  --evidence: #faf6eb;
+  --evidence-line: #dfd1b7;
+  --evidence-ink: #795719;
+  --branch-supports-bg: #f1f4ef;
+  --branch-challenges-bg: #f7eeea;
+  --option-chosen-bg: #f0f5ee;
+  --kind-source-ink: #8a6f42;
+  --kind-insight-ink: #8f6f34;
+  --kind-question-ink: #5c6f5b;
+  --kind-option-ink: #56677a;
+  --kind-insight-bg: #fffaf0;
+  --kind-question-bg: #f7f9f5;
+  --code-bg: #f0eee7;
+  --code-ink: #33352e;
+
   /* elevation: resting → hover → dragging */
   --elev-1: 0 1px 2px #2729230d, 0 1px 3px #2729230a;
   --elev-2: 0 2px 8px -2px #2729231f, 0 1px 3px #2729230d;
@@ -37,8 +74,14 @@
   box-sizing: border-box;
 }
 
+html, body, #root { height: 100%; }
+
+/* The app is a column with one scrolling view; the document itself never scrolls. */
+#root > div { display: flex; flex-direction: column; height: 100dvh; }
+
 body {
   margin: 0;
+  overflow: hidden;
   font: 13px/1.55 var(--font-sans);
   color: var(--ink);
   background: var(--paper);
@@ -46,21 +89,23 @@ body {
 }
 
 .catena-header {
-  height: 54px;
+  height: var(--header-h);
+  padding: 0 14px;
+  position: relative;
+  z-index: 4;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
 }
 
 .catena-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-weight: 650;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .catena-mark {
@@ -122,26 +167,41 @@ body {
 }
 
 /* ---------- Header chrome ---------- */
-.catena-header { height: 52px; padding: 0 14px; position: relative; z-index: 4; }
-.catena-header .catena-brand { font-size: 16px; gap: 7px; }
 .catena-header .catena-nav { gap: 1px; padding: 3px; border: 1px solid var(--line-soft); background: var(--paper); }
-.catena-header .catena-nav button { height: 26px; padding: 0 14px; font-size: 12px; color: var(--muted); border-radius: 6px; }
-.catena-header .catena-nav button:hover { color: var(--ink); background: #fff; }
+.catena-header .catena-nav button { height: var(--control-h); padding: 0 14px; font-size: 12px; color: var(--muted); border-radius: var(--radius-control); }
+.catena-header .catena-nav button:hover { color: var(--ink); background: var(--surface-1); }
 .catena-header .catena-nav button.active { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--elev-1); }
-.catena-header .catena-header-files { gap: 6px; }
+.catena-header .catena-header-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .catena-header .catena-header-files button {
-  height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line);
+  height: var(--control-h); padding: 0 10px; border-radius: var(--radius-control); border: 1px solid var(--line);
   background: var(--panel); font-size: 11.5px; color: var(--ink);
   transition: background .12s ease, border-color .12s ease, color .12s ease;
 }
-.catena-header .catena-header-files button:hover:not(:disabled) { background: var(--soft); border-color: #dcc3ba; color: var(--accent); }
-.catena-header .catena-header-files .catena-help-button { width: 28px; padding: 0; display: inline-grid; place-items: center; color: var(--muted); }
+.catena-header .catena-header-files button:hover:not(:disabled) { background: var(--soft); border-color: var(--accent-line); color: var(--accent); }
+.catena-header .catena-header-files .catena-help-button { width: var(--control-h); padding: 0; display: inline-grid; place-items: center; color: var(--muted); }
 .catena-header .catena-header-files .catena-help-button:hover { color: var(--accent); }
 .catena-header .catena-header-files small { font-size: 11px; letter-spacing: .01em; }
 .catena-build {
   font: 10px/1 var(--font-mono); color: var(--muted); opacity: .55;
   letter-spacing: .02em; user-select: all;
 }
+
+/* ---------- Dialog controls: same primitives as the workspace ---------- */
+dialog button, dialog input, dialog select, dialog textarea {
+  font: inherit; color: inherit;
+  border: 1px solid var(--line); border-radius: var(--radius-control);
+  background: var(--panel);
+}
+dialog button {
+  min-height: var(--control-h); padding: 0 10px; cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+dialog button:hover:not(:disabled) { background: var(--soft); border-color: var(--accent-line); color: var(--accent); }
+dialog button:disabled { opacity: .45; cursor: default; }
+dialog input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),
+dialog select { min-height: var(--control-h); padding: 0 8px; }
+dialog textarea { padding: 6px 8px; }
+dialog :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .catena-update-banner {
   position: fixed; right: 16px; bottom: 16px; z-index: 30;
   display: flex; align-items: center; gap: 10px;

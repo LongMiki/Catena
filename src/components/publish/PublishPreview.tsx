@@ -4,7 +4,7 @@ import { resolvePublicationImages } from '../../engines/publicationAssets';
 import { canPublishCard, getPublicationScope } from '../../engines/references';
 import { diffPublication, diffTotal } from '../../engines/review';
 import { useCatenaStore } from '../../store/useCatenaStore';
-import { getCard, getCardDisplayTitle, getCurrentRevision, getLiveCard, RELATION_LABELS,
+import { getCard, getCardDisplayTitle, getCurrentRevision, getLiveCard, BLOCK_LABELS, RELATION_LABELS,
   type CardRevision } from '../../types/schema';
 import { SourceLocator } from '../workspace/cardMedia';
 import { runWorkspaceAction as run } from '../workspace/workspaceActions';
@@ -66,7 +66,7 @@ export function PublishPreview() {
         {reason && <small className={required ? 'catena-error-text' : 'canvas-muted'}>{reason}{required ? ' · 阻断发布' : ' · 不公开'}</small>}
       </label>
       {required && project.report.sections.flatMap(section => section.blocks.filter(block=>block.refs.includes(id)).map(block=><div key={block.id}>
-        <small>{section.title} · {block.heading || '表达块'}</small>{reason && <button onClick={()=>run('report.openBlock',{blockId:block.id})}>修复此处引用</button>}
+        <small>{section.title} · {block.heading || BLOCK_LABELS[block.kind]}</small>{reason && <button onClick={()=>run('report.openBlock',{blockId:block.id})}>修复此处引用</button>}
       </div>))}
       {eligibility && <RevisionDisclosure revision={getCurrentRevision(card)} />}
     </div>;

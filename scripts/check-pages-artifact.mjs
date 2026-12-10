@@ -27,4 +27,11 @@ for (const item of expected) {
 assert([...files].some((path) => path.startsWith('assets/') && path.endsWith('.js')), 'Missing application JS');
 const manifest = JSON.parse(await readFile(resolve(root, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons) assert(files.has(icon.src), `Missing artifact icon: ${icon.src}`);
+
+// Visual baseline (docs/06): one accent system, one control scale. Both checks
+// are cheap and fail loudly if a stylesheet drifts back to the old palette.
+const css = (await Promise.all([...files].filter((path) => path.endsWith('.css'))
+  .map((path) => readFile(resolve(root, path), 'utf8')))).join('\n');
+assert(!/#16786b|#15594f|rgb\(22, ?120, ?107\)/i.test(css), 'Legacy teal accent leaked back into the stylesheet');
+assert(/--control-h:\s*26px/.test(css), 'Control scale token --control-h is missing from the stylesheet');
 console.log(`Verified Pages allowlist: ${files.size} static files.`);

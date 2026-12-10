@@ -128,3 +128,21 @@ test('F filters to related cards and the toolbar restores and zooms the canvas',
   await page.getByRole('button', { name: '放大', exact: true }).click();
   await expect.poll(() => origin.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(width);
 });
+
+test('multi-selection reports mixed values and applies a change to every card', async ({ page }) => {
+  await page.goto('/');
+  const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
+  await sidebar.getByRole('button', { name: '汇报中的重复整理', exact: true }).click();
+  await sidebar.getByRole('button', { name: '现有模板已经足够', exact: true }).click({ modifiers: ['Shift'] });
+  const inspector = page.getByRole('complementary', { name: '卡片属性' });
+  await expect(inspector.getByText('已选 2 张卡片 · 修改会同时应用')).toBeVisible();
+  const width = inspector.getByRole('textbox', { name: '卡宽（画布单位）' });
+  await expect(width).toHaveAttribute('placeholder', '多个值');
+  await width.fill('300');
+  await width.blur();
+  await expect(page.locator('.react-flow__node[data-id="U07"]')).toHaveCSS('width', '300px');
+  await expect(page.locator('.react-flow__node[data-id="U05"]')).toHaveCSS('width', '300px');
+  await inspector.getByRole('combobox', { name: '显示方式' }).selectOption('code');
+  await expect(page.locator('.react-flow__node[data-id="U07"] pre code')).toBeVisible();
+  await expect(page.locator('.react-flow__node[data-id="U05"] pre code')).toBeVisible();
+});

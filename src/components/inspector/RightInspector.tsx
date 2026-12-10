@@ -44,6 +44,33 @@ function CardFields({ card, run }: { card: Card; run: WorkspaceDispatch }) {
   </>;
 }
 
+/**
+ * Multi-selection: show "multiple values" instead of silently pretending the
+ * first card is representative, and apply a change to the whole selection.
+ */
+function MixedFields({ cards, run }: { cards: Card[]; run: WorkspaceDispatch }) {
+  const widths = new Set(cards.map((card) => Math.round(card.w)));
+  const formats = new Set(cards.map((card) => card.displayFormat ?? 'auto'));
+  return <>
+    <p className="canvas-muted">已选 {cards.length} 张卡片 · 修改会同时应用</p>
+    <TextField label="卡宽（画布单位）" value={widths.size === 1 ? String([...widths][0]) : ''}
+      placeholder="多个值" onCommit={(value) => {
+        if (!value.trim()) return;
+        run('card.width', { value });
+      }} />
+    <label>显示方式<select aria-label="显示方式" value={formats.size === 1 ? [...formats][0] : 'mixed'}
+      onChange={(event) => {
+        const value = event.target.value;
+        if (value === 'mixed') return;
+        run('card.format', { cardIds: cards.map((card) => card.id), value });
+      }}>
+      <option disabled value="mixed">多个值</option>
+      <option value="auto">自动</option>
+      {Object.entries(rules).map(([key, rule]) => <option key={key} value={key}>{rule.label}</option>)}
+    </select></label>
+  </>;
+}
+
 export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: InspectorPeek | null }) {
   const { project, selection, mode } = useCatenaStore();
   const edge = selection.kind === 'edge' ? project.relations.find((item) => item.id === selection.edgeId) : undefined;
@@ -74,7 +101,7 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
             onCommit={(value) => run('relation.note', { edgeId: edge.id, value })} />
           <button onClick={() => run('relation.flip', { edgeId: edge.id })}>交换方向</button>
         </> : cards.length ? <>
-          {card ? <CardFields key={card.id} card={card} run={run} /> : <p>已选 {cards.length} 张卡片</p>}
+          {card ? <CardFields key={card.id} card={card} run={run} /> : <MixedFields cards={cards} run={run} />}
           <details><summary>布局与分组</summary>
             {card && !card.locked && <TextField label="卡宽（画布单位）" value={String(card.w)} onCommit={value => run('card.width',{cardId:card.id,value})} />}
             <button onClick={() => run('card.lock')}>{cards.every(c=>c.locked) ? '解锁位置' : '锁定位置'}</button>

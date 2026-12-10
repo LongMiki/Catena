@@ -103,7 +103,7 @@ export interface CatenaStoreState {
   toggleSidebarGroup: (id: string) => void;
 
   addCard: (kind: CardKind, body?: string, pos?: { x: number; y: number }) => string;
-  setDisplayFormat:(id:string,value:string)=>void;
+  setDisplayFormat:(ids:string[],value:string)=>void;
   updateCardBody: (cardId: string, body: string, source?: string, title?: string) => void;
   setCardsArchived: (ids: string[], archived: boolean) => void;
   requestArchive: (ids: string[]) => void;
@@ -352,11 +352,13 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       return id;
     },
 
-    setDisplayFormat:(id,value)=>commit('切换显示方式',draft=>{
-      const card=draft.cards.find(c=>c.id===id&&!c.archived);
-      if(!card)return;
-      if(value==='auto')delete card.displayFormat;
-      else if(Object.hasOwn(rules,value))card.displayFormat=value as Format;
+    setDisplayFormat:(ids,value)=>commit('切换显示方式',draft=>{
+      const targets = new Set(ids);
+      for (const card of draft.cards) {
+        if (!targets.has(card.id) || card.archived) continue;
+        if(value==='auto')delete card.displayFormat;
+        else if(Object.hasOwn(rules,value))card.displayFormat=value as Format;
+      }
     }),
     updateCardBody: (cardId, body, source, title) => {
       const card = getLiveCard(get().project, cardId);
