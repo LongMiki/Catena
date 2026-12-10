@@ -11,13 +11,14 @@ import { useCatenaStore } from './store/useCatenaStore';
 import { applyUpdate } from './pwa/register';
 import { ProjectFilesModal } from './components/modals/ProjectFilesModal';
 import { ArchiveCardsModal } from './components/modals/ArchiveCardsModal';
+import { ReviewPanel } from './components/review/ReviewPanel';
 import './components/publish/publish.css';
 
 const ReportWorkspace = lazy(() => import('./components/report/ReportWorkspace').then((module) => ({ default: module.ReportWorkspace })));
 const PublishPreview = lazy(() => import('./components/publish/PublishPreview').then((module) => ({ default: module.PublishPreview })));
 
 export function App() {
-  const { project, mode, storageStatus, storageError, storageConflict, projectLoading, initializeProject, projectFilesOpen, overlay, archiveRequest } = useCatenaStore();
+  const { project, mode, storageStatus, storageError, storageConflict, projectLoading, initializeProject, projectFilesOpen, overlay, archiveRequest, reviewOpen } = useCatenaStore();
   const [emergency, setEmergency] = useState('');
   const [commandNotice, setCommandNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
@@ -110,6 +111,8 @@ export function App() {
           {storageStatus === 'error' && <button onClick={() => switchMode('system.emergencyExport', {
             onFileResult: setEmergency
           })}>应急导出私有数据</button>}
+          <button data-testid="review-open" title="作者复核 · Shift R"
+            onClick={() => switchMode('review.open')}>复核</button>
           <button data-testid="project-files-open" onClick={() => switchMode('files.open')}>项目文件</button>
           <button className="catena-help-button" aria-label="打开命令面板" title="命令面板 · Ctrl/⌘ K"
             onMouseDown={(event) => { if (isTextEditingElement(document.activeElement)) event.preventDefault(); }}
@@ -133,6 +136,7 @@ export function App() {
       </Suspense>
       {projectFilesOpen && <ProjectFilesModal />}
       {archiveRequest && <ArchiveCardsModal />}
+      {reviewOpen && <ReviewPanel />}
       {overlay === 'commands' && <CommandPalette onFileResult={(text, error) => setCommandNotice({ text, error })} />}
       {overlay === 'shortcuts' && <ShortcutModal />}
     </div>

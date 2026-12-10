@@ -9,6 +9,7 @@ export const CARD_REF_MIME = 'application/x-catena-card-ref';
 
 export type WorkspaceCommand = ActionContext & {
   ids?:string[];
+  blockIds?: string[];
   cardIds?: string[];
   cardKind?: CardKind;
   blockId?: string;
@@ -36,12 +37,12 @@ export type WorkspaceCommand = ActionContext & {
 export type WorkspaceDispatch = (id: string, details?: WorkspaceCommand) => boolean;
 
 const paletteActions = new Set([
-  'mode.canvas', 'mode.report', 'publish.preview', 'files.open', 'system.backup',
+  'mode.canvas', 'mode.report', 'publish.preview', 'files.open', 'system.backup', 'review.open',
   'sidebar.outline', 'sidebar.library', 'sidebar.archive', 'card.archive', 'card.togglePrivate',
   'report.selectDocument', 'report.addSection', 'selection.delete', 'history.undo', 'history.redo', 'ui.shortcuts'
 ]);
 const shortcuts: Record<string, string> = {
-  'mode.canvas': '1', 'mode.report': '2', 'publish.preview': 'Ctrl/⌘ Shift P',
+  'mode.canvas': '1', 'mode.report': '2', 'publish.preview': 'Ctrl/⌘ Shift P', 'review.open': 'Shift R',
   'card.togglePrivate': 'Shift P', 'selection.delete': 'Delete / Backspace',
   'history.undo': 'Ctrl/⌘ Z', 'history.redo': 'Ctrl/⌘ Shift Z / Ctrl Y',
   'ui.commandPalette': 'Ctrl/⌘ / 或 Ctrl/⌘ K', 'ui.shortcuts': '?', 'ui.escape': 'Esc'
@@ -81,6 +82,16 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
       if (edgeId) state.toggleHistoryApproval(edgeId);
     }),
     action('publish.freeze', '冻结发布', (state) => { void state.freezeRelease(); }, (state) => !state.publishing),
+    action('review.open', '作者复核', (state) => state.setReviewOpen(true),
+      (state) => !state.reviewOpen && !state.projectFilesOpen && !state.overlay,
+      (event) => !isModifier(event) && !event.altKey && event.shiftKey && event.key.toLowerCase() === 'r'),
+    action('review.close', '关闭复核', (state) => state.setReviewOpen(false)),
+    action('review.markNotes', '标记作者说明已复核', (state, { blockIds }) => {
+      if (blockIds?.length) state.markBlocksReviewed(blockIds);
+    }),
+    action('review.reanchor', '以当前修订重新锚定', (state, { edgeId }) => {
+      if (edgeId) state.reanchorRelation(edgeId);
+    }),
     action('files.open', '项目文件', (state) => state.setProjectFilesOpen(true)),
     action('files.close', '关闭项目文件', (state) => state.setProjectFilesOpen(false)),
     action('files.release', '下载发布', (state, { releaseId, format, onFileResult }) => {
@@ -177,6 +188,7 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
       state.setCardsPrivate(ids, ids.some((id) => !getLiveCard(state.project, id)?.private));
     }, (state) => state.mode === 'canvas' && state.selection.kind === 'cards',
     (event) => event.key.toLowerCase() === 'p' && event.shiftKey && !isModifier(event) && !event.altKey),
+    action('card.format','切换显示方式',(state,{cardId,value})=>{if(cardId&&value)state.setDisplayFormat(cardId,value);}),
     action('card.update', '修改卡片属性', (state, { cardId, body, source, title }) => {
       if (!cardId) return;
       const revision = getCurrentRevision(getLiveCard(state.project, cardId));

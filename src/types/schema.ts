@@ -40,6 +40,7 @@ export interface CardRevision {
 }
 
 export interface Card {
+  displayFormat?: import('../engines/content').Format;
   locked?: boolean;
   layer?: number;
   id: string;
@@ -85,6 +86,12 @@ export interface ReportBlock {
   choice?: string | null;
   optionNotes?: Record<string, string>;
   reason?: string;
+  /**
+   * When the author last confirmed this block's expression text against its
+   * sources. Missing means "never reviewed"; the review panel flags the block
+   * until it is written or explicitly confirmed.
+   */
+  reviewedAt?: string;
 }
 
 export interface ReportSection {
@@ -304,6 +311,7 @@ export function validateProject(raw: unknown): raw is Project {
         (b.choice != null && typeof b.choice !== 'string') ||
         (b.optionNotes !== undefined && (!b.optionNotes || typeof b.optionNotes !== 'object' ||
           Array.isArray(b.optionNotes) || Object.values(b.optionNotes).some((value) => typeof value !== 'string'))) ||
+        (b.reviewedAt !== undefined && (typeof b.reviewedAt !== 'string' || !Number.isFinite(Date.parse(b.reviewedAt)))) ||
         !Array.isArray(b.refs) ||
         !b.refs.length ||
         new Set(b.refs).size !== b.refs.length ||

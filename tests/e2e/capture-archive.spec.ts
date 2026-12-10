@@ -150,3 +150,93 @@ test('a draft write failure keeps pasted text in memory until retry succeeds', a
   await page.reload();
   await expect(page.locator('.canvas-card')).toContainText('保存失败后留在内存的原文');
 });
+
+test('drop recognizes Markdown and changing presentation preserves raw text across undo and reload',async({page})=>{
+  await blankProject(page);
+  const body='# 研究记录\n> <img src=x onerror=alert(1)>';
+  await page.getByTestId('canvas-surface').evaluate((el,text)=>{
+    const dataTransfer=new DataTransfer();dataTransfer.setData('text/plain',text);
+    const b=el.getBoundingClientRect();
+    el.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true,clientX:b.x+160,clientY:b.y+200}));
+  },body);
+  const content=page.locator('[data-content-format]');
+  await expect(content).toHaveAttribute('data-content-format','markdown');
+  await expect(content.locator('img')).toHaveCount(0);
+  await expect(page.getByTestId('inspector-card-body')).toHaveValue(body);
+  await page.getByLabel('显示方式').selectOption('text');
+  await expect(content).toHaveText(body);
+  await page.getByRole('button',{name:'撤销',exact:true}).click();
+  await expect(content).toHaveAttribute('data-content-format','markdown');
+  await page.locator('[data-testid^="layer-card-"]').first().click();
+  await page.getByLabel('显示方式').selectOption('text');
+  await expect(page.getByText('已保存',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(content).toHaveAttribute('data-content-format','text');
+  await expect(content).toHaveText(body);
+});
+
+test('image and bound arrow duplicate together, undo and reopen with matching endpoints',async({page})=>{
+  await blankProject(page);
+  await page.getByTestId('canvas-surface').evaluate(async el=>{
+    const canvas=document.createElement('canvas');canvas.width=80;canvas.height=40;
+    canvas.getContext('2d')!.fillRect(0,0,80,40);
+    const blob=await new Promise<Blob>(resolve=>canvas.toBlob(b=>resolve(b!)));
+    const dataTransfer=new DataTransfer();dataTransfer.items.add(new File([blob],'sample.png',{type:'image/png'}));
+    const b=el.getBoundingClientRect();
+    el.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true,clientX:b.x+120,clientY:b.y+120}));
+  });
+  const images=page.locator('.canvas-card img');
+  await expect(images).toBeVisible();
+  await page.getByText('图形与组件',{exact:true}).click();
+  await page.locator('.drawing-menu').getByRole('button',{name:'箭头',exact:true}).click();
+  const cards=page.locator('.react-flow__node-card');
+  const b=(await cards.first().boundingBox())!,x=b.x+b.width,y=b.y+b.height/2;
+  await page.mouse.move(x+78,y+46);await page.mouse.down();await page.mouse.move(x,y,{steps:5});await page.mouse.up();
+  const select=async()=>{
+    await page.getByTestId('sidebar-outline').click();
+    await page.locator('[data-testid^="layer-card-"]').first().click();
+    await page.locator('.catena-left-sidebar').getByRole('button',{name:'箭头',exact:true}).first().click({modifiers:['Shift']});
+  };
+  await select();await page.keyboard.press('Control+d');await expect(images).toHaveCount(2);
+  await page.keyboard.press('Control+z');await expect(images).toHaveCount(1);
+  await select();await page.keyboard.press('Control+d');await expect(images).toHaveCount(2);
+  await expect(page.getByText('已保存',{exact:true})).toBeVisible();await page.reload();
+  await expect(images).toHaveCount(2);
+  for(const i of [0,1]){
+    const tip=page.locator('.drawing-node').nth(i).locator('svg > g > path').last();
+    await expect.poll(async()=>{
+      const box=(await cards.nth(i).boundingBox())!;
+      const px=await tip.evaluate(el=>new DOMPoint().matrixTransform((el as SVGGraphicsElement).getScreenCTM()!).x);
+      return Math.abs(px-box.x-box.width);
+    }).toBeLessThan(3);
+  }
+});
+
+test('Markdown renders safe inline links and lists without loading external images',async({page,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await blankProject(page);
+  await pasteText(page,'**结论**\n1. [依据](https://example.org/)\n2. [危险](javascript:alert)\n- [x] 完成\n![图](https://example.org/a.png)\n\x60\x60\x60js\n<b>文字</b>\n\x60\x60\x60');
+  const body=page.locator('[data-content-format="markdown"]');
+  await expect(body.locator('strong')).toHaveText('结论');
+  await expect(body.locator('ol li')).toHaveCount(2);
+  await expect(body.locator('a')).toHaveCount(2);
+  await expect(body.locator('a').first()).toHaveAttribute('href','https://example.org/');
+  await expect(body.locator('img,b,[href^="javascript:"]')).toHaveCount(0);
+  await expect(body.locator('pre')).toHaveText('<b>文字</b>');
+});
+
+test('a selected drawing can move behind a card and back above it',async({page,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await blankProject(page);await pasteText(page,'图层遮挡测试');
+  const card=page.locator('.canvas-card');await expect(card).toBeVisible();
+  await page.getByText('图形与组件',{exact:true}).click();
+  await page.locator('.drawing-menu').getByRole('button',{name:'矩形',exact:true}).click();
+  const box=(await card.boundingBox())!;
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x-40,y-30);await page.mouse.down();await page.mouse.move(x+40,y+30);await page.mouse.up();
+  const top=()=>page.evaluate(({x,y})=>document.elementsFromPoint(x,y).find(el=>el.matches('.react-flow__node'))?.getAttribute('data-id'),{x,y});
+  await page.getByRole('button',{name:'置底',exact:true}).click();
+  await expect.poll(top).toBe(await card.evaluate(el=>el.closest('.react-flow__node')!.getAttribute('data-id')));
+  await page.getByRole('button',{name:'置顶',exact:true}).click();
+  await expect.poll(top).toMatch(/^drawing:/);
+});

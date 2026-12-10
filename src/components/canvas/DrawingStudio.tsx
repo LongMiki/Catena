@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react';
-import { NodeResizer, useReactFlow, type Node, type NodeProps } from '@xyflow/react';
+import { useReactFlow, type Node, type NodeProps } from '@xyflow/react';
 import { drawingLabels, newDrawing, pathData, resolvedDrawing, staticSvg, type Drawing, type DrawingKind, type Anchor, type Point } from '../../engines/drawings';
 import { useCatenaStore, type CatenaStoreState } from '../../store/useCatenaStore';
 import type { ActionContext, ActionDefinition } from '../../engines/actions';
 import { ACTION_REGISTRY } from '../workspace/workspaceActions';
 import { DraftField } from '../report/DraftField';
+import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
+import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
+
+let pendingTextFocus:string|null=null;
 
 export type ShapeNode = Node<{drawing:Drawing},'drawing'>;
 type Payload = ActionContext & {items?:Drawing[]; ids?:string[]; cardIds?:string[]; kind?:DrawingKind; name?:string};
@@ -30,9 +34,58 @@ function Graphic({d}:{d:Drawing}) {
 }
 export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   const d=data.drawing;
+  const flow=useReactFlow();
+  const gesture=useRef<{start:Point;sx:number;sy:number;rotate:boolean}|null>(null);
+  const [box,setBox]=useState<Drawing|null>(null);
+  const shown=box??d;
+  const transform=(ev:ReactPointer)=>{
+    const g=gesture.current;if(!g)return null;
+    const p=flow.screenToFlowPosition({x:ev.clientX,y:ev.clientY});
+    if(!g.rotate)return {...d,...resizeCorner(d,{x:p.x-g.start.x,y:p.y-g.start.y},g.sx,g.sy,ev.shiftKey||d.kind==='svg',ev.altKey)};
+    const angle=(pt:Point)=>Math.atan2(pt.y-d.y-d.h/2,pt.x-d.x-d.w/2)*180/Math.PI;
+    const rotation=d.rotation+angle(p)-angle(g.start);
+    return {...d,rotation:ev.shiftKey?Math.round(rotation/15)*15:rotation};
+  };
+  const stopTransform=()=>{gesture.current=null;setBox(null);};
+  useEffect(()=>{
+    if(!box)return;
+    const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stopTransform();}};
+    window.addEventListener('keydown',cancel,true);window.addEventListener('blur',stopTransform);
+    return ()=>{window.removeEventListener('keydown',cancel,true);window.removeEventListener('blur',stopTransform);};
+  },[Boolean(box)]);
   const [draft,setDraft]=useState<Drawing|null>(null);
-  const [editing,setEditing]=useState(false);
-  const [text,setText]=useState('');
+  const [editing,setEditing]=useState(()=>pendingTextFocus===d.id);
+  const [text,setText]=useState(d.text);
+  const editor=useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(()=>{
+    if(!editing)return;
+    if(pendingTextFocus===d.id)pendingTextFocus=null;
+    const field=editor.current;
+    field?.focus();field?.setSelectionRange(field.value.length,field.value.length);
+    let frame=0;
+    const focusWhenMeasured=()=>{
+      if(!field?.isConnected)return;
+      if(getComputedStyle(field).visibility==='hidden'){frame=requestAnimationFrame(focusWhenMeasured);return;}
+      field.focus({preventScroll:true});
+    };
+    frame=requestAnimationFrame(focusWhenMeasured);
+    return ()=>cancelAnimationFrame(frame);
+  },[editing,d.id]);
+  useEffect(()=>{
+    if(!selected||editing||d.kind!=='text'||d.source)return;
+    const key=(e:KeyboardEvent)=>{
+      const sel=useCatenaStore.getState().selection;
+      if(sel.kind!=='drawings'||sel.drawingIds?.length!==1||document.querySelector('dialog[open]')||
+        isTextEditingElement(document.activeElement)||document.activeElement?.closest('button,summary,a[href]')||
+        e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;
+      const ime=isCompositionKey(e)||e.key==='Process';
+      if(!ime&&e.key!=='Enter'&&(e.key.length!==1||e.code==='Space'))return;
+      if(!ime)e.preventDefault();
+      e.stopPropagation();setText(d.text+(ime||e.key==='Enter'?'':e.key));setEditing(true);
+    };
+    document.addEventListener('keydown',key,true);
+    return ()=>document.removeEventListener('keydown',key,true);
+  },[selected,editing,d]);
   const svg=useRef<SVGSVGElement>(null);
   const moving=useRef<{index:number;handle:boolean}|null>(null);
   const current=draft??d;
@@ -46,18 +99,19 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     const x=p.x*100/d.w,y=p.y*100/d.h;
     return {...d,points:d.points.map((a,i)=>i!==m.index?a:m.handle?{...a,dx:x-a.x,dy:y-a.y}:{...a,x,y,binding:undefined})};
   };
-  const canResize=selected&&!d.source&&!d.rotation&&!d.points.some(p=>p.binding);
-  return <><NodeResizer isVisible={canResize} minWidth={8} minHeight={8} keepAspectRatio={d.kind==='svg'}
-    onResizeEnd={(_,box)=>dispatch('edit',{items:[{...d,x:box.x,y:box.y,w:box.width,h:box.height}]})}/>
-  <div className={'drawing-node'+(selected?' selected':'')} style={{width:'100%',height:'100%',transform:'rotate('+d.rotation+'deg)'}} onDoubleClick={ev=>{
+  const single=useCatenaStore(s=>s.selection.cardIds.length+(s.selection.drawingIds?.length??0)===1);
+  const canResize=single&&selected&&!editing&&!d.source&&!d.points.some(p=>p.binding);
+  return <><div data-kind={d.kind} className={'drawing-node'+(selected?' selected':'')} style={{position:'relative',width:shown.w,height:shown.h,transform:'translate('+(shown.x-d.x)+'px,'+(shown.y-d.y)+'px) rotate('+shown.rotation+'deg)'}} onDoubleClick={ev=>{
     ev.stopPropagation();if(d.kind==='text'&&!d.source){setText(d.text);setEditing(true);}
   }}>
-    {editing ? <textarea autoFocus aria-label="编辑图形文字" className="nodrag nopan" value={text} onChange={e=>setText(e.target.value)} onBlur={()=>{dispatch('edit',{items:[{...d,text}]});setEditing(false);}}/> :
+    {editing ? <textarea ref={editor} aria-label="编辑图形文字" className="nodrag nopan" value={text} onChange={e=>setText(e.target.value)}
+      onKeyDown={e=>{if(e.key==='Escape'&&!isCompositionKey(e.nativeEvent)){e.preventDefault();e.stopPropagation();e.currentTarget.closest<HTMLElement>('.canvas-surface')?.focus();}}}
+      onBlur={()=>{if(text!==d.text)dispatch('edit',{items:[{...d,text}]});setEditing(false);}}/> :
     <svg ref={svg} width="100%" height="100%" viewBox={'0 0 '+d.w+' '+d.h} preserveAspectRatio="none" overflow="visible" onPointerMove={ev=>{const next=updatePoint(ev);if(next)setDraft(next);}}
       onPointerUp={ev=>{const next=updatePoint(ev);if(next)dispatch('edit',{items:[next]});moving.current=null;setDraft(null);}}
       onPointerCancel={()=>{moving.current=null;setDraft(null);}}>
       <g opacity={d.opacity}><Graphic d={current}/></g>
-      {selected&&!d.source&&current.points.map((p,i)=>{
+      {single&&selected&&!d.source&&current.points.map((p,i)=>{
         const x=p.x*d.w/100,y=p.y*d.h/100,hx=x+p.dx*d.w/100,hy=y+p.dy*d.h/100;
         return <g key={i} className="nodrag nopan">
           {d.kind==='path' && (p.dx!==0||p.dy!==0) && <><line x1={x} y1={y} x2={hx} y2={hy} stroke="#527363"/><circle cx={hx} cy={hy} r={4} fill="#527363" onPointerDown={ev=>start(ev,i,true)}/></>}
@@ -65,6 +119,16 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
         </g>;
       })}
     </svg>}
+    {canResize&&[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1]].map(([sx,sy])=><button type="button" key={sx+':'+sy}
+      aria-label={sx===0?'旋转图形':'缩放图形 '+sx+' '+sy} className="drawing-transform nodrag nopan"
+      style={{left:sx===0?'50%':sx<0?'0%':'100%',top:sx===0?'calc(-20px / var(--canvas-zoom,1))':sy<0?'0%':'100%',
+        borderRadius:sx===0?'50%':0,cursor:sx===0?'crosshair':sx===sy?'nwse-resize':'nesw-resize'}}
+      onClick={e=>e.stopPropagation()} onMouseDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()} onPointerDown={ev=>{
+        ev.preventDefault();ev.stopPropagation();ev.currentTarget.setPointerCapture(ev.pointerId);
+        gesture.current={start:flow.screenToFlowPosition({x:ev.clientX,y:ev.clientY}),sx,sy,rotate:sx===0};setBox(d);
+      }} onPointerMove={ev=>{const next=transform(ev);if(next)setBox(next);}}
+      onPointerUp={ev=>{const next=transform(ev);if(next)dispatch('edit',{items:[next]});stopTransform();}}
+      onLostPointerCapture={stopTransform} onPointerCancel={stopTransform}/>)}
   </div></>;
 }
 
@@ -77,6 +141,7 @@ export function useDrawingStudio() {
   const [tool,setTool]=useState<DrawingKind|null>(null);
   const [points,setPoints]=useState<Anchor[]>([]);
   const [tip,setTip]=useState<Point|null>(null);
+  const [modifiers,setModifiers]=useState({shift:false,center:false});
   const [error,setError]=useState('');
   const [templateName,setTemplateName]=useState('研究模板');
   const menu=useRef<HTMLDetailsElement>(null), input=useRef<HTMLInputElement>(null), overlay=useRef<SVGSVGElement>(null);
@@ -146,18 +211,20 @@ export function useDrawingStudio() {
     return targets.find(t=>Math.hypot(t.x-p.x,t.y-p.y)<9/flow.getZoom())??p;
   }
   const view=flow.getViewport();
+  const preview=tool&&tool!=='path'&&down.current&&tip?drawingEndpoints(tool,down.current,tip,modifiers.shift,modifiers.center):null;
   const layer=<>{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
     if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);down.current=point(e);setTip(down.current);
-  }} onPointerMove={e=>setTip(point(e))} onPointerCancel={()=>{down.current=null;setTip(null);}} onPointerUp={e=>{
+  }} onPointerMove={e=>{setTip(point(e));setModifiers({shift:e.shiftKey,center:e.altKey});}} onPointerCancel={()=>{down.current=null;setTip(null);}} onPointerUp={e=>{
     const a=down.current;if(!a)return;down.current=null;const b=point(e);
     if(tool==='path'){setPoints([...points,{...a,dx:b.x-a.x,dy:b.y-a.y}]);return;}
     const click=Math.hypot(b.x-a.x,b.y-a.y)<3;
-    const shape=fitted(tool,[anchor(a),anchor(click?{x:a.x+160,y:a.y+(tool==='text'?44:80)}:b)]);
+    const shape=fitted(tool,drawingEndpoints(tool,a,click?{x:a.x+160,y:a.y+(tool==='text'?44:80)}:b,e.shiftKey,e.altKey).map(anchor));
     if(tool!=='line'&&tool!=='arrow')shape.points=[];
+    if(tool==='text'){shape.text='';pendingTextFocus=shape.id;}
     dispatch('edit',{items:[shape]});cancel();
   }}><g transform={'translate('+view.x+' '+view.y+') scale('+view.zoom+')'} pointerEvents="none">
     {tool==='path'?<path d={pathData([...points,...(tip?[anchor(tip)]:[])],false)} fill="none" stroke="#9b4335"/>:
-      down.current&&tip&&<g transform={'translate('+Math.min(down.current.x,tip.x)+' '+Math.min(down.current.y,tip.y)+')'}><Graphic d={fitted(tool,[anchor(down.current),anchor(tip)])}/></g>}
+      preview&&<g transform={'translate('+Math.min(preview[0].x,preview[1].x)+' '+Math.min(preview[0].y,preview[1].y)+')'}><Graphic d={fitted(tool,preview.map(anchor))}/></g>}
   </g></svg>}
   {tool&&<div className="drawing-guide">{drawingLabels[tool]} · {tool==='path'?'点击加节点，拖出曲线手柄': '在画布点击或拖出尺寸'}
     {tool==='path'&&<button disabled={points.length<2} onClick={()=>dispatch('finish')}>完成路径</button>}<button onClick={()=>dispatch('cancel')}>取消</button></div>}
@@ -169,6 +236,10 @@ export function useDrawingStudio() {
   }}/>;
   const inspector=selected.length>0 && <aside className="canvas-inspector catena-right-inspector" aria-label="图形属性">
     <h2>{item?.source?'实例属性':item?.master?'主组件属性':'图形属性'}</h2>
+    <div className="selection-layout">{['group.create','group.ungroup',...selected.length>1?Array.from({length:6},(_,i)=>'selection.align'+i):[],'layer.front','layer.up','layer.down','layer.back'].map(id=>{
+      const a=ACTION_REGISTRY.get(id);
+      return a&&<button key={id} disabled={!a.available(useCatenaStore.getState())} onClick={()=>ACTION_REGISTRY.execute(id,useCatenaStore.getState())}>{a.label}</button>;
+    })}</div>
     {item&&project.report.sections.flatMap(section=>section.blocks.filter(b=>b.drawingRefs?.some(id=>id===item.id||all.find(d=>d.id===id)?.source===item.id)).map(b=><button key={b.id} onClick={()=>ACTION_REGISTRY.execute('report.openBlock',useCatenaStore.getState(),{blockId:b.id} as Payload)}>影响草稿 · {section.title}</button>))}
     {item?<>{item.source?<p>主组件名称 · {item.name}</p>:<DraftField label="名称" value={item.name} onCommit={name=>update({name})}/>}
       {numeric('x','X')}{numeric('y','Y')}

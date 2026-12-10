@@ -70,7 +70,7 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       })}
       {cards.filter((card) => archive || !project.groups.some((group) => group.id === card.group)).map(layerRow)}
       {!archive && !kind && !group && !privacy && project.drawings?.filter(d=>d.name.toLocaleLowerCase().includes(term)).map(d=>
-        <button key={d.id} className="catena-layer-name" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?[...new Set([...(selection.drawingIds??[]),d.id])]:[d.id]})}>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
+        <button key={d.id} className="catena-layer-name" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?(selection.drawingIds?.includes(d.id)?selection.drawingIds.filter(id=>id!==d.id):[...(selection.drawingIds??[]),d.id]):[d.id]})}>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
       {!cards.length && <p className="canvas-muted">{archive ? '没有归档卡片' : '没有匹配的图层'}</p>}
     </>}
     {isCanvas && library && <div className="catena-library-grid">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { renderPublicationPreview } from '../../engines/compiler';
 import { resolvePublicationImages } from '../../engines/publicationAssets';
 import { canPublishCard, getPublicationScope } from '../../engines/references';
+import { diffPublication, diffTotal } from '../../engines/review';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { getCard, getCardDisplayTitle, getCurrentRevision, getLiveCard, RELATION_LABELS,
   type CardRevision } from '../../types/schema';
@@ -48,18 +49,8 @@ export function PublishPreview() {
   const last = project.releases.reduce<typeof project.releases[number] | null>((latest, item) =>
     !latest || latest.version < item.version ? item : latest, null);
   const setNotice = (text: string, error?: boolean) => setMessage({ text, error });
-  const previousCards=new Map(last?.json.cards.map(card=>[card.id,card]));
-  const scopeChanges=last ? [
-    ...[...allowed].flatMap(id=>{
-      const card=getLiveCard(project,id);
-      if(!card)return [];
-      const before=previousCards.get(id);
-      const title=getCardDisplayTitle(card);
-      if(!before)return ['新增公开材料 · '+title];
-      return before.revision.id!==card.current || before.title!==card.title ? ['材料已修订 · '+title] : [];
-    }),
-    ...last.json.cards.filter(card=>!allowed.has(card.id)).map(card=>'本次未批准 · '+(card.title||'未命名材料'))
-  ] : [];
+  const diff = last ? diffPublication(project, last) : null;
+  const diffCount = diff ? diffTotal(diff) : 0;
 
   function cardApproval(id: string, required: boolean) {
     const card = getCard(project, id);
@@ -122,8 +113,14 @@ export function PublishPreview() {
       </details>}
       {candidates.blockers.length > 0 ? <p className="catena-error-text" role="status">请在草稿中移除或修复被阻断的正文引用。</p>
         : pending && <p className="canvas-muted">请批准全部必选正文后冻结发布。</p>}
-      {last && <details><summary>与 V{last.version} 对照 · 公开材料变化 {scopeChanges.length} 项</summary>
-        {scopeChanges.length?<ul>{scopeChanges.map((change,index)=><li key={index}>{change}</li>)}</ul>:<p>两次的公开材料及当前修订一致。</p>}
+      {last && diff && <details><summary>与 V{last.version} 对照 · 公开范围变化 {diffCount} 项</summary>
+        {diffCount ? <ul>
+          {diff.cardsAdded.map((title) => <li key={'add-' + title}>新增公开 · {title}</li>)}
+          {diff.cardsRevised.map((title) => <li key={'rev-' + title}>材料已修订 · {title}</li>)}
+          {diff.cardsRemoved.map((title) => <li key={'drop-' + title}>不再公开 · {title}</li>)}
+          {diff.fieldsChanged.map((change, index) => <li key={'field-' + index}>{change.where} · {change.field}</li>)}
+        </ul> : <p>两次的公开材料及当前修订一致。</p>}
+        <button data-testid="publish-open-review" onClick={() => run('review.open')}>打开完整复核</button>
       </details>}
       {prepared?.error && <p className="catena-error-text" role="alert">{prepared.error}</p>}
       {publicationError && <p className="catena-error-text" role="alert">{publicationError}</p>}

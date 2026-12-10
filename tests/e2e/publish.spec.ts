@@ -110,6 +110,10 @@ test('private and archived direct references are disabled and block publication'
 test('private ZIP restores images, private workspace and published bytes as a separate local project', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('complementary', { name: '画布侧栏' }).getByRole('button', { name: '减少机械重复，不替代思考', exact: true }).click();
+  const revisionCount=page.getByText(/· \d+ 个修订/).first();
+  const revisions=await revisionCount.innerText();
+  await page.getByLabel('显示方式').selectOption('code');
+  await expect(revisionCount).toHaveText(revisions);
   await setImage(page);
   await page.getByRole('button', { name: '预览与发布', exact: true }).click();
   await approveRequired(page);
@@ -135,8 +139,13 @@ test('private ZIP restores images, private workspace and published bytes as a se
   await dialog.getByLabel('选择备份 ZIP').setInputFiles(file);
   await dialog.getByRole('button', { name: '校验并恢复备份' }).click();
   await expect(dialog.getByText('备份已恢复为独立的本地项目')).toBeVisible();
+  const [restored]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'下载 V1 HTML'}).click()]);
+  const html=await downloadText(restored);
+  expect(html).not.toContain('displayFormat');
+  expect(html).not.toContain('PRIVATE-TEST');
   await expect(dialog.getByRole('button', { name: '下载 V1 HTML' })).toBeVisible();
   await dialog.getByRole('button', { name: '关闭项目文件' }).click();
+  await expect(page.locator('.react-flow__node[data-id="C01"] [data-content-format]')).toHaveAttribute('data-content-format','code');
   await expect(page.locator('.react-flow__node[data-id="C01"] img')).toHaveAttribute('src', /^data:image\/png;base64,/);
   await expect(page.locator('.react-flow__node[data-id="PVT"]')).toContainText('PRIVATE-TEST');
 });

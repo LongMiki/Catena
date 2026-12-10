@@ -33,7 +33,9 @@ export function toggleCardSelection(
   const nextIds = current.cardIds.includes(id)
     ? current.cardIds.filter((x) => x !== id)
     : [...current.cardIds, id];
-  return selectCards(project, nextIds);
+  return current.drawingIds?.length
+    ? reconcileSelection(project,{...current,kind:'mixed',cardIds:nextIds})
+    : selectCards(project,nextIds);
 }
 
 export function selectEdge(project: Project, edgeId: string): SelectionState {

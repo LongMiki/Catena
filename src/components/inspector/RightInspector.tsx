@@ -13,6 +13,7 @@ import { UsedPeekPanel } from './UsedPeekPanel';
 
 export type InspectorPeek = { kind: 'trace' | 'used'; id: string } | { kind: 'projection' };
 
+import {rules,resolveFormat} from '../../engines/content';
 function CardFields({ card, run }: { card: Card; run: WorkspaceDispatch }) {
   const revision = getCurrentRevision(card);
   const [upload, setUpload] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
@@ -22,6 +23,10 @@ function CardFields({ card, run }: { card: Card; run: WorkspaceDispatch }) {
     <p className="canvas-muted">{CARD_KINDS[card.kind].label} · {card.rev.length} 个修订</p>
     <TextField label="标题" testId="inspector-card-title" value={card.title} onCommit={(title) => update({ title })} />
     {card.kind !== 'heading' && <>
+      <label>显示方式<select aria-label="显示方式" value={card.displayFormat??'auto'} onChange={e=>run('card.format',{cardId:card.id,value:e.target.value})}>
+        <option value="auto">自动 · {rules[resolveFormat(revision?.body??'')].label}</option>
+        {Object.entries(rules).map(([key,r])=><option key={key} value={key}>{r.label}</option>)}
+      </select></label>
       <TextField label="正文" testId="inspector-card-body" value={revision?.body ?? ''} multiline onCommit={(body) => update({ body })} />
       <TextField label="来源定位" testId="inspector-card-source" value={revision?.source ?? ''} onCommit={(source) => update({ source })} />
       <CardImage asset={revision?.asset} />

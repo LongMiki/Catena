@@ -95,3 +95,23 @@ describe('ReleaseCompiler & Privacy Invariants', () => {
     expect(renderPublicationPreview(project, { ...options, approvedIds: new Set(['PVT']) })).not.toContain('PRIVATE-TEST');
   });
 });
+
+it('opens a project ZIP without display preferences and preserves anchors and frozen output on round trip',()=>{
+  const original=deepClone(demoSeed) as unknown as Project;
+  const legacy=packBackupZip({project:original});
+  const project=unpackBackupZip(legacy).project;
+  expect(project.cards.every(c=>c.displayFormat===undefined)).toBe(true);
+  const release=compileFrozenRelease(project,{
+    approvedIds:new Set(getPublishCandidates(project).direct),
+    approvedHistoryEdgeIds:new Set()
+  });
+  project.releases.push(release);
+  project.cards[0].displayFormat='markdown';
+  const restored=unpackBackupZip(packBackupZip({project})).project;
+  expect(restored.cards[0].displayFormat).toBe('markdown');
+  expect(restored.cards[0].rev).toEqual(original.cards[0].rev);
+  expect(restored.cards[0].current).toBe(original.cards[0].current);
+  expect(restored.relations).toEqual(original.relations);
+  expect(restored.releases[0].html).toBe(release.html);
+  expect(restored.releases[0].json).toEqual(release.json);
+});

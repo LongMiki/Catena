@@ -29,7 +29,8 @@ import {
 } from '../engines/selection';
 import { HistoryStack } from '../engines/history';
 import { changeRelationTypeInPlace, createRelationInPlace, flipRelationInPlace } from '../engines/relations';
-import { compileFrozenRelease, isPublishableImage, sanitizeHttpUrl } from '../engines/compiler';
+import {rules,standaloneUrl,type Format} from '../engines/content';
+import { compileFrozenRelease, isPublishableImage } from '../engines/compiler';
 import { canPublishCard, getPublicationScope, getPublishCandidates } from '../engines/references';
 import { resolvePublicationImages } from '../engines/publicationAssets';
 import {
@@ -47,13 +48,6 @@ function makeAttachment(file: File): AssetMeta {
   return {
     id: uid(), name: file.name || (isPublishableImage(mime) ? '剪贴板图片' : '剪贴板附件'), mime, size: file.size
   };
-}
-
-function pastedUrl(text: string) {
-  const candidate = sanitizeHttpUrl(text);
-  if (!candidate || /\s/.test(candidate)) return '';
-  try { new URL(candidate); return candidate; }
-  catch { return ''; }
 }
 
 function rememberedProject() {
@@ -96,6 +90,7 @@ export interface CatenaStoreState {
   sidebarLibrary: boolean;
   sidebarArchive: boolean;
   collapsedGroupIds: string[];
+  reviewOpen: boolean;
 
   setMode: (mode: WorkspaceMode) => void;
   setSelectionCards: (ids: string[]) => void;
@@ -108,6 +103,7 @@ export interface CatenaStoreState {
   toggleSidebarGroup: (id: string) => void;
 
   addCard: (kind: CardKind, body?: string, pos?: { x: number; y: number }) => string;
+  setDisplayFormat:(id:string,value:string)=>void;
   updateCardBody: (cardId: string, body: string, source?: string, title?: string) => void;
   setCardsArchived: (ids: string[], archived: boolean) => void;
   requestArchive: (ids: string[]) => void;
@@ -134,7 +130,8 @@ export interface CatenaStoreState {
   updateRelation: (id: string, change: { type?: RelationType; note?: string; flip?: boolean }) => void;
   deriveFromSelection: () => string | null;
   addRelatedCard: (id: string) => string | null;
-  duplicateCards: (ids: string[], pos?: {x:number;y:number}, source?: Project) => string[];
+  scaleSelection:(boxes:Record<string,{x:number;y:number;w:number;h:number}>)=>void;
+  duplicateCards: (ids: string[], pos?: {x:number;y:number}, source?: Project, drawings?:string[]) => string[];
   removeRelation: (id: string) => void;
   connectCards: (from: string, to: string, type?: RelationType, note?: string) => string | null;
   projectToReport: (cardIds: string[], sectionId?: string, kind?: BlockKind) => string | null;
@@ -143,6 +140,9 @@ export interface CatenaStoreState {
   freezeRelease: () => Promise<Release | null>;
   setProjectFilesOpen: (open: boolean) => void;
   setOverlay: (overlay: CatenaStoreState['overlay']) => void;
+  setReviewOpen: (open: boolean) => void;
+  markBlocksReviewed: (ids: string[]) => void;
+  reanchorRelation: (id: string) => void;
 
   undo: () => void;
   redo: () => void;
@@ -214,7 +214,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       sidebarLibrary: false, sidebarArchive: false, collapsedGroupIds: [],
       storageStatus: 'saved', storageError: null, storageConflict: false, returnBlockId:null,
       archiveRequest: null,
-      publicationError: null, toastMessage: null, mode: 'canvas'
+      publicationError: null, toastMessage: null, mode: 'canvas', reviewOpen: false
     });
   };
 
@@ -275,6 +275,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     sidebarLibrary: false,
     sidebarArchive: false,
     collapsedGroupIds: [],
+    reviewOpen: false,
 
     setMode: (mode) =>
       set((s) => ({
@@ -351,6 +352,12 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       return id;
     },
 
+    setDisplayFormat:(id,value)=>commit('切换显示方式',draft=>{
+      const card=draft.cards.find(c=>c.id===id&&!c.archived);
+      if(!card)return;
+      if(value==='auto')delete card.displayFormat;
+      else if(Object.hasOwn(rules,value))card.displayFormat=value as Format;
+    }),
     updateCardBody: (cardId, body, source, title) => {
       const card = getLiveCard(get().project, cardId);
       const previous = getCurrentRevision(card);
@@ -435,7 +442,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       const records = files.map((file) => ({
         ...makeAttachment(file), projectId, blob: file, createdAt: at
       }));
-      const url = pastedUrl(text);
+      const url = standaloneUrl(text);
       const inputs: { kind: CardKind; title: string; body: string; source: string; asset: AssetMeta | null }[] =
         records.length ? records.map(({ id, name, mime, size }) => ({
           kind: isPublishableImage(mime) ? 'image' : 'file', title: name, body: '', source: '',
@@ -480,7 +487,11 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
 
     updateBlockField: (id, field, value) => commit('编辑表达块', (draft) => {
       const block: ReportBlock | undefined = draft.report.sections.flatMap((section) => section.blocks).find((item) => item.id === id);
-      if (block && (block[field] ?? '') !== value) block[field] = value;
+      if (block && (block[field] ?? '') !== value) {
+        block[field] = value;
+        // Writing the note is itself a review of it.
+        block.reviewedAt = nowIso();
+      }
     }),
 
     updateBlockRefs: (id, refs) => commit('调整表达引用', (draft) => {
@@ -510,6 +521,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       const block = getAllBlocks(draft).find((item) => item.id === id);
       if (block?.kind !== 'compare' || !block.refs.includes(cardId) || (block.optionNotes?.[cardId] ?? '') === value) return;
       block.optionNotes = { ...block.optionNotes, [cardId]: value };
+      block.reviewedAt = nowIso();
     }),
 
     moveReportBlock: (id, destination) => commit('移动表达块', (draft) => {
@@ -573,8 +585,8 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       if (group && title.trim()) group.title = title.trim();
     }),
     orderCards: (ids, order) => commit('调整叠放顺序', draft => {
-      const sorted = [...draft.cards].sort((a,b) => (a.layer ?? 0) - (b.layer ?? 0));
-      const selected = new Set(ids);
+      const sorted = [...draft.cards,...(draft.drawings??[])].sort((a,b) => (a.layer ?? 0) - (b.layer ?? 0));
+      const selected = new Set([...ids,...(get().selection.drawingIds??[])]);
       if (order === 'front' || order === 'back') {
         const sign = order === 'front' ? 1 : -1;
         sorted.sort((a,b) => sign * (Number(selected.has(a.id)) - Number(selected.has(b.id))));
@@ -609,7 +621,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     },
 
     groupCards: (ids, ungroup = false) => {
-      if (!ids.length) return;
+      if (!ids.length&&!get().selection.drawingIds?.length) return;
       const groupId = ungroup ? null : uid();
       commit(ungroup ? '解除分组' : '创建分组', (draft) => {
         if (groupId) draft.groups.push({ id: groupId, title: '未命名分组' });
@@ -716,12 +728,32 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       return cardId;
     },
 
-    duplicateCards: (ids, pos, source) => {
+    scaleSelection: boxes=>{
+      const {project,selection}=get();
+      if(Object.values(boxes).some(b=>!Object.values(b).every(Number.isFinite)||b.w<=0||b.h<=0))return;
+      if(project.cards.some(c=>boxes[c.id]&&c.locked)||project.drawings?.some(d=>boxes['drawing:'+d.id]&&d.source))return;
+      commit('等比缩放选区',draft=>{
+        for(const c of draft.cards)if(boxes[c.id]&&selection.cardIds.includes(c.id))Object.assign(c,boxes[c.id]);
+        for(const d of draft.drawings??[]){
+          const box=boxes['drawing:'+d.id];
+          if(!box||!selection.drawingIds?.includes(d.id))continue;
+          const factor=box.w/d.w;
+          if(d.kind==='text')d.fontSize*=factor;
+          Object.assign(d,box);
+        }
+      },selection);
+    },
+    duplicateCards: (ids, pos, source, drawingIds=[]) => {
       const project = source ?? get().project;
       if (project.id !== get().project.id) return [];
       const originals = project.cards.filter(c => ids.includes(c.id) && !c.archived);
-      const dx = pos ? pos.x - Math.min(...originals.map(c=>c.x)) : 24;
-      const dy = pos ? pos.y - Math.min(...originals.map(c=>c.y)) : 24;
+      const shapes=(project.drawings??[]).filter(d=>drawingIds.includes(d.id));
+      const objects=[...originals,...shapes];
+      if(!objects.length)return [];
+      const dx = pos ? pos.x - Math.min(...objects.map(c=>c.x)) : 24;
+      const dy = pos ? pos.y - Math.min(...objects.map(c=>c.y)) : 24;
+      const groups=project.groups.filter(g=>objects.filter(o=>o.group===g.id).length>1);
+      const groupMap=new Map(groups.map(g=>[g.id,uid()]));
       const cardMap = new Map<string,string>(), revisions = new Map<string,string>();
       const copies = [...new Set(ids)].flatMap((id) => {
         const card = getLiveCard(project, id);
@@ -730,17 +762,35 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
         const copyId = uid();
         cardMap.set(card.id,copyId);
         card.rev.forEach(r=>revisions.set(r.id,uid()));
-        return [{ ...card, group: null, id: copyId, x: card.x + dx, y: card.y + dy, current: revisions.get(card.current)!,
+        return [{ ...card, group: groupMap.get(card.group??'')??null, id: copyId, x: card.x + dx, y: card.y + dy, current: revisions.get(card.current)!,
           rev: card.rev.map(r => ({...r,id:revisions.get(r.id)!,previousRevisionId:r.previousRevisionId ? revisions.get(r.previousRevisionId) ?? null : null})) }];
       });
       const cardIds = copies.map((card) => card.id);
-      if (cardIds.length) commit('创建独立副本', (draft) => {
+      const shapeMap=new Map(shapes.map(d=>[d.id,uid()]));
+      const sets=new Map<string,string>();
+      const remap=(id?:string)=>{
+        if(!id)return undefined;
+        if(!sets.has(id))sets.set(id,uid());
+        return sets.get(id);
+      };
+      const clones=shapes.map(d=>({...d,id:shapeMap.get(d.id)!,x:d.x+dx,y:d.y+dy,
+        group:groupMap.get(d.group??'')??null,assembly:remap(d.assembly),instanceSet:remap(d.instanceSet),
+        source:d.source?(shapeMap.get(d.source)??d.source):undefined,
+        points:d.points.map(p=>{
+          if(!p.binding)return {...p};
+          const id=p.binding.id,shape=shapeMap.get(id.slice(8));
+          const target=id.startsWith('drawing:')&&shape?'drawing:'+shape:cardMap.get(id)??id;
+          return {...p,binding:{...p.binding,id:target}};
+        })}));
+      if (cardIds.length||clones.length) commit('创建独立副本', (draft) => {
+        draft.groups.push(...groups.map(g=>({...g,id:groupMap.get(g.id)!})));
+        if(clones.length)(draft.drawings??=[]).push(...clones);
         draft.cards.push(...copies);
         for (const r of project.relations) if (cardMap.has(r.from) && cardMap.has(r.to)) {
           draft.relations.push({...r,id:uid(),from:cardMap.get(r.from)!,to:cardMap.get(r.to)!,based:r.based ? revisions.get(r.based)! : null});
         }
       },
-        { kind: 'cards', cardIds, edgeId: null, blockId: null });
+        {...EMPTY_SELECTION,kind:'mixed',cardIds,drawingIds:clones.map(d=>d.id)});
       return cardIds;
     },
 
@@ -803,6 +853,27 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
 
     setProjectFilesOpen: (projectFilesOpen) => set(projectFilesOpen ? { projectFilesOpen, overlay: null } : { projectFilesOpen }),
     setOverlay: (overlay) => set({ overlay }),
+    setReviewOpen: (reviewOpen) => set(reviewOpen ? { reviewOpen, overlay: null } : { reviewOpen }),
+
+    markBlocksReviewed: (ids) => {
+      const targets = new Set(ids);
+      if (!targets.size) return;
+      commit('复核作者说明', (draft) => {
+        for (const block of getAllBlocks(draft)) {
+          if (targets.has(block.id)) block.reviewedAt = nowIso();
+        }
+      });
+    },
+
+    reanchorRelation: (id) => {
+      const edge = get().project.relations.find((relation) => relation.id === id);
+      if (!edge || edge.type !== 'derived_from') return;
+      commit('重新锚定来源修订', (draft) => {
+        const target = draft.relations.find((relation) => relation.id === id);
+        const revision = getCurrentRevision(getLiveCard(draft, target?.to ?? ''));
+        if (target && revision && target.based !== revision.id) target.based = revision.id;
+      });
+    },
 
     toggleApproval: (cardId) =>
       set((s) => {

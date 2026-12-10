@@ -27,7 +27,9 @@ import './canvas.css';
 
 type GroupNode = Node<{ label: string }, 'group'>;
 type CanvasNode = CardNode | GroupNode | ShapeNode;
+import {SelectionFrame,frameItems,bounds,type Box} from './SelectionFrame';
 type Command = WorkspaceCommand & {
+  boxes?:Record<string,Box>;
   positions?: Record<string, XYPosition>;
   connection?: Connection;
   returnFocus?: boolean;
@@ -128,7 +130,7 @@ function CanvasSurface() {
     setGuides(next);
   };
   const root = useRef<HTMLDivElement>(null);
-  const copied = useRef<{token:string;project:Project;ids:string[]} | null>(null);
+  const copied = useRef<{token:string;project:Project;ids:string[];drawings:string[]} | null>(null);
   const pointer = useRef<XYPosition | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const menuElement = useRef<HTMLDivElement>(null);
@@ -197,6 +199,11 @@ function CanvasSurface() {
   const dragOrigin = useRef<{ x: number; y: number; positions: Map<string, XYPosition> } | null>(null);
   /** Captured at pointer down, before React Flow's drag activation distance. */
   const pressRef = useRef<{ x: number; y: number; positions: Map<string, XYPosition> } | null>(null);
+  const fixedAxis = useRef<'x'|'y'|null>(null);
+  const constrain = (id:string, position:XYPosition):XYPosition => {
+    const axis=fixedAxis.current, start=pressRef.current?.positions.get(id);
+    return axis && start ? {...position,[axis]:start[axis]} : position;
+  };
   /**
    * Layout effect, not effect: the rebuild must land before paint, otherwise the
    * stale pre-drag transform is painted for one frame when a drag ends.
@@ -227,6 +234,7 @@ function CanvasSurface() {
     run: (state, details) => run(state, details ?? {})
   });
   const hasCards = (state: State) => state.selection.cardIds.length > 0;
+  const hasObjects=(state:State)=>hasCards(state)||!!state.selection.drawingIds?.length;
   const singleCard = (state: State) => state.selection.cardIds.length === 1;
   const fitCards = () => Boolean(baseNodes.length);
   const plain = (key: string, shift = false) => (event: KeyboardEvent) =>
@@ -284,27 +292,28 @@ function CanvasSurface() {
       if (details.positions) state.moveCards(details.positions,details.groupId);
     }),
     action('capture.file', '添加文件', () => fileInput.current?.click()),
-    action('card.copySelection', '复制所选卡', state => {
-      copied.current = {token:crypto.randomUUID(),project:state.project,ids:[...state.selection.cardIds]};
-    },hasCards),
+    action('selection.scale','等比缩放选区',(state,{boxes})=>{if(boxes)state.scaleSelection(boxes);}),
+    action('card.copySelection', '复制选区', state => {
+      copied.current = {token:crypto.randomUUID(),project:state.project,ids:[...state.selection.cardIds],drawings:state.selection.drawingIds??[]};
+    },hasObjects),
     action('card.pasteSelection','粘贴卡片副本',(state) => {
       const data = copied.current, rect = root.current?.getBoundingClientRect();
-      if (data && rect && data.project.id === state.project.id) state.duplicateCards(data.ids,flow.screenToFlowPosition(pointer.current ?? {x:rect.left+rect.width/2,y:rect.top+rect.height/2}),data.project);
+      if (data && rect && data.project.id === state.project.id) state.duplicateCards(data.ids,flow.screenToFlowPosition(pointer.current ?? {x:rect.left+rect.width/2,y:rect.top+rect.height/2}),data.project,data.drawings);
     }),
     action('relation.reconnect','调整连线端点',(state,{edgeId,connection}) => {
       if (edgeId && connection) state.reconnectRelation(edgeId,connection.source,connection.target);
     }),
-    action('card.paste', '粘贴捕获', (state, { clipboard }) => {
+    action('card.paste', '粘贴捕获', (state, { clipboard,pos }) => {
       if (!clipboard) return;
       setPasteError('');
       setMessage('');
       const bounds = root.current?.getBoundingClientRect();
       if (!bounds) return;
       const center = flow.screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
-      const position = { x: center.x - 125, y: center.y - 86 };
+      const position = pos ? {...pos} : { x: center.x - 125, y: center.y - 86 };
       const columns = clipboard.files.length > 1 ? 2 : 1;
       const rows = Math.ceil(Math.max(1, clipboard.files.length) / columns);
-      while (state.project.cards.some((card) => !card.archived &&
+      while (!pos && state.project.cards.some((card) => !card.archived &&
         card.x < position.x + 274 * columns - 24 && card.x + card.w > position.x &&
         card.y < position.y + 196 * rows - 24 && card.y + card.h > position.y)) position.y += 196;
       const oversized = clipboard.files.filter(file=>file.size > 3 * 1024 * 1024);
@@ -359,16 +368,29 @@ function CanvasSurface() {
       const id = details.edgeId ?? state.selection.edgeId;
       if (id) state.updateRelation(id, { flip: true });
     }, (state) => state.selection.kind === 'edge', '', undefined, true),
-    action('group.create', '分组', (state) => state.groupCards(state.selection.cardIds), hasCards, 'G', plain('g')),
+    action('group.create', '分组', (state) => state.groupCards(state.selection.cardIds), hasObjects, 'G / Ctrl/⌘ G',
+      event=>!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='g'),
     action('group.ungroup', '解除分组', (state) => state.groupCards(state.selection.cardIds, true),
-      (state) => state.selection.cardIds.some((id) => getLiveCard(state.project, id)?.group),
+      (state) => state.selection.cardIds.some((id) => getLiveCard(state.project, id)?.group)||!!state.project.drawings?.some(d=>d.group&&state.selection.drawingIds?.includes(d.id)),
       'Ctrl/⌘ Shift G', (event) => isModifier(event) && event.shiftKey && event.key.toLowerCase() === 'g'),
     action('card.width', '调整卡宽', (state, details) => state.layoutCards(details.cardId ? [details.cardId] : state.selection.cardIds, { w: Number(details.value) })),
     action('card.lock', '锁定或解锁位置', state => state.layoutCards(state.selection.cardIds, { locked: !state.selection.cardIds.every(id => getLiveCard(state.project,id)?.locked) }), hasCards),
     action('group.assign', '移入分组', (state, details) => state.layoutCards(state.selection.cardIds, { group: details.groupId || null })),
     action('group.rename', '重命名分组', (state, details) => state.renameGroup(details.groupId ?? '', details.value ?? '')),
-    ...(['front','back','up','down'] as const).map((order,i) => action('layer.'+order, ['置顶','置底','前移一层','后移一层'][i], state => state.orderCards(state.selection.cardIds,order), hasCards)),
-    action('view.actual', '实际大小', () => { void flow.zoomTo(1); }),
+    ...(['front','back','up','down'] as const).map((order,i) => action('layer.'+order, ['置顶','置底','前移一层','后移一层'][i], state => state.orderCards(state.selection.cardIds,order), hasObjects)),
+    ...['左对齐','水平居中','右对齐','顶对齐','垂直居中','底对齐'].map((label,index)=>action('selection.align'+index,label,state=>{
+      const items=frameItems(baseNodes,state.project.drawings);
+      if(items.length<2)return;
+      const all=bounds(items),fraction=(index%3)/2;
+      state.moveCards(Object.fromEntries(items.map(item=>{
+        const box=bounds([item]),raw=item.stored??item;
+        return [item.id,index<3
+          ? {x:raw.x+all.x-box.x+(all.w-box.w)*fraction,y:raw.y}
+          : {x:raw.x,y:raw.y+all.y-box.y+(all.h-box.h)*fraction}];
+      })));
+    },state=>state.selection.cardIds.length+(state.selection.drawingIds?.length??0)>1,'',undefined,true)),
+    action('view.actual', '实际大小', () => { void flow.zoomTo(1); },undefined,'Shift 0',
+      event=>event.shiftKey&&!isModifier(event)&&!event.altKey&&event.code==='Digit0'),
     action('view.guides', '切换参考线', () => setGuidesEnabled(!guidesEnabled)),
     action('view.fitAll', '适应画布', () => {
       const cards=project.cards.filter(c=>!c.archived).map(c=>({...c,h:heights[c.id]??c.h}));
@@ -401,8 +423,9 @@ function CanvasSurface() {
       if (id) { setFocus(null); setReveal(id); setEditing(id); }
     }, singleCard, 'Ctrl/⌘ Enter', (event) => isModifier(event) && !event.shiftKey && !event.altKey && event.key === 'Enter'),
     action('card.duplicate', '创建独立副本', (state) => {
-      if (state.duplicateCards(state.selection.cardIds).length) setFocus(null);
-    }, hasCards, 'Ctrl/⌘ D', (event) => isModifier(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd'),
+      state.duplicateCards(state.selection.cardIds,undefined,undefined,state.selection.drawingIds);
+      setFocus(null);
+    }, hasObjects, 'Ctrl/⌘ D', (event) => isModifier(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd'),
     ...(['left','right','top','bottom','centerX','centerY','spaceX','spaceY'] as const).map((mode,i) => action('arrange.' + mode,
       ['左对齐','右对齐','顶对齐','底对齐','水平居中','垂直居中','横向等距','纵向等距'][i], state => {
         const cards = state.project.cards.filter(card => state.selection.cardIds.includes(card.id)).map(card=>({...card,h:heights[card.id] ?? card.h}));
@@ -537,6 +560,7 @@ function CanvasSurface() {
     if (!surface) return;
     const onPress = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      fixedAxis.current=null;
       pressRef.current = {
         x: event.clientX,
         y: event.clientY,
@@ -544,7 +568,19 @@ function CanvasSurface() {
       };
     };
     surface.addEventListener('pointerdown', onPress, true);
-    return () => surface.removeEventListener('pointerdown', onPress, true);
+    const track=(event:globalThis.MouseEvent)=>{
+      const start=pressRef.current;
+      fixedAxis.current=start && event.shiftKey
+        ? Math.abs(event.clientX-start.x)>=Math.abs(event.clientY-start.y)?'y':'x'
+        : null;
+    };
+    window.addEventListener('mousemove',track,true);
+    window.addEventListener('mouseup',track,true);
+    return () => {
+      surface.removeEventListener('pointerdown',onPress,true);
+      window.removeEventListener('mousemove',track,true);
+      window.removeEventListener('mouseup',track,true);
+    };
   }, []);
 
   useEffect(() => {
@@ -584,7 +620,9 @@ function CanvasSurface() {
      * this update is what actually moves the card under the cursor. Dropping them
      * (an earlier attempt) made the card stand still until the drop.
      */
-    setNodes((current) => applyNodeChanges(changes, current));
+    const projected=changes.map(change=>change.type==='position' && change.dragging && change.position
+      ? {...change,position:constrain(change.id,change.position)} : change);
+    setNodes((current) => applyNodeChanges(projected, current));
     const sizes = changes.flatMap(change => change.type === 'dimensions' && change.dimensions && !change.id.startsWith('group:') && !change.id.startsWith('drawing:')
       ? [[change.id,change.dimensions.height] as const] : []);
     if (sizes.length) setHeights(previous => sizes.some(([id,h])=>previous[id]!==h)
@@ -642,7 +680,6 @@ function CanvasSurface() {
 
   const commitDrag = (moved: CanvasNode[], pointer: { x: number; y: number } | null) => {
     const origin = pressRef.current ?? dragOrigin.current;
-    pressRef.current = null;
     dragOrigin.current = null;
     const delta = origin && pointer
       ? {
@@ -653,7 +690,8 @@ function CanvasSurface() {
     const next: Record<string, XYPosition> = {};
     const base = new Map(baseRef.current.map((item) => [item.id, item]));
     const single = moved.length === 1;
-    for (const item of moved) {
+    for (const raw of moved) {
+      const item={...raw,position:constrain(raw.id,raw.position)};
       if (item.type === 'group') {
         const initial = base.get(item.id)?.position;
         if (!initial) continue;
@@ -664,13 +702,15 @@ function CanvasSurface() {
           next['drawing:'+d.id]={x:d.x+item.position.x-initial.x,y:d.y+item.position.y-initial.y};
       } else if (!item.parentId && delta && origin?.positions.has(item.id)) {
         const start = origin.positions.get(item.id)!;
-        const absolute = { x: start.x + delta.x, y: start.y + delta.y };
-        next[item.id] = single ? snapToGuides({ ...item, position: absolute }, moved) : absolute;
+        const absolute = constrain(item.id,{ x: start.x + delta.x, y: start.y + delta.y });
+        next[item.id] = constrain(item.id,single ? snapToGuides({ ...item, position: absolute }, moved) : absolute);
       } else {
         const parent = item.parentId ? base.get(item.parentId)?.position : undefined;
         next[item.id] = { x: item.position.x + (parent?.x ?? 0), y: item.position.y + (parent?.y ?? 0) };
       }
     }
+    pressRef.current=null;
+    fixedAxis.current=null;
     draggingRef.current = false;
     applyGuides({ vx: null, hy: null, snapX: null, snapY: null });
     const drawings=(project.drawings??[]).filter(d=>next['drawing:'+d.id]).map(d=>({...d,...next['drawing:'+d.id]}));
@@ -693,7 +733,10 @@ function CanvasSurface() {
       return;
     }
     const others = nodes.filter((item) => item.type === 'card' && item.id !== node.id && !item.parentId);
-    applyGuides(computeGuides(node, others, 6 / Math.max(viewport.zoom, 0.2)));
+    const guides=computeGuides({...node,position:constrain(node.id,node.position)}, others, 6 / Math.max(viewport.zoom, 0.2));
+    if(fixedAxis.current==='x') applyGuides({...guides,vx:null,snapX:null});
+    else if(fixedAxis.current==='y') applyGuides({...guides,hy:null,snapY:null});
+    else applyGuides(guides);
   };
 
   function showMenu(clientX: number, clientY: number, target: Partial<Menu>) {
@@ -735,16 +778,25 @@ function CanvasSurface() {
     <main className="canvas-workspace">
       <LeftSidebar run={run} />
       <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root}
+        style={{'--canvas-zoom':viewport.zoom} as React.CSSProperties}
         onPointerMove={event=>{pointer.current={x:event.clientX,y:event.clientY};}} onPointerLeave={()=>{pointer.current=null;}}
         tabIndex={0} aria-label="空间画布" data-testid="canvas-surface" data-workspace-focus onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes(CARD_KIND_MIME) && !event.dataTransfer.types.includes('Files')) return;
+        if (!event.dataTransfer.types.includes(CARD_KIND_MIME) && !event.dataTransfer.types.some(t=>['Files','text/plain','text/uri-list'].includes(t))) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
       }} onDrop={(event) => {
         const svg=Array.from(event.dataTransfer.files).find(file=>file.name.toLowerCase().endsWith('.svg'));
         if(svg){event.preventDefault();void studio.importFile(svg,flow.screenToFlowPosition({x:event.clientX,y:event.clientY}));return;}
         const kind = event.dataTransfer.getData(CARD_KIND_MIME);
-        if (!Object.hasOwn(CARD_KINDS, kind)) return;
+        if (!Object.hasOwn(CARD_KINDS, kind)) {
+          if(event.target instanceof Element&&isTextEditingElement(event.target))return;
+          const text=event.dataTransfer.getData('text/plain')||event.dataTransfer.getData('text/uri-list');
+          const files=Array.from(event.dataTransfer.files);
+          if(!text&&!files.length)return;
+          event.preventDefault();
+          run('card.paste',{clipboard:{text,files},pos:flow.screenToFlowPosition({x:event.clientX,y:event.clientY})});
+          return;
+        }
         event.preventDefault();
         run('note.new', { cardKind: kind as keyof typeof CARD_KINDS,
           pos: flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }) });
@@ -757,9 +809,10 @@ function CanvasSurface() {
           defaultViewport={savedView} panOnScroll zoomOnScroll={false}
           onMoveEnd={(_, view) => { if (!focus) try { localStorage.setItem('catena.viewport.' + project.id, JSON.stringify(view)); } catch { /* Optional preference */ } }}
           fitView={fitOnMount} fitViewOptions={{ padding: 0.18, maxZoom: 1 }} minZoom={0.12} maxZoom={2.6}
-          zoomOnDoubleClick={false} selectionKeyCode="Shift" multiSelectionKeyCode="Shift"
+          elevateNodesOnSelect={false} zoomOnDoubleClick={false} selectionKeyCode={null} multiSelectionKeyCode="Shift"
           selectionMode={SelectionMode.Partial} deleteKeyCode={null}
-          panActivationKeyCode={null} panOnDrag
+          selectionOnDrag={tool==='select'&&!spacePan}
+          panActivationKeyCode={null} panOnDrag={tool==='hand'||spacePan?true:[1]}
           nodesDraggable={!spacePan && tool === 'select'}
           nodesConnectable={!spacePan && tool !== 'hand'}
           elementsSelectable={!spacePan && tool !== 'hand'}
@@ -784,6 +837,11 @@ function CanvasSurface() {
           <Background gap={22} color="#d8d5cc" size={1.15} />
         </ReactFlow>
         {studio.layer}
+        {!editing && (selection.cardIds.length+(selection.drawingIds?.length??0)>1) &&
+          <SelectionFrame items={frameItems(nodes,project.drawings)} view={viewport}
+            disabled={project.cards.some(c=>c.locked&&selection.cardIds.includes(c.id))||
+              !!project.drawings?.some(d=>d.source&&selection.drawingIds?.includes(d.id))}
+            apply={boxes=>run('selection.scale',{boxes})}/>}
         {dropGroup && <div className="canvas-notice" role="status">松手移入「{project.groups.find(group=>group.id===dropGroup)?.title}」</div>}
         {guides.vx !== null && <div className="canvas-guide canvas-guide-v" aria-hidden="true"
           style={{ left: guides.vx * viewport.zoom + viewport.x }} />}
@@ -848,7 +906,7 @@ function CanvasSurface() {
           </>}
         </div>}
       </div>
-      {selection.kind==='mixed'?<aside className="canvas-inspector catena-right-inspector" aria-label="混合选区"><h2>选区布局</h2><p>{selection.cardIds.length} 张卡片 · {selection.drawingIds?.length} 个图形</p>{button('group.create')}{button('group.ungroup')}<ProjectionPanel project={project} cardIds={selection.cardIds} drawingIds={selection.drawingIds} run={run}/></aside>:studio.inspector || <RightInspector run={run} peek={peek} />}
+      {selection.kind==='mixed'?<aside className="canvas-inspector catena-right-inspector" aria-label="混合选区"><h2>选区布局</h2><p>{selection.cardIds.length} 张卡片 · {selection.drawingIds?.length} 个图形</p><div className="selection-layout">{['group.create','group.ungroup',...Array.from({length:6},(_,i)=>'selection.align'+i),'layer.front','layer.up','layer.down','layer.back'].map(id=>button(id))}</div><ProjectionPanel project={project} cardIds={selection.cardIds} drawingIds={selection.drawingIds} run={run}/></aside>:studio.inspector || <RightInspector run={run} peek={peek} />}
     </main>
   </CanvasCommands.Provider>;
 }

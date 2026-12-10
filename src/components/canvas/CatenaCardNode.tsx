@@ -2,7 +2,7 @@ import { NodeResizeControl, Handle, Position, type Node, type NodeProps } from '
 import { createContext, useContext, useState } from 'react';
 import { ArrowUpRight, CornerUpLeft, Lock } from 'lucide-react';
 import { isCompositionKey } from '../../engines/actions';
-import { sanitizeHttpUrl } from '../../engines/compiler';
+import {CardContent} from './CardContent';
 import { useCardImage } from '../workspace/cardMedia';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, getCurrentRevision, type Card } from '../../types/schema';
@@ -73,11 +73,11 @@ export function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<C
     state.selection.kind === 'cards' && state.selection.cardIds.includes(card.id));
   const revision = getCurrentRevision(card);
   const image = useCardImage(revision?.asset);
-  const url = sanitizeHttpUrl(revision?.source) || sanitizeHttpUrl(revision?.body);
+
   const label = CARD_KINDS[card.kind].label;
 
   return (
-    <article aria-label={card.title || label} data-testid={`canvas-card-${card.id}`}
+    <article data-locked={Boolean(card.locked)} aria-label={card.title || label} data-testid={`canvas-card-${card.id}`}
       style={{minHeight: Math.max(card.h, editing ? 165 : 76)}}
       className={`canvas-card kind-${card.kind}${isSelected ? ' is-selected' : ''}${card.private ? ' is-private' : ''}`}
       onDoubleClick={(event) => {
@@ -96,9 +96,7 @@ export function CatenaCardNode({ data: { card, editing, drifted } }: NodeProps<C
             {image && <img src={image} alt={revision?.asset?.name ?? label} draggable={false} />}
             {card.kind === 'image' && !image && <span className="canvas-muted">图片不可预览</span>}
             {card.kind === 'file' && revision?.asset && <div>{revision.asset.name} · {revision.asset.size} B</div>}
-            {card.kind === 'link' && url && <a className="nodrag" href={url} target="_blank" rel="noopener noreferrer"
-              onClick={(event) => event.stopPropagation()}>{url}</a>}
-            {revision?.body && <p className="canvas-card-text">{revision.body}</p>}
+            <CardContent body={revision?.body??''} source={revision?.source??''} override={card.displayFormat} bookmarkCard={card.kind==='link'}/>
             {!revision?.body && !image && <span className="canvas-muted">双击编辑</span>}
           </div>
           <div className="canvas-card-footer nodrag">
