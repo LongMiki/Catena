@@ -242,6 +242,7 @@ export function useDrawingStudio() {
   }}/>;
   const inspector=selected.length>0 && <aside className="canvas-inspector catena-right-inspector" aria-label="图形属性">
     <h2>{item?.source?'实例属性':item?.master?'主组件属性':'图形属性'}</h2>
+    <p className="inspector-hint">研究图：在画布上同时选中卡片与图形，再「转换表达」生成图文块。</p>
     <div className="selection-layout">{['group.create','group.ungroup',...selected.length>1?Array.from({length:6},(_,i)=>'selection.align'+i):[],'layer.front','layer.up','layer.down','layer.back'].map(id=>{
       const a=ACTION_REGISTRY.get(id);
       return a&&<button key={id} disabled={!a.available(useCatenaStore.getState())} onClick={()=>ACTION_REGISTRY.execute(id,useCatenaStore.getState())}>{a.label}</button>;
