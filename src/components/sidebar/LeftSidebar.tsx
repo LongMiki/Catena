@@ -1,9 +1,15 @@
 import { useState, type DragEvent } from 'react';
-import { ArchiveRestore, ChevronDown, ChevronRight, Lock, Search } from 'lucide-react';
+import { ArchiveRestore, Boxes, Check, ChevronDown, ChevronRight, FileText, Files, HelpCircle, Image,
+  Layers, Link2, ListTree, Lock, Quote, Search, Sparkles, StickyNote, Type, type LucideIcon } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
-import { CARD_KINDS, BLOCK_LABELS, getCardDisplayTitle, getCurrentRevision, type Card } from '../../types/schema';
+import { CARD_KINDS, BLOCK_LABELS, getCardDisplayTitle, getCurrentRevision, type Card, type CardKind } from '../../types/schema';
 import { CARD_KIND_MIME, CARD_REF_MIME, type WorkspaceDispatch } from '../workspace/workspaceActions';
 import { EmptyState } from '../workspace/EmptyState';
+
+const KIND_ICONS: Record<CardKind, LucideIcon> = {
+  fragment: StickyNote, source: Quote, image: Image, link: Link2, file: FileText,
+  insight: Sparkles, question: HelpCircle, option: Layers, decision: Check, heading: Type
+};
 
 function dragItem(event: DragEvent, mime: string, value: string) {
   event.dataTransfer.setData(mime, value);
@@ -43,8 +49,12 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
 
   return <aside className="catena-left-sidebar" aria-label={isCanvas ? '画布侧栏' : 'Aurea 侧栏'}>
     <div className="catena-side-tabs" aria-label="侧栏视图">
-      <button data-testid="sidebar-outline" aria-pressed={!library} onClick={() => { run('sidebar.outline'); setQuery(''); }}>{isCanvas ? '图层' : '章节大纲'}</button>
-      <button data-testid="sidebar-library" aria-pressed={library} onClick={() => { run('sidebar.library'); setQuery(''); }}>{isCanvas ? '组件库' : '可引用材料库'}</button>
+      <button data-testid="sidebar-outline" aria-pressed={!library} onClick={() => { run('sidebar.outline'); setQuery(''); }}>
+        {isCanvas ? <><Layers size={12} aria-hidden="true" />图层</> : <><ListTree size={12} aria-hidden="true" />章节大纲</>}
+      </button>
+      <button data-testid="sidebar-library" aria-pressed={library} onClick={() => { run('sidebar.library'); setQuery(''); }}>
+        {isCanvas ? <><Boxes size={12} aria-hidden="true" />组件库</> : <><Files size={12} aria-hidden="true" />可引用材料库</>}
+      </button>
     </div>
     {(!library && isCanvas || library && !isCanvas) && <label className="catena-side-search">
       <Search size={14} /><input aria-label={isCanvas ? '搜索图层' : '搜索材料'} placeholder={isCanvas ? '搜索图层' : '搜索材料'}
@@ -84,9 +94,14 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       </EmptyState>}
     </>}
     {isCanvas && library && <div className="catena-library-grid">
-      {Object.entries(CARD_KINDS).map(([kind, definition]) => <button key={kind} data-testid={`component-${kind}`} data-kind={kind} draggable
-        onDragStart={(event) => dragItem(event, CARD_KIND_MIME, kind)}
-        onClick={() => run('note.new', { cardKind: kind as keyof typeof CARD_KINDS })}>{definition.label}</button>)}
+      {Object.entries(CARD_KINDS).map(([kind, definition]) => {
+        const Icon = KIND_ICONS[kind as CardKind];
+        return <button key={kind} data-testid={`component-${kind}`} data-kind={kind} draggable
+          onDragStart={(event) => dragItem(event, CARD_KIND_MIME, kind)}
+          onClick={() => run('note.new', { cardKind: kind as keyof typeof CARD_KINDS })}>
+          <Icon size={14} aria-hidden="true" /><span>{definition.label}</span>
+        </button>;
+      })}
     </div>}
     {!isCanvas && !library && <>
       <button className="catena-layer-name" onClick={() => run('report.selectDocument')}>{project.report.title || '未命名成果'}</button>

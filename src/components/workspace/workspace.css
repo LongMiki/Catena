@@ -180,6 +180,51 @@
 /* ---------- Inspector chrome ---------- */
 .canvas-workspace .catena-inspector-actions { gap: 4px; }
 .canvas-workspace .catena-inspector-actions button { height: var(--control-h); font-size: 11.5px; border-radius: var(--radius-control); }
+
+/* Inspector shell: header + labelled bands, one rhythm for every selection. */
+.inspector-shell { padding: 0; }
+.inspector-head {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px; padding: 14px 14px 10px; background: var(--panel); border-bottom: 1px solid var(--line-soft);
+}
+.inspector-head h2 { margin: 0; font: 600 15px/1.35 var(--font-sans); letter-spacing: -0.01em; }
+.inspector-meta { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.inspector-head .canvas-close { position: static; flex: none; }
+.inspector-body { padding: 2px 14px 22px; }
+.inspector-group { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.inspector-group:first-child { border-top: 0; padding-top: 6px; }
+.inspector-group h3 {
+  margin: 0 0 8px; font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--muted);
+}
+.inspector-fields { display: grid; gap: 8px; }
+.inspector-shell label { margin: 0; gap: 4px; font-size: 10.5px; }
+.inspector-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.inspector-actions button { height: var(--control-h); padding: 0 8px; font-size: 11.5px; }
+.inspector-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.inspector-actions button svg { flex: none; opacity: .75; }
+.inspector-actions button.is-danger { color: var(--accent); grid-column: span 2; }
+.inspector-actions button.is-danger:hover:not(:disabled) { background: var(--soft); }
+.inspector-actions button.is-danger svg { opacity: .9; }
+.inspector-shell input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; background: none; }
+.inspector-shell .file-field { position: relative; display: grid; gap: 4px; }
+.inspector-shell .file-button {
+  display: inline-flex; align-items: center; justify-content: center; height: var(--control-h); padding: 0 10px;
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-control); color: var(--muted); font-size: 11px;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+.inspector-shell .file-field:hover .file-button { background: var(--soft); border-color: var(--accent-line); color: var(--accent); }
+.inspector-details { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.inspector-details > summary { cursor: pointer; color: var(--muted); font-size: 11px; }
+.inspector-details .inspector-fields { margin-top: 8px; }
+.inspector-hint { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.inspector-block .catena-block-operations { margin-top: 10px; }
+.inspector-fields .catena-reference-picker { margin: 0; }
+.inspector-source-link {
+  display: flex; align-items: center; justify-content: flex-start; gap: 5px; width: 100%;
+  height: var(--control-h); padding: 0 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-color: var(--line-soft); background: var(--paper); color: var(--ink); font-size: 11px; text-align: left;
+}
+.inspector-source-link:hover:not(:disabled) { background: var(--panel); border-color: var(--line); }
 .canvas-workspace .catena-overview { row-gap: 0; }
 .canvas-workspace .catena-overview dt, .canvas-workspace .catena-overview dd {
   margin: 0; padding: 7px 0; font-size: 11.5px; border-bottom: 1px solid var(--line-soft);
@@ -194,7 +239,9 @@
 }
 .canvas-workspace .catena-report-toolbar button {
   height: var(--control-h); border-color: transparent; background: transparent; font-size: 11.5px; border-radius: var(--radius-control);
+  display: inline-flex; align-items: center; gap: 5px;
 }
+.canvas-workspace .catena-report-toolbar button svg { flex: none; opacity: .7; }
 .canvas-workspace .catena-report-block { position: relative; }
 /* The block select control is an editing affordance, not document content:
    reveal it on hover instead of printing it above every block. */
@@ -212,3 +259,24 @@
   flex: none; padding: 1px 4px; border-radius: 4px; font-size: 9px; letter-spacing: .06em;
   color: var(--muted); background: var(--paper); border: 1px solid var(--line-soft);
 }
+
+/* ---------- Icon + label rows ---------- */
+.canvas-workspace .catena-side-tabs button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+}
+.canvas-workspace .catena-side-tabs button svg { flex: none; opacity: .8; }
+.canvas-workspace .catena-library-grid button {
+  min-height: var(--control-h); padding: 0 10px; border-radius: var(--radius-control);
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px; text-align: left;
+}
+.canvas-workspace .catena-library-grid button::before { display: none; }
+.canvas-workspace .catena-library-grid button svg { flex: none; color: var(--line-strong); }
+.canvas-workspace .catena-library-grid button[data-kind="source"] svg { color: var(--kind-source); }
+.canvas-workspace .catena-library-grid button[data-kind="image"] svg { color: var(--kind-image); }
+.canvas-workspace .catena-library-grid button[data-kind="link"] svg { color: var(--kind-link); }
+.canvas-workspace .catena-library-grid button[data-kind="file"] svg { color: var(--kind-file); }
+.canvas-workspace .catena-library-grid button[data-kind="insight"] svg { color: var(--kind-insight); }
+.canvas-workspace .catena-library-grid button[data-kind="question"] svg { color: var(--kind-question); }
+.canvas-workspace .catena-library-grid button[data-kind="option"] svg { color: var(--kind-option); }
+.canvas-workspace .catena-library-grid button[data-kind="decision"] svg { color: var(--kind-decision); }
+.canvas-workspace .catena-library-grid button:hover:not(:disabled) svg { color: var(--accent); }

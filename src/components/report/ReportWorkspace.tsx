@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FileText, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { BLOCK_LABELS, getLiveCard } from '../../types/schema';
 import { RightInspector } from '../inspector/RightInspector';
@@ -22,10 +23,10 @@ export function ReportWorkspace() {
     <LeftSidebar run={run} />
     <div className="catena-report-scroll" aria-label="Aurea 成果草稿" tabIndex={-1} data-workspace-focus>
       <div className="catena-report-toolbar">
-        <button onClick={() => run('report.selectDocument')}>文档属性</button>
-        <button data-testid="report-add-section" onClick={() => run('report.addSection')}>新建章节</button>
-        <button disabled={!canUndo()} onClick={() => run('history.undo')}>撤销</button>
-        <button disabled={!canRedo()} onClick={() => run('history.redo')}>重做</button>
+        <button onClick={() => run('report.selectDocument')}><FileText size={13} aria-hidden="true" />文档属性</button>
+        <button data-testid="report-add-section" onClick={() => run('report.addSection')}><Plus size={13} aria-hidden="true" />新建章节</button>
+        <button disabled={!canUndo()} onClick={() => run('history.undo')}><Undo2 size={13} aria-hidden="true" />撤销</button>
+        <button disabled={!canRedo()} onClick={() => run('history.redo')}><Redo2 size={13} aria-hidden="true" />重做</button>
       </div>
       <article className="catena-report-paper">
         <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}

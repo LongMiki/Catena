@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react';
+import { Circle, Component, Image, LayoutTemplate, Minus, MoveUpRight, PenTool, Shapes, Square, Type,
+  type LucideIcon } from 'lucide-react';
 import { useReactFlow, type Node, type NodeProps } from '@xyflow/react';
 import { drawingLabels, newDrawing, pathData, resolvedDrawing, staticSvg, type Drawing, type DrawingKind, type Anchor, type Point } from '../../engines/drawings';
 import { useCatenaStore, type CatenaStoreState } from '../../store/useCatenaStore';
@@ -9,6 +11,10 @@ import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
 import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
 
 let pendingTextFocus:string|null=null;
+
+const DRAWING_ICONS: Record<DrawingKind, LucideIcon> = {
+  rect: Square, ellipse: Circle, line: Minus, arrow: MoveUpRight, text: Type, svg: Image, path: PenTool
+};
 
 export type ShapeNode = Node<{drawing:Drawing},'drawing'>;
 type Payload = ActionContext & {items?:Drawing[]; ids?:string[]; cardIds?:string[]; kind?:DrawingKind; name?:string};
@@ -195,10 +201,10 @@ export function useDrawingStudio() {
       setError('');
     } catch(e){setError(e instanceof Error?e.message:'导入失败');}
   }
-  const toolbar=<details ref={menu} className="drawing-menu"><summary>图形与组件</summary><div>
-    {Object.entries(drawingLabels).map(([kind,label])=><button key={kind} onClick={()=>dispatch('tool',{kind:kind as DrawingKind})}>{label}</button>)}
-    {(project.drawingTemplates??[]).map(t=><button key={t.id} onClick={()=>dispatch('insert',{name:t.id})}>模板 · {t.name}</button>)}
-    {all.filter(d=>d.master && (!d.assembly || all.find(o=>o.assembly===d.assembly)?.id===d.id)).map(d=><button key={d.id} onClick={()=>dispatch('instance',{name:d.id})}>实例 · {d.name}{d.assembly?'（组合）':''}</button>)}
+  const toolbar=<details ref={menu} className="drawing-menu"><summary><Shapes size={14} aria-hidden="true"/>图形与组件</summary><div>
+    {Object.entries(drawingLabels).map(([kind,label])=>{const Icon=DRAWING_ICONS[kind as DrawingKind];return <button key={kind} onClick={()=>dispatch('tool',{kind:kind as DrawingKind})}><Icon size={13} aria-hidden="true"/>{label}</button>})}
+    {(project.drawingTemplates??[]).map(t=><button key={t.id} onClick={()=>dispatch('insert',{name:t.id})}><LayoutTemplate size={13} aria-hidden="true"/>模板 · {t.name}</button>)}
+    {all.filter(d=>d.master && (!d.assembly || all.find(o=>o.assembly===d.assembly)?.id===d.id)).map(d=><button key={d.id} onClick={()=>dispatch('instance',{name:d.id})}><Component size={13} aria-hidden="true"/>实例 · {d.name}{d.assembly?'（组合）':''}</button>)}
     <input ref={input} hidden type="file" accept=".svg,image/svg+xml" onChange={e=>{const f=e.target.files?.[0];if(f)void importFile(f,center());e.target.value='';}}/>
   </div></details>;
   function point(e:ReactPointer) {
