@@ -18,6 +18,10 @@ const CARD_COUNT = 200;
 const EDGE_COUNT = 300;
 const DPRS = (process.env.BENCH_DPRS ?? '1,1.25,2').split(',').map(Number);
 const GUIDES = process.env.BENCH_GUIDES !== 'off';
+const TOPOLOGY = process.env.BENCH_TOPOLOGY ?? 'spread';
+const CPU = Number(process.env.BENCH_CPU ?? 0);
+const NO_WRITE = process.env.BENCH_NO_WRITE === '1';
+const LAUNCH_ARGS = (process.env.BENCH_LAUNCH ?? '').split(' ').filter(Boolean);
 
 function buildProject() {
   const at = '2026-12-01T00:00:00.000Z';
@@ -46,6 +50,18 @@ function buildProject() {
 
   const relations = [];
   const seen = new Set();
+  if (TOPOLOGY === 'hub') {
+    // Every edge touches c1, so dragging c1 forces all 300 edge paths to update.
+    for (let index = 0; relations.length < EDGE_COUNT; index += 1) {
+      const from = index < CARD_COUNT - 1 ? index + 2 : 1;
+      const to = index < CARD_COUNT - 1 ? 1 : (index % (CARD_COUNT - 1)) + 2;
+      if (from === to) continue;
+      const key = `${from}->${to}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      relations.push({ id: `e${relations.length + 1}`, from: `c${from}`, to: `c${to}`, type: 'related_to', note: '', based: null });
+    }
+  }
   for (let index = 0; relations.length < EDGE_COUNT && index < 10000; index += 1) {
     const from = (index % CARD_COUNT) + 1;
     const to = ((index * 7 + Math.floor(index / 17) + 13) % CARD_COUNT) + 1;
@@ -104,6 +120,10 @@ function percentile(values, p) {
 async function measure(browser, dpr) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: dpr });
   const page = await context.newPage();
+  if (CPU > 0) {
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+  }
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -205,7 +225,8 @@ async function measure(browser, dpr) {
 }
 
 const browser = await chromium.launch({
-  executablePath: process.env.CATENA_CHROMIUM_EXECUTABLE || undefined
+  executablePath: process.env.CATENA_CHROMIUM_EXECUTABLE || undefined,
+  args: LAUNCH_ARGS
 });
 const results = [];
 for (const dpr of DPRS) {
@@ -257,7 +278,11 @@ ${failed.length
 - 低端 GPU / 集显机器。
 - 300 条边同时高亮、框选 200 张卡、连续撤销 50 次。
 `;
-await writeFile(out, report, 'utf8');
-console.log(`wrote ${out}`);
-for (const r of results) console.log(`DPR ${r.dpr}: boot ${r.boot}ms, idle p95 ${r.idleP95.toFixed(1)}, drag p50 ${r.p50.toFixed(1)} p95 ${r.p95.toFixed(1)} max ${r.max.toFixed(1)}, report ${r.toReport}ms, canvas ${r.toCanvas}ms, errors ${r.errors.length}`);
-for (const r of results) console.log(`  spikes>32ms (DPR ${r.dpr}): ${r.spikes.map((s) => `${s.gap}ms@+${s.at}ms`).join(', ') || 'none'}`);
+if (!NO_WRITE) {
+  await writeFile(out, report, 'utf8');
+  console.log(`wrote ${out}`);
+}
+const label = `${TOPOLOGY}${CPU ? ` cpu×${CPU}` : ''}${LAUNCH_ARGS.length ? ` ${LAUNCH_ARGS.join(' ')}` : ''}`;
+for (const r of results) {
+  console.log(`[${label}] DPR ${r.dpr}: boot ${r.boot}ms, idle p95 ${r.idleP95.toFixed(1)}, drag p50 ${r.p50.toFixed(1)} p95 ${r.p95.toFixed(1)} max ${r.max.toFixed(1)}, report ${r.toReport}ms, canvas ${r.toCanvas}ms, errors ${r.errors.length}`);
+}
