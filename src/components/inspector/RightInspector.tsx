@@ -7,6 +7,7 @@ import { BLOCK_LABELS, CARD_KINDS, getAllBlocks, getCardDisplayTitle, getCurrent
 import { DraftField as TextField } from '../report/DraftField';
 import { ReportBlockFields, SectionTitleField } from '../report/ReportBlockFields';
 import { CardImage } from '../workspace/cardMedia';
+import { FileButton } from '../workspace/FileButton';
 import type { WorkspaceDispatch } from '../workspace/workspaceActions';
 import { ProjectionPanel } from './ProjectionPanel';
 import { TracePeekPanel } from './TracePeekPanel';
@@ -45,17 +46,12 @@ function CardFields({ card, run }: { card: Card; run: WorkspaceDispatch }) {
       <Group label="资源">
         <CardImage asset={revision?.asset} />
         {revision?.asset && <p className="canvas-muted">{revision.asset.name} · {Math.ceil(revision.asset.size / 1024)} KB</p>}
-        <label className="file-field">
-          <span>上传图片或附件</span>
-          <span className="file-button">{upload.busy ? '正在保存…' : '选择文件'}</span>
-          <input className="file-input" aria-label="上传图片或附件" data-testid="inspector-card-upload" type="file" disabled={upload.busy} onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (!file) return;
+        <FileButton label="上传图片或附件" testId="inspector-card-upload" disabled={upload.busy}
+          fileName={upload.busy ? '正在保存…' : undefined}
+          onFile={(file) => {
             setUpload({ busy: true, error: null });
             run('asset.attach', { cardId: card.id, file, onUpload: (error) => setUpload({ busy: false, error }) });
           }} />
-        </label>
         {upload.error && <p role="alert" className="catena-reference-missing">{upload.error}</p>}
       </Group>
     </>}

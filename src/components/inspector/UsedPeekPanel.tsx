@@ -7,17 +7,22 @@ export function UsedPeekPanel({ project, cardId, run }: { project: Project; card
   const blocks = getReferencingBlocks(project, cardId);
   return <>
     <h2>引用去向</h2>
-    <p>{getCardDisplayTitle(getCard(project, cardId))}</p>
-    {blocks.map((block) => {
-      const section = project.report.sections.find((item) => item.blocks.some((entry) => entry.id === block.id));
-      return <section key={block.id}>
-        <div className="canvas-muted">{section?.title}</div>
-        {block.caption && <p>{block.caption}</p>}
-        <button onClick={() => run('report.openBlock', { blockId: block.id })}>{block.heading || BLOCK_LABELS[block.kind]} · 跳转</button>
-      </section>;
-    })}
-    {!blocks.length && <EmptyState compact title="尚未加入 Aurea 成果">
-      在画布里选中这张卡片并「转换表达」，它就会出现在章节里。
-    </EmptyState>}
+    <p className="inspector-meta">{getCardDisplayTitle(getCard(project, cardId))}</p>
+    {!blocks.length
+      ? <EmptyState compact title="尚未加入 Aurea 成果">
+        在画布里选中这张卡片并「转换表达」，它就会出现在章节里。
+      </EmptyState>
+      : <section className="inspector-group">
+        <h3>出现在</h3>
+        <div className="inspector-fields">
+          {blocks.map((block) => {
+            const section = project.report.sections.find((item) => item.blocks.some((entry) => entry.id === block.id));
+            return <button key={block.id} className="inspector-source-link" onClick={() => run('report.openBlock', { blockId: block.id })}>
+              <span className="inspector-source-section">{section?.title || '未命名章节'}</span>
+              <span>{block.heading || BLOCK_LABELS[block.kind]} · 跳转</span>
+            </button>;
+          })}
+        </div>
+      </section>}
   </>;
 }

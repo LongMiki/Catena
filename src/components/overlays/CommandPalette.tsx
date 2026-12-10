@@ -34,13 +34,32 @@ export function CommandPalette({ onFileResult }: { onFileResult: (message: strin
   })).filter((result) => Number.isFinite(result.score)).sort((a, b) =>
     a.score - b.score || Number(b.enabled) - Number(a.enabled));
   const available = results.filter((item) => item.enabled);
+  const searching = terms.length > 0;
+  const groupRank = (group: string) => {
+    const order = ['捕获与组织', '同源表达', '选择与编辑', '历史与视图', '帮助与系统', '工作区'];
+    const index = order.indexOf(group);
+    return index < 0 ? order.length : index;
+  };
+  // Browsing groups by category and hides commands that cannot run right now;
+  // searching keeps pure relevance order and still shows disabled ones, greyed.
+  const visible = searching ? results : results.filter((item) => item.enabled);
+  const ordered = searching ? visible : [...visible].sort((a, b) =>
+    groupRank(a.action.group) - groupRank(b.action.group));
+  const groups = ordered.reduce<Array<{ label: string; items: typeof results }>>((acc, item) => {
+    const label = item.action.group || '其他';
+    const last = acc[acc.length - 1];
+    if (last && last.label === label) last.items.push(item);
+    else acc.push({ label, items: [item] });
+    return acc;
+  }, []);
   const active = available.find((item) => item.action.id === activeId) ?? available[0];
   const optionId = (id: string) => listId + '-' + id;
   const currentOptionId = active ? optionId(active.action.id) : undefined;
 
   useEffect(() => {
-    if (currentOptionId) document.getElementById(currentOptionId)?.scrollIntoView({ block: 'nearest' });
-  }, [currentOptionId]);
+    if (!activeId) return;
+    document.getElementById(optionId(activeId))?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
 
   function choose(id: string) {
     const result = results.find((item) => item.action.id === id);
@@ -76,7 +95,17 @@ export function CommandPalette({ onFileResult }: { onFileResult: (message: strin
         value={query} onChange={(event) => { setActiveId(null); setQuery(event.target.value); }} onKeyDown={navigate} />
     </div>
     <div className="catena-command-results" role="listbox" id={listId} aria-label="命令结果">
-      {results.map(({ action, enabled }) => <div key={action.id} id={optionId(action.id)} role="option"
+      {!searching && groups.map((group) => <div key={group.label} className="catena-command-group" role="presentation">
+        <div className="catena-command-group-label" role="presentation">{group.label}</div>
+        {group.items.map(({ action, enabled }) => <div key={action.id} id={optionId(action.id)} role="option"
+          aria-selected={active?.action.id === action.id} aria-disabled={!enabled}
+          onPointerDown={(event) => event.preventDefault()} onPointerMove={() => { if (enabled) setActiveId(action.id); }}
+          onClick={() => choose(action.id)}>
+          <div><strong>{action.label}</strong><small>{action.id}</small></div>
+          {action.shortcut && <kbd>{action.shortcut}</kbd>}
+        </div>)}
+      </div>)}
+      {searching && visible.map(({ action, enabled }) => <div key={action.id} id={optionId(action.id)} role="option"
         aria-selected={active?.action.id === action.id} aria-disabled={!enabled}
         onPointerDown={(event) => event.preventDefault()} onPointerMove={() => { if (enabled) setActiveId(action.id); }}
         onClick={() => choose(action.id)}>

@@ -13,6 +13,19 @@
 .catena-publish h1 { font-size: 29px; }
 .catena-publish h2, .catena-project-dialog h2 { font-size: 22px; }
 .catena-approval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.catena-publish-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.catena-publish-summary span {
+  padding: 4px 9px; border: 1px solid var(--line-soft); border-radius: 999px;
+  background: var(--paper); color: var(--muted); font-size: 11.5px;
+}
+.catena-publish-summary strong { color: var(--ink); }
+.catena-publish-summary .is-blocked { border-color: var(--accent-line); background: var(--soft); color: var(--accent); }
+.catena-publish-alert {
+  margin: 0 0 14px; padding: 10px 12px; font-size: 12px; color: var(--accent);
+  border-left: 2px solid var(--accent); border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--soft);
+}
+.catena-publish fieldset > .catena-fieldset-hint { margin: 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .catena-publish fieldset { min-width: 0; margin: 6px 0 12px; border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .catena-publish legend { padding: 0 6px; font-weight: 650; }
 .catena-approval-row { padding: 6px 0; overflow-wrap: anywhere; }
@@ -38,15 +51,6 @@
 .catena-dialog-header { display: flex; align-items: baseline; justify-content: space-between; }
 .catena-private-warning { color: var(--accent); border-left: 3px solid var(--accent); background: var(--soft); padding: 8px; }
 .catena-backup-input { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
-.catena-project-dialog input[type=file] { font-size: 11px; color: var(--muted); }
-.catena-project-dialog input[type=file]::file-selector-button {
-  height: var(--control-h-sm); margin-right: 8px; padding: 0 10px; cursor: pointer;
-  border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel);
-  color: var(--ink); font: inherit; font-size: 11px;
-}
-.catena-project-dialog input[type=file]::file-selector-button:hover {
-  background: var(--soft); border-color: var(--accent-line); color: var(--accent);
-}
 .catena-release-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 8px 0; }
 .catena-release-row > div { flex: 1; min-width: 140px; }
 .catena-loading { flex: 1; padding: 24px; color: var(--muted); }

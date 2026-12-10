@@ -77,8 +77,18 @@ export function PublishPreview() {
     <section className="catena-publish-card">
       <h1>预览与发布</h1>
       <p>逐项核对公开内容。文档标题、导语、章节标题和读者说明会随成果公开。</p>
+      <div className="catena-publish-summary" data-testid="publish-summary">
+        <span><strong>{directApproved}</strong> / {candidates.direct.length} 段必选正文</span>
+        <span>{sourcesApproved} / {candidates.sources.length} 条可选依据</span>
+        <span className={candidates.blockers.length ? 'is-blocked' : ''}>
+          {candidates.blockers.length ? `${candidates.blockers.length} 个阻断项` : '无阻断项'}
+        </span>
+        {!prepared && !imageResult?.error && <span>正在准备图片…</span>}
+      </div>
+      {candidates.blockers.length > 0 && <p className="catena-publish-alert" role="status">请在草稿中移除或修复被阻断的正文引用。</p>}
       <div className="catena-approval-grid">
         <fieldset><legend>必选正文<span className="catena-approval-count">{directApproved}/{candidates.direct.length}</span></legend>
+          <p className="catena-fieldset-hint">读者会看到这些卡片的正文与来源；标题和说明由你在 Aurea 里写。</p>
           {candidates.direct.map((id) => cardApproval(id, true))}
           {!candidates.direct.length && <EmptyState compact testId="empty-publish" title="还没有可发布的正文"
             actions={<button onClick={() => run('mode.report')}>去 Aurea 加入材料</button>}>
@@ -86,6 +96,7 @@ export function PublishPreview() {
           </EmptyState>}
         </fieldset>
         <fieldset><legend>可选依据<span className="catena-approval-count">{sourcesApproved}/{candidates.sources.length}</span></legend>
+          <p className="catena-fieldset-hint">依据默认不公开；勾选后读者才能展开原文与来源。</p>
           {candidates.sources.map((id) => cardApproval(id, false))}
           {!candidates.sources.length && <p>暂无额外依据。</p>}
         </fieldset>
@@ -115,8 +126,7 @@ export function PublishPreview() {
           (edge.type !== 'derived_from' || (edge.based && getLiveCard(project, edge.to)?.current === edge.based) || historical.has(edge.id)))
           .map((edge) => <p key={edge.id}>{getCardDisplayTitle(getLiveCard(project, edge.from))} · {RELATION_LABELS[edge.type]} · {getCardDisplayTitle(getLiveCard(project, edge.to))}</p>)}
       </details>}
-      {candidates.blockers.length > 0 ? <p className="catena-error-text" role="status">请在草稿中移除或修复被阻断的正文引用。</p>
-        : pending && <p className="canvas-muted">请批准全部必选正文后冻结发布。</p>}
+      {pending && <p className="canvas-muted">请批准全部必选正文后冻结发布。</p>}
       {last && diff && <details><summary>与 V{last.version} 对照 · 公开范围变化 {diffCount} 项</summary>
         {diffCount ? <ul>
           {diff.cardsAdded.map((title) => <li key={'add-' + title}>新增公开 · {title}</li>)}

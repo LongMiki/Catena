@@ -896,13 +896,19 @@ function CanvasSurface() {
             items[next].focus();
           }}>
           {menu.cardId ? <>
+            <div className="canvas-menu-label">编辑</div>
             {button('card.edit', { cardId: menu.cardId })}{button('card.trace', { cardId: menu.cardId })}
-            {button('card.used', { cardId: menu.cardId })}{button('group.create')}
-          </> : menu.edgeId ? button('relation.flip') : <>
+            {button('card.used', { cardId: menu.cardId })}
+            <div className="canvas-menu-label">组织</div>
+            {button('group.create')}
+          </> : menu.edgeId ? <><div className="canvas-menu-label">关系</div>{button('relation.flip')}</> : <>
+            <div className="canvas-menu-label">画布</div>
             {button('note.new', { pos: flow.screenToFlowPosition({
               x: menu.x + (root.current?.getBoundingClientRect().left ?? 0),
               y: menu.y + (root.current?.getBoundingClientRect().top ?? 0)
-            }) })}{button('view.fitAll')}{button('view.guides')}
+            }) })}{button('view.fitAll')}
+            <div className="canvas-menu-label">视图</div>
+            {button('view.guides')}
           </>}
         </div>}
       </div>

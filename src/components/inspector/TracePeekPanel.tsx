@@ -8,9 +8,19 @@ export function TracePeekPanel({ project, cardId, run }: { project: Project; car
   const revision = getCurrentRevision(card);
   return <>
     <h2>出处回查</h2>
-    <p>{getCardDisplayTitle(card)}</p>
-    <SourceLocator value={revision?.source} />
-    <Origins project={project} cardId={cardId} path={new Set([cardId])} run={run} />
+    <p className="inspector-meta">{getCardDisplayTitle(card)} · {card?.rev.length ?? 0} 个修订</p>
+    <section className="inspector-group">
+      <h3>当前来源</h3>
+      <div className="inspector-fields">
+        {revision?.source
+          ? <SourceLocator value={revision.source} />
+          : <p className="inspector-hint">没有记录来源定位。</p>}
+      </div>
+    </section>
+    <section className="inspector-group">
+      <h3>来源链</h3>
+      <Origins project={project} cardId={cardId} path={new Set([cardId])} run={run} />
+    </section>
   </>;
 }
 
@@ -21,7 +31,7 @@ function Origins({ project, cardId, path, run }: {
   if (!links.length) {
     if (path.size > 1) return null;
     const revision = getCurrentRevision(getCard(project, cardId));
-    return <p className="canvas-muted">{revision?.source ? '暂无派生来源' : '来源未知 · 暂无派生来源'}</p>;
+    return <p className="inspector-hint">{revision?.source ? '暂无派生来源' : '来源未知 · 暂无派生来源'}</p>;
   }
   return <div className="catena-origins">
     {links.map((link) => {
@@ -31,7 +41,7 @@ function Origins({ project, cardId, path, run }: {
       return <section key={link.id}>
         <strong>{source ? getCardDisplayTitle(source) : '来源已缺失'}</strong>
         {source?.archived && <small className="catena-private-label">已归档</small>}
-        {source && !source.archived && <button onClick={() => run('card.reveal', { cardId: source.id })}>定位来源卡</button>}
+        {source && !source.archived && <button className="inspector-source-link" onClick={() => run('card.reveal', { cardId: source.id })}>定位来源卡</button>}
         {isRevisionDrifted(project, link) && <p className="canvas-drift">出处已更新 · 以下为当时修订</p>}
         <div className="catena-revision-label">锚定修订</div>
         <p className="canvas-source-text">{snapshot?.body ?? '原始修订缺失'}</p>

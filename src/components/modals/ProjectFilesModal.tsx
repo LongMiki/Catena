@@ -5,6 +5,7 @@ import { listLocalProjects, type LocalProjectSummary } from '../../db/dexie';
 import { useModalFocus } from '../overlays/useModalFocus';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { runWorkspaceAction as run, type WorkspaceCommand } from '../workspace/workspaceActions';
+import { FileButton } from '../workspace/FileButton';
 
 export function ProjectFilesModal() {
   const { project, publishing, projectLoading, switchingProject, storageStatus, storageError, storageConflict } = useCatenaStore();
@@ -96,9 +97,8 @@ export function ProjectFilesModal() {
       <h3>私有备份与恢复</h3>
       <p className="catena-private-warning">私有备份包含完整项目、私人卡片和附件。请勿公开分享。</p>
       <button data-testid="backup-download" disabled={busy} onClick={() => execute('system.backup')}>下载完整私有备份 ZIP</button>
-      <label className="catena-backup-input">选择备份 ZIP
-        <input type="file" data-testid="backup-file" accept=".zip,application/zip" disabled={disabled} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-      </label>
+      <FileButton label="选择备份 ZIP" testId="backup-file" accept=".zip,application/zip" disabled={disabled}
+        fileName={file?.name} onFile={setFile} />
       {summary && <p role="status">{summary}</p>}
       <button data-testid="backup-restore" disabled={!file || (!summary && !notice?.error) || disabled}
         onClick={() => { if (file) execute('files.restore', { file }); }}>校验并恢复备份</button>
