@@ -38,6 +38,15 @@
 .catena-dialog-header { display: flex; align-items: baseline; justify-content: space-between; }
 .catena-private-warning { color: var(--accent); border-left: 3px solid var(--accent); background: var(--soft); padding: 8px; }
 .catena-backup-input { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+.catena-project-dialog input[type=file] { font-size: 11px; color: var(--muted); }
+.catena-project-dialog input[type=file]::file-selector-button {
+  height: var(--control-h-sm); margin-right: 8px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel);
+  color: var(--ink); font: inherit; font-size: 11px;
+}
+.catena-project-dialog input[type=file]::file-selector-button:hover {
+  background: var(--soft); border-color: var(--accent-line); color: var(--accent);
+}
 .catena-release-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 8px 0; }
 .catena-release-row > div { flex: 1; min-width: 140px; }
 .catena-loading { flex: 1; padding: 24px; color: var(--muted); }

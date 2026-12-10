@@ -190,7 +190,7 @@
 .inspector-head h2 { margin: 0; font: 600 15px/1.35 var(--font-sans); letter-spacing: -0.01em; }
 .inspector-meta { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 .inspector-head .canvas-close { position: static; flex: none; }
-.inspector-body { padding: 2px 14px 22px; }
+.inspector-body { padding: 12px 14px 22px; }
 .inspector-group { padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .inspector-group:first-child { border-top: 0; padding-top: 6px; }
 .inspector-group h3 {
@@ -225,6 +225,31 @@
   border-color: var(--line-soft); background: var(--paper); color: var(--ink); font-size: 11px; text-align: left;
 }
 .inspector-source-link:hover:not(:disabled) { background: var(--panel); border-color: var(--line); }
+
+/* ---------- Projection panel ---------- */
+.projection-hint { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.projection-hint svg { flex: none; margin-top: 1px; color: var(--accent); opacity: .8; }
+.projection-preview {
+  padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-control);
+  background: var(--surface-0); max-height: 300px; overflow: auto;
+}
+.projection-preview .catena-live-block { margin: 0; }
+.projection-preview .catena-live-reference p { font-size: 11.5px; }
+.projection-preview .catena-live-block h3 { font-size: 12px; }
+.projection-blocked { margin: 0; color: var(--muted); font-size: 11.5px; }
+.projection-warning { margin: 8px 0 0; color: var(--accent); font-size: 11px; line-height: 1.5; }
+.projection-actions {
+  position: sticky; bottom: 0; margin-top: 12px; padding: 10px 0 2px;
+  border-top: 1px solid var(--line-soft); background: var(--panel);
+}
+.canvas-workspace .projection-add {
+  width: 100%; height: var(--control-h); border-color: var(--accent); background: var(--accent);
+  color: var(--panel); font-weight: 600;
+}
+.canvas-workspace .projection-add:hover:not(:disabled) {
+  background: var(--accent-strong); border-color: var(--accent-strong); color: var(--panel);
+}
+.projection-actions small { display: block; margin-top: 6px; color: var(--muted); font-size: 10.5px; text-align: center; }
 .canvas-workspace .catena-overview { row-gap: 0; }
 .canvas-workspace .catena-overview dt, .canvas-workspace .catena-overview dd {
   margin: 0; padding: 7px 0; font-size: 11.5px; border-bottom: 1px solid var(--line-soft);

@@ -108,9 +108,11 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
   if (activePeek) {
     return <aside className="canvas-inspector catena-right-inspector inspector-shell" aria-label={title} data-testid="workspace-inspector">
       <button className="canvas-close" aria-label="关闭属性栏" onClick={() => run('ui.escape')}>×</button>
-      {activePeek.kind === 'trace' ? <TracePeekPanel project={project} cardId={activePeek.id} run={run} />
-        : activePeek.kind === 'used' ? <UsedPeekPanel project={project} cardId={activePeek.id} run={run} />
-          : <ProjectionPanel project={project} cardIds={projectable} run={run} />}
+      <div className="inspector-body">
+        {activePeek.kind === 'trace' ? <TracePeekPanel project={project} cardId={activePeek.id} run={run} />
+          : activePeek.kind === 'used' ? <UsedPeekPanel project={project} cardId={activePeek.id} run={run} />
+            : <ProjectionPanel project={project} cardIds={projectable} run={run} />}
+      </div>
     </aside>;
   }
 

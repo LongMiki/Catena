@@ -63,21 +63,26 @@ Python/ffmpeg 的路径经控制台编码后会变成乱码（`七海千秋` →
   ```
 - 需要处理视频时：`python -m pip install imageio-ffmpeg`，再用 `imageio_ffmpeg.get_ffmpeg_exe()` 取可执行文件路径。
 
-### 3.4 网络抖动
+### 3.4 网络：GitHub 要走本机代理
 
-到 `github.com` / `longmiki.github.io` 偶发 `Connection was reset` / `ERR_CONNECTION_CLOSED`。**push 失败先重试**（本会话第一次 push 就是这样失败的，重试即成功）。
-
-### 3.5 推送需要用户提供 PAT
-
-本机没有 `gh` CLI、没有 `GITHUB_TOKEN`、没有 remote。推送方式是：
+直连 `github.com:443` 会超时或被 reset（DNS 能解析也没用）。本机 IE 代理是 `127.0.0.1:7897`（Clash），但 **git / curl 不会自动使用系统代理**：
 
 ```powershell
-$t = '<用户提供的 classic PAT，scopes: repo + workflow>'
-$b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$t"))
-git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $b64" push origin main
+git -c http.proxy=http://127.0.0.1:7897 fetch origin
+git -c http.proxy=http://127.0.0.1:7897 push origin HEAD:main
 ```
 
-**不要把 token 写进任何文件**；用完从对话里请用户吊销。
+读线上页面用 `Invoke-WebRequest -Proxy http://127.0.0.1:7897`。GitHub API 经该代理常返回 **403**（限流），所以 CI 状态以「线上产物是否变化 + 构建标记」判断，不要卡在 API 上。
+
+### 3.5 长时间运行的 dev server 可能继续发旧 CSS
+
+现象：改了 `workspace.css`，源码里有新规则，浏览器里没有；`curl http://127.0.0.1:5173/src/components/workspace/workspace.css` 也看不到。Vite 的 CSS transform 缓存偶尔不失效（本项目实测过一次，重启后恢复）。
+
+判据：先 curl 该 CSS 模块确认服务端内容，再怀疑选择器。处理：停掉 `npm run dev` 重启；不要为了"让它生效"去改选择器或加 `!important`。
+
+### 3.6 推送凭据
+
+本机 Git Credential Manager 已存 github.com 凭据，配 `$env:GIT_TERMINAL_PROMPT='0'` 可静默 push（本项目已实测）。若凭据失效，用 classic PAT（scopes: repo + workflow）临时注入，**不要把 token 写进任何文件**，用完请用户吊销。
 
 ---
 
