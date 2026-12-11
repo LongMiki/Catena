@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Eye, FileText, Plus, Redo2, Undo2 } from 'lucide-react';
+import { Eye, FileText, Plus, Printer, Redo2, Undo2 } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { BLOCK_LABELS, getLiveCard } from '../../types/schema';
 import { RightInspector } from '../inspector/RightInspector';
@@ -38,6 +38,7 @@ export function ReportWorkspace() {
         <button data-testid="reader-preview-toggle" aria-pressed={readerPreview} onClick={() => run('view.readerPreview')}>
           <Eye size={13} aria-hidden="true" />读者预览
         </button>
+        <button data-testid="report-print" onClick={() => run('report.print')}><Printer size={13} aria-hidden="true" />打印</button>
       </div>
       <article className="catena-report-paper">
         <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}

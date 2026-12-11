@@ -129,6 +129,8 @@ export interface CatenaStoreState {
   excerptCard: (cardId: string, body: string, excerpt: string, title?: string) => string | null;
   layoutCards: (ids: string[], patch: { w?: number; locked?: boolean; group?: string | null }) => void;
   orderCards: (ids: string[], order: 'front' | 'back' | 'up' | 'down') => void;
+  reorderCards: (ids: string[], beforeId: string | null) => void;
+  moveSection: (sectionId: string, beforeId: string | null) => void;
   renameGroup: (id: string, title: string) => void;
   moveCards: (positions: Record<string, { x: number; y: number }>, groupId?: string) => void;
   groupCards: (ids: string[], ungroup?: boolean) => void;
@@ -633,6 +635,31 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       }
       sorted.forEach((card, index) => { card.layer = index + 3; });
     }),
+    reorderCards: (ids, beforeId) => {
+      if (!ids.length) return;
+      commit('调整图层顺序', (draft) => {
+        const sorted = [...draft.cards].sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0));
+        const moving = sorted.filter((card) => ids.includes(card.id));
+        const rest = sorted.filter((card) => !ids.includes(card.id));
+        const index = beforeId ? rest.findIndex((card) => card.id === beforeId) : -1;
+        // The sidebar lists top-most first, so "before target" is one step above
+        // it in the ascending layer array.
+        const at = index < 0 ? rest.length : index + 1;
+        [...rest.slice(0, at), ...moving, ...rest.slice(at)].forEach((card, position) => {
+          card.layer = position + 3;
+        });
+      });
+    },
+    moveSection: (sectionId, beforeId) => {
+      commit('调整章节顺序', (draft) => {
+        const sections = draft.report.sections;
+        const from = sections.findIndex((section) => section.id === sectionId);
+        if (from < 0) return;
+        const [moved] = sections.splice(from, 1);
+        const to = beforeId ? sections.findIndex((section) => section.id === beforeId) : sections.length;
+        sections.splice(to < 0 ? sections.length : to, 0, moved);
+      });
+    },
     moveCards: (positions, groupId) => {
       if (!get().project.drawings?.some(d=>positions['drawing:'+d.id]) && !get().project.cards.some((card) => {
         const position = positions[card.id];

@@ -8,6 +8,8 @@ export const CARD_KIND_MIME = 'application/x-catena-card-kind';
 export const CARD_REF_MIME = 'application/x-catena-card-ref';
 
 export type WorkspaceCommand = ActionContext & {
+  cardId?: string;
+  beforeId?: string | null;
   ids?:string[];
   blockIds?: string[];
   cardIds?: string[];
@@ -231,6 +233,10 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
         title?.select();
       });
     }, (state) => state.mode === 'report'),
+    action('report.moveSection', '调整章节顺序', (state, details) => {
+      if (details.sectionId) state.moveSection(details.sectionId, details.beforeId ?? null);
+    }, (state) => state.mode === 'report'),
+    action('report.print', '打印或导出 PDF', () => window.print(), (state) => state.mode === 'report'),
     action('projection.add', '加入章节', (state, { cardIds, sectionId, kind }) => {
       const id = state.projectToReport(cardIds ?? state.selection.cardIds, sectionId, kind);
       if (!id) return;

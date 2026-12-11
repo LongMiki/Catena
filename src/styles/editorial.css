@@ -359,6 +359,20 @@ dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transpar
   to { opacity: 1; transform: none; }
 }
 
+/* ---------- Print: the paper, nothing else ---------- */
+@media print {
+  body { background: #fff; }
+  .catena-header, .catena-left-sidebar, .catena-right-inspector, .catena-report-toolbar,
+  .catena-report-preview, .canvas-composer, .catena-undo-toast, .catena-update-banner,
+  .catena-storage-banner, .catena-command-palette, .catena-overlay { display: none !important; }
+  .catena-report-scroll { overflow: visible; padding: 0; }
+  .catena-report-workspace, .catena-report-body { display: block; }
+  .catena-report-paper {
+    max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; border-radius: 0;
+  }
+  .catena-player, .catena-report-block { break-inside: avoid; }
+}
+
 /* ---------- Scrollbars ---------- */
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }

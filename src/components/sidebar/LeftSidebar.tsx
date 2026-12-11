@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { ArchiveRestore, Boxes, Check, ChevronDown, ChevronRight, FileText, Files, HelpCircle, Image,
-  Layers, Link2, ListTree, Lock, Quote, Search, Sparkles, StickyNote, Type, type LucideIcon } from 'lucide-react';
+  Layers, Link2, ListTree, Lock, Unlock, Quote, Search, Sparkles, StickyNote, Type, type LucideIcon } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, BLOCK_LABELS, getCardDisplayTitle, getCurrentRevision, type Card, type CardKind } from '../../types/schema';
 import { CARD_KIND_MIME, CARD_REF_MIME, type WorkspaceDispatch } from '../workspace/workspaceActions';
@@ -26,16 +26,36 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
   const matches = (card: Card) =>
     [getCardDisplayTitle(card), CARD_KINDS[card.kind].label, getCurrentRevision(card)?.body]
       .some((text) => text?.toLocaleLowerCase().includes(term));
-  const cards = project.cards.filter((card) => card.archived === archive && matches(card) && (!kind || card.kind === kind) && (!group || card.group === group) && (!privacy || card.private === (privacy==='private')));
+  const cards = project.cards.filter((card) => card.archived === archive && matches(card) && (!kind || card.kind === kind) && (!group || card.group === group) && (!privacy || card.private === (privacy==='private')))
+    .sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0));
   const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
 
-  const layerRow = (card: Card) => <div key={card.id} className="catena-layer-row">
+  const layerRow = (card: Card) => <div key={card.id} className="catena-layer-row" draggable={!archive}
+    onDragStart={(event) => {
+      event.dataTransfer.setData('text/x-catena-layer', card.id);
+      event.dataTransfer.effectAllowed = 'move';
+    }}
+    onDragOver={(event) => {
+      if (event.dataTransfer.types.includes('text/x-catena-layer')) event.preventDefault();
+    }}
+    onDrop={(event) => {
+      const moving = event.dataTransfer.getData('text/x-catena-layer');
+      if (!moving || moving === card.id) return;
+      event.preventDefault();
+      event.stopPropagation();
+      run('layer.reorder', { ids: [moving], beforeId: card.id });
+    }}>
     <button className="catena-layer-name" data-testid={`layer-card-${card.id}`} aria-pressed={selection.cardIds.includes(card.id)}
       disabled={archive} onClick={(event) => run(event.shiftKey ? 'selection.toggleCard' : 'card.reveal', { cardId: card.id })}>
       <span className="catena-kind-dot" data-kind={card.kind} aria-hidden="true" />
       <span>{getCardDisplayTitle(card)}</span>
       {card.private && <Lock size={12} aria-label="私人" />}
     </button>
+    {!archive && <button className="catena-layer-lock" data-testid={`layer-lock-${card.id}`}
+      title={card.locked ? '解锁位置' : '锁定位置'} aria-label={card.locked ? '解锁位置' : '锁定位置'}
+      aria-pressed={Boolean(card.locked)} onClick={() => run('layer.lock', { cardId: card.id })}>
+      {card.locked ? <Lock size={12} /> : <Unlock size={12} />}
+    </button>}
     {archive && <button title="恢复卡片" aria-label={`恢复 ${getCardDisplayTitle(card)}`}
       onClick={() => run('card.restore', { cardId: card.id })}><ArchiveRestore size={14} /></button>}
   </div>;
@@ -106,10 +126,20 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
     {!isCanvas && !library && <>
       <button className="catena-layer-name" onClick={() => run('report.selectDocument')}>{project.report.title || '未命名成果'}</button>
       {project.report.sections.map((section) => <section key={section.id} className="catena-outline-section"
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.setData('text/x-catena-section', section.id);
+          event.dataTransfer.effectAllowed = 'move';
+        }}
         onDragOver={(event) => {
-          if (event.dataTransfer.types.includes(CARD_REF_MIME)) event.preventDefault();
+          if (event.dataTransfer.types.includes(CARD_REF_MIME) || event.dataTransfer.types.includes('text/x-catena-section')) event.preventDefault();
         }} onDrop={(event) => {
           event.preventDefault();
+          const moving = event.dataTransfer.getData('text/x-catena-section');
+          if (moving) {
+            if (moving !== section.id) run('report.moveSection', { sectionId: moving, beforeId: section.id });
+            return;
+          }
           addReference(event.dataTransfer.getData(CARD_REF_MIME), section.id);
         }}>
         <button className="catena-layer-name" onClick={() => run('report.openSection', { sectionId: section.id })}>{section.title || '未命名章节'}</button>

@@ -418,6 +418,13 @@ function CanvasSurface() {
     action('group.assign', '移入分组', (state, details) => state.layoutCards(state.selection.cardIds, { group: details.groupId || null })),
     action('group.rename', '重命名分组', (state, details) => state.renameGroup(details.groupId ?? '', details.value ?? '')),
     ...(['front','back','up','down'] as const).map((order,i) => action('layer.'+order, ['置顶','置底','前移一层','后移一层'][i], state => state.orderCards(state.selection.cardIds,order), hasObjects)),
+  action('layer.reorder', '调整图层顺序', (state, details) => {
+    state.reorderCards(details.ids ?? state.selection.cardIds, details.beforeId ?? null);
+  }),
+  action('layer.lock', '切换图层锁定', (state, details) => {
+    const card = details.cardId ? getLiveCard(state.project, details.cardId) : undefined;
+    if (card) state.layoutCards([card.id], { locked: !card.locked });
+  }),
     ...['左对齐','水平居中','右对齐','顶对齐','垂直居中','底对齐'].map((label,index)=>action('selection.align'+index,label,state=>{
       const items=frameItems(baseNodes,state.project.drawings);
       if(items.length<2)return;
@@ -871,7 +878,7 @@ function CanvasSurface() {
         }
       }}>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={canvasNodeTypes} edgeTypes={edgeTypes}
-          defaultViewport={savedView} panOnScroll zoomOnScroll={false}
+          defaultViewport={savedView} panOnScroll zoomOnScroll={false} zoomOnPinch
           onMoveEnd={(_, view) => { if (!focus) try { localStorage.setItem('catena.viewport.' + project.id, JSON.stringify(view)); } catch { /* Optional preference */ } }}
           fitView={fitOnMount} fitViewOptions={{ padding: 0.18, maxZoom: 1 }} minZoom={0.12} maxZoom={2.6}
           elevateNodesOnSelect={false} zoomOnDoubleClick={false} selectionKeyCode={null} multiSelectionKeyCode="Shift"
@@ -989,7 +996,7 @@ function CanvasSurface() {
             </div>
             <div className="canvas-menu-label">对齐</div>
             <div className="canvas-menu-grid">
-              {Array.from({ length: 6 }, (_, index) => button('selection.align' + index))}
+              {[...Array.from({ length: 6 }, (_, index) => 'selection.align' + index), 'arrange.spaceX', 'arrange.spaceY'].map((id) => button(id))}
             </div>
             <div className="canvas-menu-label">状态</div>
             {button('card.lock')}{button('card.togglePrivate')}
@@ -1013,7 +1020,7 @@ function CanvasSurface() {
           </>}
         </div>}
       </div>
-      {selection.kind==='mixed'?<aside className="canvas-inspector catena-right-inspector" aria-label="混合选区"><h2>选区布局</h2><p>{selection.cardIds.length} 张卡片 · {selection.drawingIds?.length} 个图形</p><div className="selection-layout">{['group.create','group.ungroup',...Array.from({length:6},(_,i)=>'selection.align'+i),'layer.front','layer.up','layer.down','layer.back'].map(id=>button(id))}</div><ProjectionPanel project={project} cardIds={selection.cardIds} drawingIds={selection.drawingIds} run={run}/></aside>:studio.inspector || <RightInspector run={run} peek={peek} />}
+      {selection.kind==='mixed'?<aside className="canvas-inspector catena-right-inspector" aria-label="混合选区"><h2>选区布局</h2><p>{selection.cardIds.length} 张卡片 · {selection.drawingIds?.length} 个图形</p><div className="selection-layout">{['group.create','group.ungroup',...Array.from({length:6},(_,i)=>'selection.align'+i),'arrange.spaceX','arrange.spaceY','layer.front','layer.up','layer.down','layer.back'].map(id=>button(id))}</div><ProjectionPanel project={project} cardIds={selection.cardIds} drawingIds={selection.drawingIds} run={run}/></aside>:studio.inspector || <RightInspector run={run} peek={peek} />}
     </main>
   </CanvasCommands.Provider>;
 }

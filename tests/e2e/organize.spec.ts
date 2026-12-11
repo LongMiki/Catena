@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+
+test('a layer row can be locked and unlocked in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-card-C01"]');
+  const lock = page.getByTestId('layer-lock-C01');
+  await lock.click();
+  await expect(lock).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('canvas-card-C01')).toHaveAttribute('data-locked', 'true');
+  await lock.click();
+  await expect(page.getByTestId('canvas-card-C01')).toHaveAttribute('data-locked', 'false');
+});
+
+test('dragging a layer row changes the stacking order', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="layer-card-C01"]');
+  const order = () => page.getByRole('complementary', { name: '画布侧栏' })
+    .locator('[data-testid^="layer-card-"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
+  const before = await order();
+  await page.evaluate(() => {
+    const from = document.querySelector('[data-testid="layer-card-A01"]')?.closest('.catena-layer-row');
+    const to = document.querySelector('[data-testid="layer-card-C01"]')?.closest('.catena-layer-row');
+    if (!from || !to) throw new Error('layer rows missing');
+    const data = new DataTransfer();
+    from.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }));
+    to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
+    to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+  });
+  const after = await order();
+  expect(after).not.toEqual(before);
+  expect(after.indexOf('layer-card-A01')).toBeLessThan(after.indexOf('layer-card-C01'));
+});
+
+test('dragging a section in the outline reorders the report', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
+  const sidebar = page.getByRole('complementary', { name: 'Aurea 侧栏' });
+  const sections = sidebar.locator('.catena-outline-section');
+  await expect(sections).toHaveCount(2);
+  await sections.nth(1).dragTo(sections.nth(0));
+  await expect(sections.first()).toContainText('02 / 两种路径');
+});
+
+test('print calls the browser print path from the Aurea toolbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    (window as unknown as { __printed: boolean }).__printed = false;
+    window.print = () => { (window as unknown as { __printed: boolean }).__printed = true; };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
+  await page.getByTestId('report-print').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: boolean }).__printed)).toBe(true);
+});
