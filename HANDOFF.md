@@ -84,6 +84,15 @@ git -c http.proxy=http://127.0.0.1:7897 push origin HEAD:main
 
 本机 Git Credential Manager 已存 github.com 凭据，配 `$env:GIT_TERMINAL_PROMPT='0'` 可静默 push（本项目已实测）。若凭据失效，用 classic PAT（scopes: repo + workflow）临时注入，**不要把 token 写进任何文件**，用完请用户吊销。
 
+### 3.7 一条命令部署
+
+```powershell
+npm run deploy             # 干跑：探测可用代理、显示领先 origin/main 的提交数
+npm run deploy -- --push   # 推送 → 等线上 bundle 变化 → 用真实 URL 跑 check-pages
+```
+
+脚本依次尝试 `HTTPS_PROXY`、`127.0.0.1:7897/7890/1080/10808/2080`，最后才试直连；找不到任何通路时以退出码 2 结束并提示开代理。它不会保存凭据。
+
 ---
 
 ## 4. 验收命令（每次改完必须全绿）
