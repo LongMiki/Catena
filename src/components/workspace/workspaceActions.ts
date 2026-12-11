@@ -37,7 +37,7 @@ export type WorkspaceCommand = ActionContext & {
 export type WorkspaceDispatch = (id: string, details?: WorkspaceCommand) => boolean;
 
 const paletteActions = new Set([
-  'mode.canvas', 'mode.report', 'publish.preview', 'files.open', 'system.backup', 'review.open',
+  'mode.canvas', 'mode.report', 'publish.preview', 'files.open', 'system.backup', 'review.open', 'view.lowPerf',
   'sidebar.outline', 'sidebar.library', 'sidebar.archive', 'card.archive', 'card.togglePrivate',
   'report.selectDocument', 'report.addSection', 'selection.delete', 'history.undo', 'history.redo', 'ui.shortcuts'
 ]);
@@ -75,6 +75,7 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
       (event) => event.key === '2' && !event.altKey && !isModifier(event)),
     action('publish.preview', '预览与发布', (state) => state.setMode('preview'), (state) => state.mode !== 'preview',
       (event) => isModifier(event) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'p'),
+    action('view.lowPerf', '切换低性能模式', (state) => state.setLowPerf(!state.lowPerf)),
     action('publish.approve', '批准公开卡片', (state, { cardId }) => {
       if (cardId) state.toggleApproval(cardId);
     }),

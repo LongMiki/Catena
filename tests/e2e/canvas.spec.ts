@@ -146,3 +146,22 @@ test('multi-selection reports mixed values and applies a change to every card', 
   await expect(page.locator('.react-flow__node[data-id="U07"] pre code')).toBeVisible();
   await expect(page.locator('.react-flow__node[data-id="U05"] pre code')).toBeVisible();
 });
+
+test('low-performance mode drops heavy paint and survives reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '打开命令面板' }).click();
+  const search = page.getByRole('combobox', { name: '搜索命令' });
+  await search.fill('低性能');
+  await page.getByRole('option', { name: /切换低性能模式/ }).click();
+  const surface = page.locator('[data-testid="canvas-surface"]');
+  await expect(surface).toHaveAttribute('data-perf', 'low');
+  await expect(page.locator('.canvas-card').first()).toHaveCSS('box-shadow', 'none');
+
+  await page.reload();
+  await expect(surface).toHaveAttribute('data-perf', 'low');
+
+  await page.getByRole('button', { name: '打开命令面板' }).click();
+  await page.getByRole('combobox', { name: '搜索命令' }).fill('低性能');
+  await page.getByRole('option', { name: /切换低性能模式/ }).click();
+  await expect(surface).not.toHaveAttribute('data-perf', 'low');
+});

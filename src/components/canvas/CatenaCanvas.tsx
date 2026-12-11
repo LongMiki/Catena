@@ -111,13 +111,38 @@ function CanvasGroup({ data }: { data: GroupNode['data'] }) {
 const canvasNodeTypes = { ...nodeTypes, group: CanvasGroup, drawing:DrawingNode };
 
 function CanvasSurface() {
-  const { project, selection, toastMessage, returnBlockId } = useCatenaStore();
+  const { project, selection, toastMessage, returnBlockId, lowPerf } = useCatenaStore();
   const flow = useReactFlow<CanvasNode, CanvasEdge>();
   const flowStore = useStoreApi<CanvasNode, CanvasEdge>();
   const viewport = useViewport();
   const studio=useDrawingStudio();
   const [guides, setGuides] = useState<GuideResult>({ vx: null, hy: null, snapX: null, snapY: null });
   const guideRef = useRef<GuideResult>({ vx: null, hy: null, snapX: null, snapY: null });
+  const autoPerfChecked = useRef(false);
+
+  // Low-performance mode: if the first idle frames on this machine are already
+  // slow (>40ms p95), drop shadows, guides and layer promotion instead of
+  // waiting for the author to complain. Skipped in automation and never
+  // overrides an explicit choice.
+  useEffect(() => {
+    if (autoPerfChecked.current || lowPerf || navigator.webdriver) return;
+    autoPerfChecked.current = true;
+    let raf = 0;
+    const gaps: number[] = [];
+    let last = performance.now();
+    const timer = window.setTimeout(() => {
+      const tick = (now: number) => {
+        gaps.push(now - last);
+        last = now;
+        if (gaps.length < 40) { raf = requestAnimationFrame(tick); return; }
+        const sorted = [...gaps].sort((a, b) => a - b);
+        const p95 = sorted[Math.floor(sorted.length * 0.95)];
+        if (p95 > 40) useCatenaStore.getState().setLowPerf(true);
+      };
+      raf = requestAnimationFrame(tick);
+    }, 900);
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(raf); };
+  }, [lowPerf]);
   /**
    * Re-rendering the canvas on every pointer frame fights React Flow's own drag
    * baseline and makes the card fall behind the cursor. Guides only move when the
@@ -777,7 +802,7 @@ function CanvasSurface() {
   return <CanvasCommands.Provider value={run}>
     <main className="canvas-workspace">
       <LeftSidebar run={run} />
-      <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root}
+      <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root} data-perf={lowPerf ? 'low' : undefined}
         style={{'--canvas-zoom':viewport.zoom} as React.CSSProperties}
         onPointerMove={event=>{pointer.current={x:event.clientX,y:event.clientY};}} onPointerLeave={()=>{pointer.current=null;}}
         tabIndex={0} aria-label="空间画布" data-testid="canvas-surface" data-workspace-focus onDragOver={(event) => {

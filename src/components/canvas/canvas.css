@@ -4,6 +4,15 @@
 .selection-frame span { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:8px; white-space:nowrap; background:var(--ink); color:var(--panel); padding:3px 8px; border-radius:5px; font-size:12px; }
 .canvas-surface { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 
+/* Low-performance mode: same layout, cheaper paint. Toggled by the author or
+   switched on automatically when the first frames are already slow. */
+.canvas-surface[data-perf="low"] .canvas-card { box-shadow: none; }
+.canvas-surface[data-perf="low"] .canvas-card.is-selected { box-shadow: 0 0 0 1.5px var(--accent); }
+.canvas-surface[data-perf="low"] .canvas-card::before { opacity: .5; }
+.canvas-surface[data-perf="low"] .canvas-guide { display: none; }
+.canvas-surface[data-perf="low"] .react-flow__node.dragging { will-change: auto; backface-visibility: visible; }
+.canvas-surface[data-perf="low"] .catena-edge.is-active .react-flow__edge-path { filter: none; }
+
 /* ---------- React Flow substrate ---------- */
 .canvas-surface .react-flow__pane { cursor: default; }
 .canvas-surface.tool-connect .react-flow__node { cursor: crosshair; }

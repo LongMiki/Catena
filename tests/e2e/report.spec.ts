@@ -112,3 +112,15 @@ test('comparison choice and per-option evaluations render, provenance flags drif
   await origin.locator('summary').click();
   await expect(origin).toContainText(original);
 });
+
+test('hovering a reference title previews its source card', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
+  const heading = page.locator('#section-S1 .catena-reference-heading strong').first();
+  await heading.hover();
+  const preview = page.getByTestId('hover-preview');
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText('个修订');
+  await page.mouse.move(4, 4);
+  await expect(preview).toHaveCount(0);
+});

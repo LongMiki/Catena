@@ -5,6 +5,7 @@ import { resolveCardReference } from '../../engines/references';
 import { getCardDisplayTitle, getCurrentRevision, getLiveCard, RELATION_LABELS,
   type Card, type CardRevision, type Project, type ReportBlock } from '../../types/schema';
 import { CardImage, SourceLocator } from '../workspace/cardMedia';
+import { HoverPreview } from './HoverPreview';
 import type { WorkspaceDispatch } from '../workspace/workspaceActions';
 
 type BlockProps = { project: Project; block: ReportBlock; run?: WorkspaceDispatch };
@@ -20,7 +21,7 @@ function SourceJump({ id, run }: { id: string; run?: WorkspaceDispatch }) {
 function CardText({ card, revision, run }: { card: Card; revision: CardRevision; run?: WorkspaceDispatch }) {
   return <div className="catena-reference-text">
     <div className="catena-reference-heading">
-      <strong>{getCardDisplayTitle(card)}</strong>
+      <HoverPreview card={card} revision={revision}><strong>{getCardDisplayTitle(card)}</strong></HoverPreview>
       {card.private && <small className="catena-private-label">私人</small>}
       <SourceJump id={card.id} run={run} />
     </div>

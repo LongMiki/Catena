@@ -91,6 +91,7 @@ export interface CatenaStoreState {
   sidebarArchive: boolean;
   collapsedGroupIds: string[];
   reviewOpen: boolean;
+  lowPerf: boolean;
 
   setMode: (mode: WorkspaceMode) => void;
   setSelectionCards: (ids: string[]) => void;
@@ -141,6 +142,7 @@ export interface CatenaStoreState {
   setProjectFilesOpen: (open: boolean) => void;
   setOverlay: (overlay: CatenaStoreState['overlay']) => void;
   setReviewOpen: (open: boolean) => void;
+  setLowPerf: (value: boolean) => void;
   markBlocksReviewed: (ids: string[]) => void;
   reanchorRelation: (id: string) => void;
 
@@ -276,6 +278,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     sidebarArchive: false,
     collapsedGroupIds: [],
     reviewOpen: false,
+    lowPerf: (() => { try { return localStorage.getItem('catena.low-perf') === '1'; } catch { return false; } })(),
 
     setMode: (mode) =>
       set((s) => ({
@@ -856,6 +859,10 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     setProjectFilesOpen: (projectFilesOpen) => set(projectFilesOpen ? { projectFilesOpen, overlay: null } : { projectFilesOpen }),
     setOverlay: (overlay) => set({ overlay }),
     setReviewOpen: (reviewOpen) => set(reviewOpen ? { reviewOpen, overlay: null } : { reviewOpen }),
+    setLowPerf: (value) => {
+      try { localStorage.setItem('catena.low-perf', value ? '1' : '0'); } catch { /* private mode */ }
+      set({ lowPerf: value });
+    },
 
     markBlocksReviewed: (ids) => {
       const targets = new Set(ids);
