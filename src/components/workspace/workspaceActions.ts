@@ -87,6 +87,7 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
       if (edgeId) state.toggleHistoryApproval(edgeId);
     }),
     action('publish.freeze', '冻结发布', (state) => { void state.freezeRelease(); }, (state) => !state.publishing),
+    action('publish.cancelFreeze', '取消冻结', (state) => state.cancelFreeze(), (state) => state.publishing),
     action('review.open', '作者复核', (state) => state.setReviewOpen(true),
       (state) => !state.reviewOpen && !state.projectFilesOpen && !state.overlay,
       (event) => !isModifier(event) && !event.altKey && event.shiftKey && event.key.toLowerCase() === 'r'),

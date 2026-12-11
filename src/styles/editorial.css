@@ -249,6 +249,19 @@ dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transpar
   border-color: var(--accent-line);
   box-shadow: 0 0 0 3px rgba(217, 119, 87, .12), var(--elev-2);
 }
+.canvas-composer.is-dragging {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(217, 119, 87, .16), var(--elev-2);
+}
+.canvas-composer.is-dragging textarea::placeholder { color: var(--accent-strong); }
+.catena-reader-approval {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 0;
+  border-radius: 999px; background: var(--soft); color: var(--accent-strong); /* gate-allow: pill */
+  font: 500 10.5px/1 var(--font-sans); cursor: pointer; margin: 0 0 6px;
+}
+.catena-reader-approval:hover { background: #f0dfd7; }
+.catena-reader-head .catena-reader-approval { margin: 0; }
+.catena-reader-block { position: relative; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

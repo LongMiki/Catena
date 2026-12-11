@@ -40,6 +40,8 @@ import {
 import demoSeed from '../../fixtures/demo-project.json';
 
 const history = new HistoryStack(50);
+let freezeCancelRequested = false;
+class FreezeCancelled extends Error {}
 const ACTIVE_PROJECT_KEY = 'catena.active-project';
 const ATTACHMENT_LIMIT = 3 * 1024 * 1024;
 
@@ -94,7 +96,7 @@ export interface CatenaStoreState {
   lowPerf: boolean;
   readerPreview: boolean;
   focusMode: boolean;
-  undoToast: { label: string; at: number } | null;
+  undoToast: { label: string; count: number; at: number } | null;
 
   setMode: (mode: WorkspaceMode) => void;
   setSelectionCards: (ids: string[]) => void;
@@ -142,13 +144,14 @@ export interface CatenaStoreState {
   toggleApproval: (cardId: string) => void;
   toggleHistoryApproval: (edgeId: string) => void;
   freezeRelease: () => Promise<Release | null>;
+  cancelFreeze: () => void;
   setProjectFilesOpen: (open: boolean) => void;
   setOverlay: (overlay: CatenaStoreState['overlay']) => void;
   setReviewOpen: (open: boolean) => void;
   setLowPerf: (value: boolean) => void;
   setReaderPreview: (value: boolean) => void;
   setFocusMode: (value: boolean) => void;
-  setUndoToast: (toast: { label: string; at: number } | null) => void;
+  setUndoToast: (toast: { label: string; count: number; at: number } | null) => void;
   markBlocksReviewed: (ids: string[]) => void;
   reanchorRelation: (id: string) => void;
 
@@ -264,7 +267,15 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       approvedHistoryEdgeIds: []
     }));
     persist(next);
-    if (/(归档|删除|移动|分组)/.test(label)) set({ undoToast: { label, at: Date.now() } });
+    if (/(归档|删除|移动|分组)/.test(label)) {
+      const before = new Map(prev.cards.map((card) => [card.id, card]));
+      let count = 0;
+      for (const card of next.cards) {
+        const old = before.get(card.id);
+        if (!old || old.archived !== card.archived || old.x !== card.x || old.y !== card.y || old.group !== card.group) count += 1;
+      }
+      set({ undoToast: { label, count, at: Date.now() } });
+    }
     if (profiling) {
       performance.mark('catena-commit-end');
       performance.measure('catena-commit', 'catena-commit-start', 'catena-commit-end');
@@ -942,19 +953,23 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
         return null;
       }
       set({ publishing: true, publicationError: null });
+      freezeCancelRequested = false;
       try {
         const ids = new Set(approvedIds);
         const historical = new Set(approvedHistoryEdgeIds);
         const { candidates, allowed } = getPublicationScope(project, ids, historical);
         if (!candidates.direct.length || candidates.direct.some((id) => !allowed.has(id))) throw new Error('请先批准全部有效正文。');
         const resolvedImageMap = await resolvePublicationImages(project, ids, historical);
+        if (freezeCancelRequested) return null;
         await pendingSave;
+        if (freezeCancelRequested) return null;
         if (get().project !== project) throw new Error('草稿已更新，请重新核对公开范围。');
         if (dirty) throw new Error(get().storageError ?? '请先保存草稿。');
         const attempt = ++saveAttempt;
         set({ storageStatus: 'saving' });
         try {
           const releases = await enqueue(async () => {
+            if (freezeCancelRequested) throw new FreezeCancelled();
             const firstSave = writeToken === null;
             const record = await saveFrozenRelease(project, writeToken, (snapshot) =>
               compileFrozenRelease(snapshot, { approvedIds: ids, approvedHistoryEdgeIds: historical, resolvedImageMap }));
@@ -973,12 +988,15 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
           throw error;
         }
       } catch (err) {
+        if (err instanceof FreezeCancelled) return null;
         set({ publicationError: err instanceof Error ? err.message : '发布失败' });
         return null;
       } finally {
         set({ publishing: false });
       }
     },
+
+    cancelFreeze: () => { freezeCancelRequested = true; },
 
     undo: () => {
       if (get().switchingProject || get().projectLoading) return;

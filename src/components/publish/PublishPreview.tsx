@@ -169,6 +169,7 @@ export function PublishPreview() {
       <div className="catena-file-actions">
         <button className="catena-primary-button" data-testid="publish-freeze" disabled={publishing || !prepared?.map || pending || !candidates.direct.length}
           onClick={() => { setMessage(null); run('publish.freeze'); }}>{publishing ? '正在冻结…' : '确认并冻结发布'}</button>
+        {publishing && <button data-testid="publish-cancel" onClick={() => run('publish.cancelFreeze')}>取消冻结</button>}
         <button onClick={() => run('mode.report')}>返回 Aurea 草稿</button>
       </div>
       {last && <section className="catena-published-result" data-testid="publish-latest" aria-label="最近一次冻结发布">

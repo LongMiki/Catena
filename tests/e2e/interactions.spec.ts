@@ -64,3 +64,29 @@ test('the inline edit action focuses the caption and saves text', async ({ page 
   await page.keyboard.press('Tab');
   await expect(block).toContainText('就地编辑的读者说明');
 });
+
+test('the reader preview flags unapproved material and jumps to approval', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
+  await page.getByTestId('reader-preview-toggle').click();
+  const preview = page.getByTestId('reader-preview');
+  const badge = preview.getByTestId('reader-approval');
+  await expect(badge).toBeVisible();
+  await expect(badge).toContainText('处未批准');
+  await badge.click();
+  await expect(page.getByTestId('publish-summary')).toBeVisible();
+});
+
+test('the composer accepts text dropped onto it', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-surface"]');
+  const input = page.getByTestId('composer-input');
+  await input.evaluate((element, text) => {
+    const composer = element.closest('.canvas-composer')!;
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    composer.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
+    composer.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+  }, '拖入的课程材料');
+  await expect(input).toHaveValue(/拖入的课程材料/);
+});
