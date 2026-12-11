@@ -38,8 +38,8 @@ export async function exportPrivateBackup(project: Project) {
   return packBackupZip({ project: stored.project, assets });
 }
 
-const staticTags = new Set('meta title style main div h1 h2 h3 section p img a small details summary span b footer nav ol li'.split(' '));
-const globalAttrs = new Set(['class', 'style', 'id']);
+const staticTags = new Set('meta title style main div h1 h2 h3 section p img a small details summary span b footer nav ol li header i'.split(' '));
+const globalAttrs = new Set(['class', 'style', 'id', 'aria-hidden', 'aria-label']);
 const tagAttrs: Record<string, string[]> = {
   meta: ['charset', 'name', 'content', 'http-equiv'], img: ['src', 'alt'], a: ['href', 'target', 'rel'],
   nav: ['aria-label']

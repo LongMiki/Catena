@@ -149,7 +149,7 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
           addReference(event.dataTransfer.getData(CARD_REF_MIME), section.id);
         }}>
         <div className="catena-outline-title">
-          <span className="catena-folio">{String(index + 1).padStart(2, '0')}</span>
+          {!/^\s*\d{1,2}\s*[\/·]/.test(section.title) && <span className="catena-folio">{String(index + 1).padStart(2, '0')}</span>}
           <button className="catena-layer-name" onClick={() => run('report.openSection', { sectionId: section.id })}>{section.title || '未命名章节'}</button>
         </div>
         {section.blocks.map((block) => <button key={block.id} className="catena-outline-block"

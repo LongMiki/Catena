@@ -41,17 +41,26 @@ export function ReportWorkspace() {
         <button data-testid="report-print" onClick={() => run('report.print')}><Printer size={13} aria-hidden="true" />打印</button>
       </div>
       <article className="catena-report-paper">
-        <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}
-          onFocus={() => run('report.selectDocument')}
-          className="catena-paper-title" onCommit={(value) => run('report.field', { reportField: 'title', value })} /></h1>
-        <DraftField inline multiline label="草稿导语" placeholder="添加导语" value={project.report.intro}
-          onFocus={() => run('report.selectDocument')}
-          className="catena-paper-intro" onCommit={(value) => run('report.field', { reportField: 'intro', value })} />
+        <header className="catena-paper-cover">
+          <div className="catena-cover-eyebrow"><span>CATENA · 纂</span><span>AUREA / RESEARCH EDITION</span></div>
+          <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}
+            onFocus={() => run('report.selectDocument')}
+            className="catena-paper-title" onCommit={(value) => run('report.field', { reportField: 'title', value })} /></h1>
+          <DraftField inline multiline label="草稿导语" placeholder="添加导语" value={project.report.intro}
+            onFocus={() => run('report.selectDocument')}
+            className="catena-paper-intro" onCommit={(value) => run('report.field', { reportField: 'intro', value })} />
+          <div className="catena-cover-meta">
+            <span>№ 001</span>
+            <span>{project.releases.length ? `第 ${project.releases[project.releases.length - 1].version} 版已冻结` : '本地草稿'}</span>
+            <span>{project.report.sections.length} 章</span>
+          </div>
+          <div className="catena-chain" aria-hidden="true"><span /><i /><i /><span /></div>
+        </header>
         {!project.report.sections.length && <EmptyState title="还没有章节" testId="empty-report"
           actions={<button data-testid="empty-add-section" onClick={() => run('report.addSection')}>新建第一章</button>}>
           先建一节，再把卡片放进去；读者看到的是引用内容加上你写的说明。
         </EmptyState>}
-        {project.report.sections.map((section) => <section id={'section-' + section.id} key={section.id}
+        {project.report.sections.map((section, index) => <section id={'section-' + section.id} key={section.id}
           data-testid="report-section" data-section-id={section.id}
           aria-label={section.title} className="catena-report-section"
           onDragOver={(event) => {
@@ -67,7 +76,7 @@ export function ReportWorkspace() {
             const card = getLiveCard(project, id);
             if (card && card.kind !== 'heading') run('projection.add', { cardIds: [id], sectionId: section.id });
           }}>
-          <h2><DraftField inline label={`草稿章节标题 · ${section.title || '未命名章节'}`}
+          <h2>{!/^\s*\d{1,2}\s*[\/·]/.test(section.title) && <span className="catena-chapter-no">{String(index + 1).padStart(2, '0')}</span>}<DraftField inline label={`草稿章节标题 · ${section.title || '未命名章节'}`}
             testId="report-section-title"
             onFocus={() => run('report.selectDocument')}
             className="catena-paper-section-title" placeholder="未命名章节" value={section.title}
@@ -93,8 +102,10 @@ export function ReportWorkspace() {
           </EmptyState>}
         </section>)}
         <footer className="catena-paper-colophon" aria-label="草稿页脚">
-          <span>Catena · 纂</span>
-          <span>草稿 · 仅保存在本机</span>
+          <span>由 Catena 编纂 · 纂</span>
+          <span>{project.releases.length
+            ? `第 ${project.releases[project.releases.length - 1].version} 版 · ${project.releases[project.releases.length - 1].at.slice(0, 10)}`
+            : '本地草稿 · 仅保存在本机'}</span>
         </footer>
       </article>
     </div>

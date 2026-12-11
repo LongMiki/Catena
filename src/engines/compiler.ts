@@ -22,7 +22,39 @@ export const LEGACY_READER_CSS = `body{margin:0;background:#f3f1ec;color:#272923
 
 export const READER_CSS = LEGACY_READER_CSS + `
 :focus-visible{outline:2px solid #9b4335;outline-offset:3px}summary{padding-block:3px}.readbody,.evidence-hub,.evidence-branches,.compare>div{min-width:0;overflow-wrap:anywhere}.compare>div{box-sizing:border-box}@media(max-width:740px){main{margin:0 auto;padding:clamp(15px,4vw,30px);border-inline:0}h1{font-size:clamp(26px,5.8vw,36px)}.evidence-map,.visual-block .readbody,.compare{grid-template-columns:minmax(0,1fr);gap:12px}.evidence-branches{border-left:0;padding-left:0}.evidence{padding:9px}.visual-block .readbody img{width:auto;max-width:100%}}` + `
-.toc{margin:4px 0 26px}.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}.toc a{display:inline-block;color:#272923;text-decoration:none;border-bottom:1px solid #e3e0d9;font-size:14px;line-height:1.5}.toc a:hover,.toc a:focus-visible{color:#9b4335;border-color:#9b4335}section{scroll-margin-top:24px}`;
+.toc{margin:4px 0 26px}.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}.toc a{display:inline-block;color:#272923;text-decoration:none;border-bottom:1px solid #e3e0d9;font-size:14px;line-height:1.5}.toc a:hover,.toc a:focus-visible{color:#9b4335;border-color:#9b4335}section{scroll-margin-top:24px}` + `
+/* ---- Catena brand layer: paper, seal, chain ---- */
+body{background:#f7f2e7;color:#1f1b16;font:16px/1.78 "Songti SC","Noto Serif CJK SC",STSong,Georgia,serif}
+body main{max-width:860px;margin:0 auto;background:transparent;border:0;padding:0 24px 8px}
+.cover{background:#fffdf8;border:1px solid #d9c3b7;border-left:3px solid #7a3b2e;padding:clamp(28px,5vw,56px) clamp(22px,5vw,54px) 34px;margin:34px 0 0;box-sizing:border-box}
+.cover-seal{width:52px;height:52px;background:#7a3b2e;color:#fffdf8;display:grid;place-items:center;font:32px/1 "Songti SC",Georgia,serif;border-radius:2px}
+.cover-eyebrow{margin:20px 0 0;color:#7a3b2e;font:10.5px/1.4 "Courier New",monospace;letter-spacing:.16em}
+.cover-title{font:500 clamp(30px,5vw,44px)/1.22 "Songti SC",Georgia,serif;margin:10px 0 0;letter-spacing:-.01em}
+.cover-lead{margin:14px 0 0;color:#4f473b;font-size:15px;line-height:1.8;white-space:pre-wrap}
+.cover-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:24px 0 0;color:#6b5d4a;font:10px/1.5 "Courier New",monospace;letter-spacing:.08em}
+.chain{display:flex;align-items:center;gap:8px;margin:22px 0 0}
+.chain span{width:64px;height:1px;background:#d9c3b7}
+.chain i{width:9px;height:9px;border:1px solid #6b5d4a;border-radius:50%;margin-left:-5px}
+.toc{margin:34px 0 0;padding:22px 26px;border:1px solid #e3dccd;background:#fffaf0}
+.toc-no{margin-right:10px;color:#7a3b2e;font:10px/1 "Courier New",monospace}
+.toc a{border-bottom:0;font-size:13.5px}
+.chapter{margin-top:44px}
+.chapter-head{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid #d9c3b7;padding-bottom:10px}
+.chapter-no{flex:none;color:#7a3b2e;font:10px/1 "Courier New",monospace;letter-spacing:.14em}
+h2.sectiontitle{margin:0;font:500 25px/1.35 "Songti SC",Georgia,serif}
+.colophon{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid #d9c3b7;margin-top:54px;padding:12px 0 0;color:#6b5d4a;font:10px/1.6 "Courier New",monospace;letter-spacing:.06em}
+@media(max-width:740px){body main{padding:0 14px 8px}.cover{margin-top:16px}.chapter{margin-top:30px}}
+@media print{
+  @page{margin:18mm 16mm}
+  body{background:#fff}
+  body main{max-width:none;padding:0}
+  .cover{border:0;border-left:0;margin:0;padding:0;break-after:page}
+  .cover-seal{border:1px solid #7a3b2e}
+  .toc{break-after:page;border:0;padding:0;background:transparent}
+  .chapter{break-before:page;margin-top:0}
+  .reportblock{break-inside:avoid}
+  a{color:inherit;text-decoration:none}
+}`;
 
 const SAFE_HTTP_RE = /^https?:\/\//i;
 const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|gif|webp|bmp);base64,[a-z0-9+/=]+$/i;
@@ -312,7 +344,7 @@ export function compileFrozenRelease(project: Project, options: CompileOptions):
   return {
     id: uid(), version, at, html,
     integrity: releaseIntegrity(html),
-    json: { schemaVersion: 3, version, at, title: report.title, report, cards: frozenCards, relations: frozenRelations }
+    json: { schemaVersion: 3, generator: 'Catena 1.0', seal: '纂', version, at, title: report.title, report, cards: frozenCards, relations: frozenRelations }
   };
 }
 
@@ -326,13 +358,13 @@ function renderPublicationHtml(project: Project, allowed: Set<string>, historica
   const sections = project.report.sections;
   const toc = sections.length > 1
     ? `<nav class="toc" aria-label="章节目录"><ol>${sections
-      .map((s, index) => `<li><a href="#sec-${index + 1}">${escapeHtml(s.title)}</a></li>`)
+      .map((s, index) => `<li>${/^\s*\d{1,2}\s*[\/·]/.test(s.title) ? '' : `<span class="toc-no">${String(index + 1).padStart(2, '0')}</span>`}<a href="#sec-${index + 1}">${escapeHtml(s.title)}</a></li>`)
       .join('')}</ol></nav>`
     : '';
   const sectionsHtml = sections
     .map(
       (s, sectionIndex) =>
-        `<section id="sec-${sectionIndex + 1}"><h2 class="sectiontitle">${escapeHtml(s.title)}</h2>${
+        `<section class="chapter" id="sec-${sectionIndex + 1}"><header class="chapter-head">${/^\s*\d{1,2}\s*[\/·]/.test(s.title) ? '' : `<span class="chapter-no">${String(sectionIndex + 1).padStart(2, '0')}</span>`}<h2 class="sectiontitle">${escapeHtml(s.title)}</h2></header>${
           s.blocks
             .map(
               (b, blockIndex) =>
@@ -348,11 +380,14 @@ function renderPublicationHtml(project: Project, allowed: Set<string>, historica
         }</section>`
     )
     .join('');
+  const edition = release ? `第 ${release.version} 版` : '公开范围预览';
+  const frozenAt = release ? escapeHtml(release.at.slice(0, 10)) : '';
+  const editionLine = frozenAt ? `${edition} · ${frozenAt}` : edition;
 
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(
     project.report.title
-  )} · ${release ? 'V' + release.version : '发布预览'}</title><style>${READER_CSS}</style></head><body><main><div class="eyebrow">AUREA / RESEARCH EDITION</div><h1>${escapeHtml(
+  )} · Catena${release ? ' · V' + release.version : ''}</title><style>${READER_CSS}</style></head><body><main><header class="cover"><div class="cover-seal" aria-hidden="true">纂</div><p class="cover-eyebrow">CATENA · 纂 / AUREA</p><h1 class="cover-title">${escapeHtml(
     project.report.title
-  )}</h1><p class="lead">${escapeHtml(project.report.intro)}</p>${toc}${sectionsHtml}<footer>CATENA / AUREA · ${release ? 'V' + release.version + ' · ' + escapeHtml(release.at) + ' · 冻结发布（离线独立阅读）' : '公开范围预览'}</footer></main></body></html>`;
+  )}</h1><p class="cover-lead">${escapeHtml(project.report.intro)}</p><div class="cover-meta"><span>№ 001</span><span>RESEARCH EDITION</span><span>${editionLine}</span></div><div class="chain" aria-hidden="true"><span></span><i></i><i></i><span></span></div></header>${toc}${sectionsHtml}<footer class="colophon"><span>由 Catena 编纂 · 纂</span><span>${editionLine} · 离线独立阅读</span></footer></main></body></html>`;
 }
 import {figureNotes} from './researchFigure';

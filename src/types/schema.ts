@@ -136,6 +136,8 @@ export interface FrozenRelationSnapshot {
 
 export interface ReleaseJsonManifest {
   schemaVersion: 3;
+  generator?: string;
+  seal?: string;
   version: number;
   at: string;
   title: string;

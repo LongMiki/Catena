@@ -43,6 +43,11 @@ describe('ReleaseCompiler & Privacy Invariants', () => {
     expect(v1.html).toContain('&lt;script&gt;alert');
     expect(sanitizeHttpUrl('javascript:alert(1)')).toBe('');
     expect(sanitizeHttpUrl('https://example.com')).toBe('https://example.com');
+    expect(v1.json.generator).toBe('Catena 1.0');
+    expect(v1.json.seal).toBe('纂');
+    expect(v1.html).toContain('class="cover"');
+    expect(v1.html).toContain('由 Catena 编纂');
+    expect(v1.html).toContain('class="colophon"');
 
     project.releases.push(v1);
     c01.rev.push({

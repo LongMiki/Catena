@@ -185,6 +185,19 @@ body .catena-build { font-size: 10.5px; color: var(--muted); opacity: 1; }
   margin-top: 34px; padding-top: 10px; border-top: 1px solid var(--line-soft);
   color: var(--muted); font: 10.5px/1.5 var(--font-mono); letter-spacing: .04em;
 }
+.catena-paper-cover { padding-bottom: 6px; }
+.catena-cover-eyebrow {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px;
+  color: var(--accent); font: 9.5px/1.5 var(--font-mono); letter-spacing: .16em;
+}
+.catena-paper-cover h1 { margin-top: 18px; }
+.catena-cover-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px;
+  color: var(--muted); font: 9.5px/1.5 var(--font-mono); letter-spacing: .08em;
+}
+.catena-paper-cover .catena-chain { margin: 18px 0 0; }
+.catena-report-section h2 { display: flex; align-items: baseline; gap: 10px; }
+.catena-chapter-no { flex: none; color: var(--accent); font: 9.5px/1 var(--font-mono); letter-spacing: .12em; }
 .canvas-workspace .catena-report-toolbar {
   border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--elev-1);
   padding: 4px;
@@ -405,6 +418,9 @@ dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transpar
     max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; border-radius: 0;
   }
   .catena-player, .catena-report-block { break-inside: avoid; }
+  .catena-paper-cover { break-after: page; }
+  .catena-report-section { break-before: page; }
+  .catena-paper-colophon { break-inside: avoid; }
 }
 
 /* ---------- Scrollbars ---------- */
