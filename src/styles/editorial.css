@@ -228,6 +228,108 @@ dialog button { border-color: transparent; background: var(--surface-sunk); }
 dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transparent; color: var(--ink); }
 .catena-storage-banner { background: var(--soft); border-bottom-color: var(--accent-line); }
 
+/* ---------- Capture composer ---------- */
+.canvas-composer {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9;
+  display: flex; align-items: flex-end; gap: 6px; width: min(620px, calc(100% - 32px));
+  padding: 8px 8px 8px 10px; background: #fff; border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: var(--elev-2);
+}
+.canvas-composer-file {
+  display: grid; place-items: center; width: 28px; height: 28px; flex: none;
+  border-radius: 8px; color: var(--muted); cursor: pointer;
+}
+.canvas-composer-file:hover { background: var(--surface-sunk); color: var(--ink); }
+.canvas-composer textarea {
+  flex: 1; min-width: 0; max-height: 96px; padding: 5px 2px; border: 0; background: transparent;
+  resize: none; font: 13px/1.5 var(--font-sans); color: var(--ink); outline: none;
+}
+.canvas-composer textarea:focus-visible { outline: none; }
+.canvas-composer:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px rgba(217, 119, 87, .12), var(--elev-2);
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.canvas-composer textarea::placeholder { color: var(--muted); }
+.canvas-composer-send {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: var(--accent-bright); color: #fff; cursor: pointer;
+}
+.canvas-composer-send:hover:not(:disabled) { background: var(--accent); }
+.canvas-composer-send:disabled { background: var(--line-strong); cursor: default; }
+.canvas-workspace .canvas-hint { bottom: 78px; }
+.canvas-workspace .canvas-context-toolbar { bottom: 84px; }
+
+/* ---------- Reader preview (Aurea split view) ---------- */
+.catena-report-body { flex: 1; min-width: 0; display: flex; }
+.catena-report-preview {
+  width: 380px; flex: none; display: flex; flex-direction: column; overflow: hidden;
+  border-left: 1px solid var(--line-soft); background: var(--paper);
+}
+.catena-reader-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 14px 16px; border-bottom: 1px solid var(--line-soft);
+  color: var(--muted); font: 500 11px/1.4 var(--font-mono);
+}
+.catena-reader-paper {
+  margin: 14px; padding: 20px 20px 28px; overflow: auto;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--elev-1);
+}
+.catena-reader-paper h1 { margin: 0 0 10px; font: 500 22px/1.3 var(--font-serif); }
+.catena-reader-paper h2 { margin: 20px 0 8px; font: 500 16px/1.35 var(--font-serif); }
+.catena-reader-intro { margin: 0 0 8px; font: 13px/1.7 var(--font-serif); color: var(--ink-body); }
+.catena-reader-paper .catena-live-block { margin: 0 0 12px; }
+.catena-reader-paper .catena-original-card { display: none; }
+.catena-reader-empty { color: var(--muted); font-size: 12px; }
+
+/* Inline block editing: reveal on hover, focus the caption field. */
+.canvas-workspace .catena-block-edit {
+  position: absolute; top: 6px; right: 96px; height: var(--control-h-xs); padding: 0 9px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); /* gate-allow: pill */
+  font-size: 10px; opacity: 0; transition: opacity .12s ease;
+}
+.catena-report-block:hover .catena-block-edit,
+.catena-report-block:focus-within .catena-block-edit,
+.catena-report-block.is-selected .catena-block-edit { opacity: 1; }
+.catena-block-edit:hover { color: var(--ink); background: var(--surface-sunk); }
+
+/* Long-task status: verb + elapsed + an exit. */
+.catena-prep-status { display: inline-flex; align-items: center; gap: 8px; }
+.catena-prep-status button {
+  height: 22px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: #fff; color: var(--accent-strong); font-size: 11px; cursor: pointer;
+}
+.catena-prep-status button:hover { background: var(--soft); }
+
+/* ---------- Undo toast ---------- */
+.catena-undo-toast {
+  position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 25;
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--elev-2);
+  font-size: 12.5px; color: var(--ink);
+  animation: catena-pop var(--motion-fast) var(--ease-out);
+}
+.catena-undo-action {
+  height: 26px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--surface-sunk);
+  color: var(--ink); font: inherit; font-size: 12px; cursor: pointer;
+}
+.catena-undo-action:hover { background: #e8e4da; }
+.catena-undo-close {
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); font: inherit; font-size: 15px; cursor: pointer;
+}
+.catena-undo-close:hover { background: var(--surface-sunk); color: var(--ink); }
+
+/* ---------- Focus mode: content only ---------- */
+.catena-app[data-focus="true"] .catena-left-sidebar,
+.catena-app[data-focus="true"] .catena-right-inspector,
+.catena-app[data-focus="true"] .catena-report-preview { display: none; }
+.catena-app[data-focus="true"] .catena-report-paper { max-width: 820px; }
+.catena-app[data-focus="true"] .canvas-context-toolbar { bottom: 84px; }
+
 /* ---------- Motion: deliberate, no bounce ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .canvas-menu, .catena-overlay, .projection-preview {

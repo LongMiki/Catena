@@ -13,13 +13,14 @@ import { friendlyStorageMessage } from './engines/messages';
 import { ProjectFilesModal } from './components/modals/ProjectFilesModal';
 import { ArchiveCardsModal } from './components/modals/ArchiveCardsModal';
 import { ReviewPanel } from './components/review/ReviewPanel';
+import { UndoToast } from './components/workspace/UndoToast';
 import './components/publish/publish.css';
 
 const ReportWorkspace = lazy(() => import('./components/report/ReportWorkspace').then((module) => ({ default: module.ReportWorkspace })));
 const PublishPreview = lazy(() => import('./components/publish/PublishPreview').then((module) => ({ default: module.PublishPreview })));
 
 export function App() {
-  const { project, mode, storageStatus, storageError, storageConflict, projectLoading, initializeProject, projectFilesOpen, overlay, archiveRequest, reviewOpen } = useCatenaStore();
+  const { project, mode, storageStatus, storageError, storageConflict, projectLoading, initializeProject, projectFilesOpen, overlay, archiveRequest, reviewOpen, focusMode } = useCatenaStore();
   const [emergency, setEmergency] = useState('');
   const [commandNotice, setCommandNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
@@ -69,7 +70,7 @@ export function App() {
   }, []);
 
   return (
-    <div>
+    <div className="catena-app" data-focus={focusMode ? 'true' : undefined}>
       <header className="catena-header">
         <div className="catena-brand">
           <span className="catena-mark">纂</span>
@@ -146,6 +147,7 @@ export function App() {
       {reviewOpen && <ReviewPanel />}
       {overlay === 'commands' && <CommandPalette onFileResult={(text, error) => setCommandNotice({ text, error })} />}
       {overlay === 'shortcuts' && <ShortcutModal />}
+      <UndoToast />
     </div>
   );
 }

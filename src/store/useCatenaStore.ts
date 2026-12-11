@@ -92,6 +92,9 @@ export interface CatenaStoreState {
   collapsedGroupIds: string[];
   reviewOpen: boolean;
   lowPerf: boolean;
+  readerPreview: boolean;
+  focusMode: boolean;
+  undoToast: { label: string; at: number } | null;
 
   setMode: (mode: WorkspaceMode) => void;
   setSelectionCards: (ids: string[]) => void;
@@ -143,6 +146,9 @@ export interface CatenaStoreState {
   setOverlay: (overlay: CatenaStoreState['overlay']) => void;
   setReviewOpen: (open: boolean) => void;
   setLowPerf: (value: boolean) => void;
+  setReaderPreview: (value: boolean) => void;
+  setFocusMode: (value: boolean) => void;
+  setUndoToast: (toast: { label: string; at: number } | null) => void;
   markBlocksReviewed: (ids: string[]) => void;
   reanchorRelation: (id: string) => void;
 
@@ -258,6 +264,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       approvedHistoryEdgeIds: []
     }));
     persist(next);
+    if (/(归档|删除|移动|分组)/.test(label)) set({ undoToast: { label, at: Date.now() } });
     if (profiling) {
       performance.mark('catena-commit-end');
       performance.measure('catena-commit', 'catena-commit-start', 'catena-commit-end');
@@ -287,6 +294,9 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     collapsedGroupIds: [],
     reviewOpen: false,
     lowPerf: (() => { try { return localStorage.getItem('catena.low-perf') === '1'; } catch { return false; } })(),
+    readerPreview: false,
+    focusMode: false,
+    undoToast: null,
 
     setMode: (mode) =>
       set((s) => ({
@@ -871,6 +881,9 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       try { localStorage.setItem('catena.low-perf', value ? '1' : '0'); } catch { /* private mode */ }
       set({ lowPerf: value });
     },
+    setReaderPreview: (readerPreview) => set({ readerPreview }),
+    setFocusMode: (focusMode) => set({ focusMode }),
+    setUndoToast: (undoToast) => set({ undoToast }),
 
     markBlocksReviewed: (ids) => {
       const targets = new Set(ids);

@@ -18,6 +18,7 @@ import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, getLiveCard, RELATION_LABELS, type Project, type RelationType } from '../../types/schema';
 import { CanvasCommands, CatenaCardNode, type CardNode } from './CatenaCardNode';
 import { SemanticEdge, RELATION_COLORS, type CanvasEdge } from './SemanticEdge';
+import { CaptureComposer } from './CaptureComposer';
 import { computeGuides, type GuideResult } from './alignment';
 import { DrawingNode, useDrawingStudio, type ShapeNode } from './DrawingStudio';
 import { resolvedDrawing } from '../../engines/drawings';
@@ -692,8 +693,16 @@ function CanvasSurface() {
     return { x: result.snapX ?? node.position.x, y: result.snapY ?? node.position.y };
   };
 
-  const startDrag = (event: unknown, live: CanvasNode[] = []) => {
-    draggingRef.current = true;
+  const captureAt = (text: string, files: File[]) => {
+    const rect = root.current?.getBoundingClientRect();
+    const pos = flow.screenToFlowPosition({
+      x: (rect?.left ?? 0) + (rect?.width ?? 640) / 2 - 120,
+      y: (rect?.top ?? 0) + (rect?.height ?? 480) * 0.38
+    });
+    run('card.paste', { clipboard: { text, files }, pos });
+  };
+
+  const startDrag = (event: unknown, live: CanvasNode[] = []) => {    draggingRef.current = true;
     const pointer = pointerOf(event);
     const positions = new Map(baseRef.current.map((item) => [item.id, item.position]));
     // React Flow reports the drag start after its activation distance, so the
@@ -904,6 +913,9 @@ function CanvasSurface() {
               } })}>打开示例项目</button>
           </div>
         </section>}
+        {!editing && tool !== 'connect' && <CaptureComposer
+          onCapture={(text) => captureAt(text, [])}
+          onFiles={(files) => captureAt('', files)} />}
         <div className="canvas-hint">{tool === 'connect' ? (connectionStart ? '选择连线终点 · Esc 退出' : '选择连线起点 · Esc 退出') :
           tool === 'hand' || spacePan ? '拖动平移画布' : '粘贴捕获 · 双击新建 · Shift 框选 · 拖动连接点连线'}</div>
         {pasteError ? <div className="canvas-notice" role="alert">{pasteError}</div> :

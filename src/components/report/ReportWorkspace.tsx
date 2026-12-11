@@ -1,17 +1,24 @@
 import { useEffect, useRef } from 'react';
-import { FileText, Plus, Redo2, Undo2 } from 'lucide-react';
+import { Eye, FileText, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { BLOCK_LABELS, getLiveCard } from '../../types/schema';
 import { RightInspector } from '../inspector/RightInspector';
 import { LeftSidebar } from '../sidebar/LeftSidebar';
 import { LiveBlockPreview } from './LiveBlockPreview';
+import { ReaderPreview } from './ReaderPreview';
 import { CARD_REF_MIME, runWorkspaceAction as run } from '../workspace/workspaceActions';
 import { EmptyState } from '../workspace/EmptyState';
 import { DraftField } from './DraftField';
 
 export function ReportWorkspace() {
-  const { project, selection, canUndo, canRedo } = useCatenaStore();
+  const { project, selection, canUndo, canRedo, readerPreview } = useCatenaStore();
   const blockRef = useRef<HTMLElement>(null);
+  const focusCaption = (blockId: string) => {
+    const block = document.querySelector(`[data-testid="report-block-${blockId}"]`);
+    const field = block?.querySelector<HTMLElement>('.catena-paper-caption, .catena-paper-caption textarea, .catena-paper-caption input');
+    field?.focus();
+    field?.scrollIntoView({ block: 'nearest' });
+  };
   const selectedSection = project.report.sections.find((section) => section.blocks.some((block) => block.id === selection.blockId));
   const selectedSectionId = selectedSection?.id;
   const selectedIndex = selectedSection?.blocks.findIndex((block) => block.id === selection.blockId);
@@ -21,12 +28,16 @@ export function ReportWorkspace() {
 
   return <main className="canvas-workspace catena-report-workspace">
     <LeftSidebar run={run} />
+    <div className="catena-report-body">
     <div className="catena-report-scroll" aria-label="Aurea 成果草稿" tabIndex={-1} data-workspace-focus>
       <div className="catena-report-toolbar">
         <button onClick={() => run('report.selectDocument')}><FileText size={13} aria-hidden="true" />文档属性</button>
         <button data-testid="report-add-section" onClick={() => run('report.addSection')}><Plus size={13} aria-hidden="true" />新建章节</button>
         <button disabled={!canUndo()} onClick={() => run('history.undo')}><Undo2 size={13} aria-hidden="true" />撤销</button>
         <button disabled={!canRedo()} onClick={() => run('history.redo')}><Redo2 size={13} aria-hidden="true" />重做</button>
+        <button data-testid="reader-preview-toggle" aria-pressed={readerPreview} onClick={() => run('view.readerPreview')}>
+          <Eye size={13} aria-hidden="true" />读者预览
+        </button>
       </div>
       <article className="catena-report-paper">
         <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}
@@ -66,6 +77,8 @@ export function ReportWorkspace() {
             className={`catena-report-block${selection.blockId === block.id ? ' is-selected' : ''}`}>
             <button aria-pressed={selection.blockId === block.id} className="catena-block-select"
               onClick={() => run('report.openBlock', { blockId: block.id })}>选择{BLOCK_LABELS[block.kind]}</button>
+            <button className="catena-block-edit" data-testid={`block-edit-${block.id}`}
+              onClick={() => focusCaption(block.id)}>改这段</button>
             <LiveBlockPreview project={project} block={block} run={run} captionEditor={
               <DraftField inline multiline label="草稿读者说明" placeholder="添加读者说明" value={block.caption}
                 onFocus={() => run('report.openBlock', { blockId: block.id })}
@@ -83,6 +96,8 @@ export function ReportWorkspace() {
           <span>草稿 · 仅保存在本机</span>
         </footer>
       </article>
+    </div>
+    {readerPreview && <ReaderPreview project={project} run={run} />}
     </div>
     <RightInspector run={run} />
   </main>;

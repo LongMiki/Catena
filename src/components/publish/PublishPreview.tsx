@@ -33,15 +33,31 @@ export function PublishPreview() {
   } | null>(null);
   const imageCache = useRef(new Map<string, string>());
   const prepared = imageResult?.project === project && imageResult.approval === approval ? imageResult : null;
+  const [prepAttempt, setPrepAttempt] = useState(0);
+  const [prepCancelled, setPrepCancelled] = useState(false);
+  const cancelledRef = useRef(false);
+  const prepStart = useRef(Date.now());
+  const [, setPrepTick] = useState(0);
+  useEffect(() => {
+    cancelledRef.current = false;
+    setPrepCancelled(false);
+    prepStart.current = Date.now();
+  }, [project, approval]);
+  useEffect(() => {
+    if (prepared || imageResult?.error || prepCancelled) return;
+    const timer = window.setInterval(() => setPrepTick((tick) => tick + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [prepared, imageResult, prepCancelled]);
+  const prepSeconds = Math.max(1, Math.round((Date.now() - prepStart.current) / 1000));
   useEffect(() => {
     let active = true;
     void resolvePublicationImages(project, approval.approvedIds, approval.approvedHistoryEdgeIds, imageCache.current).then((map) => {
-      if (active) setImageResult({ project, approval, map });
+      if (active && !cancelledRef.current) setImageResult({ project, approval, map });
     }).catch((error: unknown) => {
       if (active) setImageResult({ project, approval, error: error instanceof Error ? error.message : '图片无法读取' });
     });
     return () => { active = false; };
-  }, [project, approval]);
+  }, [project, approval, prepAttempt]);
   const srcDoc = useMemo(() => renderPublicationPreview(project, { ...approval, resolvedImageMap: prepared?.map }),
     [project, approval, prepared]);
   const pending = candidates.direct.some((id) => !allowed.has(id));
@@ -83,7 +99,19 @@ export function PublishPreview() {
         <span className={candidates.blockers.length ? 'is-blocked' : ''}>
           {candidates.blockers.length ? `${candidates.blockers.length} 个阻断项` : '无阻断项'}
         </span>
-        {!prepared && !imageResult?.error && <span>正在准备图片…</span>}
+        {!prepared && !imageResult?.error && !prepCancelled && <span className="catena-prep-status">
+          正在准备图片… {prepSeconds}s
+          <button type="button" onClick={() => { cancelledRef.current = true; setPrepCancelled(true); }}>取消</button>
+        </span>}
+        {prepCancelled && <span className="catena-prep-status">
+          图片准备已取消
+          <button type="button" onClick={() => {
+            cancelledRef.current = false;
+            setPrepCancelled(false);
+            prepStart.current = Date.now();
+            setPrepAttempt((attempt) => attempt + 1);
+          }}>重试</button>
+        </span>}
       </div>
       {candidates.blockers.length > 0 && <p className="catena-publish-alert" role="status">请在草稿中移除或修复被阻断的正文引用。</p>}
       <div className="catena-approval-grid">
