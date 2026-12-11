@@ -8,12 +8,13 @@
  *
  * Usage: node scripts/bench-hardware.mjs [url]
  */
-import { writeFile } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const url = process.argv[2] ?? process.env.CATENA_URL ?? 'http://127.0.0.1:4173/';
 const CARD_COUNT = 200;
 const EDGE_COUNT = 300;
+const PROFILE = process.argv.includes('--profile');
 
 function buildProject(topology) {
   const at = '2026-12-01T00:00:00.000Z';
@@ -108,9 +109,15 @@ function percentile(values, p) {
 async function measure(browser, { label, topology, cpu, selectAll = false }) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
+  let session;
   if (cpu > 1) {
-    const session = await context.newCDPSession(page);
+    session = await context.newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+  }
+  if (PROFILE) {
+    session = session ?? await context.newCDPSession(page);
+    await session.send('Profiler.enable');
+    await session.send('Profiler.setSamplingInterval', { interval: 200 });
   }
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -145,11 +152,13 @@ async function measure(browser, { label, topology, cpu, selectAll = false }) {
     requestAnimationFrame(tick);
   });
   await page.mouse.down();
+  if (PROFILE) await session.send('Profiler.start');
   for (let step = 1; step <= 40; step += 1) {
     await page.mouse.move(box.x + box.width / 2 + step * 3, box.y + box.height / 2 + step * 2);
     await page.waitForTimeout(8);
   }
   await page.mouse.up();
+  const profile = PROFILE ? (await session.send('Profiler.stop')).profile : null;
   await page.waitForFunction(() => window.__bench.gaps.length >= 100);
   const samples = await page.evaluate(() => window.__bench.gaps);
   await context.close();
@@ -163,12 +172,15 @@ async function measure(browser, { label, topology, cpu, selectAll = false }) {
     p95: percentile(samples, 0.95),
     max: Math.max(...samples),
     over32: samples.filter((gap) => gap > 32).length,
-    errors
+    errors,
+    profile
   };
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CATENA_CHROMIUM_EXECUTABLE || undefined });
-const configs = [
+const configs = PROFILE
+  ? [{ label: '全选 200 卡 + 4× CPU（profile）', topology: 'spread', cpu: 4, selectAll: true }]
+  : [
   { label: '基准（1× CPU，分散边）', topology: 'spread', cpu: 1 },
   { label: '低端机（4× CPU 降速）', topology: 'spread', cpu: 4 },
   { label: '300 边汇于一张卡', topology: 'hub', cpu: 1 },
@@ -183,6 +195,13 @@ for (const config of configs) {
   process.stdout.write('done\n');
 }
 await browser.close();
+
+if (PROFILE) {
+  await mkdir('test-results', { recursive: true });
+  await writeFile('test-results/profile-drag.cpuprofile', JSON.stringify(results[0].profile));
+  console.log(`wrote test-results/profile-drag.cpuprofile (${results[0].p95.toFixed(1)}ms p95 while profiling)`);
+  process.exit(0);
+}
 
 const rows = results.map((r) => `| ${r.label} | ${r.p50.toFixed(1)} / ${r.p95.toFixed(1)} / ${r.max.toFixed(1)} ms | ${r.over32} | ${r.errors.length} |`).join('\n');
 const failing = results.filter((r) => r.p95 > 32);

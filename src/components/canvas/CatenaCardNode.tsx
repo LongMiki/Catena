@@ -116,4 +116,17 @@ export const CatenaCardNode = memo(function CatenaCardNode({ data: { card, editi
       </>}
     </article>
   );
+}, (prev, next) => {
+  // A drag changes x/y on every moved card, but the card's *content* does not
+  // change; React Flow's wrapper already applies the transform. Comparing the
+  // content fields keeps 200 cards from re-rendering their markup per frame.
+  const a = prev.data.card;
+  const b = next.data.card;
+  return prev.data.editing === next.data.editing &&
+    prev.data.drifted === next.data.drifted &&
+    prev.selected === next.selected &&
+    a.id === b.id && a.title === b.title && a.kind === b.kind &&
+    a.private === b.private && a.locked === b.locked && a.archived === b.archived &&
+    a.w === b.w && a.h === b.h && a.layer === b.layer &&
+    a.displayFormat === b.displayFormat && a.rev === b.rev;
 });
