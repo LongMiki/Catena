@@ -45,6 +45,7 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       event.stopPropagation();
       run('layer.reorder', { ids: [moving], beforeId: card.id });
     }}>
+    <span className="catena-folio">{String(cards.indexOf(card) + 1).padStart(3, '0')}</span>
     <button className="catena-layer-name" data-testid={`layer-card-${card.id}`} aria-pressed={selection.cardIds.includes(card.id)}
       disabled={archive} onClick={(event) => run(event.shiftKey ? 'selection.toggleCard' : 'card.reveal', { cardId: card.id })}>
       <span className="catena-kind-dot" data-kind={card.kind} aria-hidden="true" />
@@ -130,7 +131,7 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
     </div>}
     {!isCanvas && !library && <>
       <button className="catena-layer-name" onClick={() => run('report.selectDocument')}>{project.report.title || '未命名成果'}</button>
-      {project.report.sections.map((section) => <section key={section.id} className="catena-outline-section"
+      {project.report.sections.map((section, index) => <section key={section.id} className="catena-outline-section"
         draggable
         onDragStart={(event) => {
           event.dataTransfer.setData('text/x-catena-section', section.id);
@@ -147,7 +148,10 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
           }
           addReference(event.dataTransfer.getData(CARD_REF_MIME), section.id);
         }}>
-        <button className="catena-layer-name" onClick={() => run('report.openSection', { sectionId: section.id })}>{section.title || '未命名章节'}</button>
+        <div className="catena-outline-title">
+          <span className="catena-folio">{String(index + 1).padStart(2, '0')}</span>
+          <button className="catena-layer-name" onClick={() => run('report.openSection', { sectionId: section.id })}>{section.title || '未命名章节'}</button>
+        </div>
         {section.blocks.map((block) => <button key={block.id} className="catena-outline-block"
           aria-pressed={selection.blockId === block.id}
           onClick={() => run('report.openBlock', { blockId: block.id })}>
@@ -167,5 +171,9 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
           <span>{getCardDisplayTitle(card)}</span>{card.private && <Lock size={12} aria-label="私人" />}
         </button>)}
     </>}
+    <footer className="catena-side-foot" aria-label="品牌">
+      <span>Catena · 纂</span>
+      <span>本地优先</span>
+    </footer>
   </aside>;
 }

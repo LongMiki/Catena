@@ -14,6 +14,7 @@ import { ProjectFilesModal } from './components/modals/ProjectFilesModal';
 import { ArchiveCardsModal } from './components/modals/ArchiveCardsModal';
 import { ReviewPanel } from './components/review/ReviewPanel';
 import { UndoToast } from './components/workspace/UndoToast';
+import { BootScreen } from './components/workspace/BootScreen';
 import './components/publish/publish.css';
 
 const ReportWorkspace = lazy(() => import('./components/report/ReportWorkspace').then((module) => ({ default: module.ReportWorkspace })));
@@ -72,7 +73,7 @@ export function App() {
   return (
     <div className="catena-app" data-focus={focusMode ? 'true' : undefined}>
       <header className="catena-header">
-        <div className="catena-brand">
+        <div className="catena-brand" data-testid="app-brand">
           <span className="catena-mark">纂</span>
           <span>
             Catena<span style={{ color: 'var(--accent)' }}>.</span>
@@ -138,8 +139,8 @@ export function App() {
         <button className="catena-update-dismiss" aria-label="稍后更新" onClick={() => setUpdateReady(false)}>×</button>
       </div>}
       {commandNotice && <div className="catena-storage-notice" role={commandNotice.error ? 'alert' : 'status'}>{commandNotice.text}</div>}
-      <Suspense fallback={<main className="catena-loading" aria-busy="true">正在打开视图…</main>}>
-        {projectLoading ? <main className="catena-loading" aria-busy="true">正在读取本地项目…</main>
+      <Suspense fallback={<BootScreen />}>
+        {projectLoading ? <BootScreen label="正在读取本地项目…" />
           : mode === 'canvas' ? <CatenaCanvas key={project.id} /> : mode === 'report' ? <ReportWorkspace /> : <PublishPreview />}
       </Suspense>
       {projectFilesOpen && <ProjectFilesModal />}

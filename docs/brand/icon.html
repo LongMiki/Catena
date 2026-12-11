@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; background: transparent; }
+  .icon {
+    width: 512px; height: 512px; background: #7A3B2E; display: grid; place-items: center;
+    border-radius: 112px; overflow: hidden;
+  }
+  .icon.maskable { border-radius: 0; }
+  .icon.flat { border-radius: 24px; }
+  .icon span {
+    font-family: "Songti SC", "Noto Serif SC", STSong, Georgia, serif;
+    color: #FFFDF8; line-height: 1; transform: translateY(-0.02em);
+  }
+</style>
+</head>
+<body>
+<div class="icon" id="icon"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const size = Number(params.get('s')) || 512;
+  const variant = params.get('v') || 'app';
+  const el = document.getElementById('icon');
+  el.style.width = size + 'px';
+  el.style.height = size + 'px';
+  el.classList.add(variant);
+  const glyph = document.createElement('span');
+  glyph.textContent = '纂';
+  glyph.style.fontSize = Math.round(size * (variant === 'maskable' ? 0.48 : 0.56)) + 'px';
+  el.appendChild(glyph);
+</script>
+</body>
+</html>

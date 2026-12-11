@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" viewBox="0 0 360 420" role="img" aria-label="Catena 竖排">
+  <rect x="116" y="8" width="128" height="128" rx="3" fill="#7A3B2E"/>
+  <text x="180" y="100" text-anchor="middle" font-family="Songti SC, Noto Serif SC, STSong, Georgia, serif"
+        font-size="78" fill="#FFFDF8">纂</text>
+  <text x="180" y="222" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif"
+        font-size="64" letter-spacing="-1" fill="#1F1B16">Catena<tspan fill="#7A3B2E">.</tspan></text>
+  <line x1="120" y1="276" x2="240" y2="276" stroke="#1F1B16" stroke-opacity=".18"/>
+  <circle cx="168" cy="316" r="7" fill="none" stroke="#6B5D4A" stroke-width="1.5"/>
+  <circle cx="192" cy="316" r="7" fill="none" stroke="#6B5D4A" stroke-width="1.5"/>
+  <text x="180" y="372" text-anchor="middle" font-family="'Courier New', monospace"
+        font-size="13" letter-spacing="4" fill="#6B5D4A">PAPER · SEAL · CHAIN</text>
+</svg>

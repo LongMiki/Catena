@@ -100,7 +100,7 @@ test.describe('Catena Core Loop E2E', () => {
   test.use({ actionTimeout: 10_000 });
   test('boots app shell and switches between Canvas, Aurea, and Publish modes', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Catena')).toBeVisible();
+    await expect(page.getByTestId('app-brand')).toBeVisible();
     await page.getByTestId('mode-report').click();
     await expect(page.getByLabel('Aurea 成果草稿')).toBeVisible();
     await page.getByTestId('mode-publish').click();

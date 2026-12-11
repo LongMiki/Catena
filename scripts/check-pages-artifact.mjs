@@ -3,8 +3,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = resolve(process.argv[2] ?? 'dist');
-const expected = new Set(['index.html', 'sw.js', 'manifest.webmanifest',
-  'icons/catena-192.png', 'icons/catena-512.png', '.nojekyll']);
+const expected = new Set(['index.html', 'sw.js', 'manifest.webmanifest', 'og-image.png',
+  'icons/catena-192.png', 'icons/catena-512.png', 'icons/catena-maskable-512.png',
+  'icons/apple-touch-icon.png', 'icons/favicon.svg', 'icons/favicon-32.png', '.nojekyll']);
 const files = new Set();
 
 async function scan(relative = '') {

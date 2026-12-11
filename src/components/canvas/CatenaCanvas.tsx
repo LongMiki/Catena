@@ -1046,6 +1046,7 @@ function CanvasSurface() {
         </div>}
         {focus && selection.kind !== 'cards' && <div className="canvas-context-toolbar">{button('view.focus')}</div>}
         {!project.drawings?.length && !project.cards.some((card) => !card.archived) && <section className="canvas-empty-state" aria-label="空白画布">
+          <p className="canvas-empty-folio">№ 001 · 空白画布</p>
           <h1>从一条材料开始</h1>
           <p>十分钟做出第一份可发布的成果。三步：</p>
           <ol className="canvas-onboarding">

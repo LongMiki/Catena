@@ -16,8 +16,8 @@ body .catena-header {
 body .catena-brand { font: 500 20px/1 var(--font-serif); letter-spacing: -.01em; gap: 9px; }
 body .catena-brand > small { font: 12px/1 var(--font-sans); color: var(--muted); }
 body .catena-mark {
-  width: 24px; height: 24px; border-radius: 6px; background: var(--accent-bright);
-  color: #fff; font: 13px/1 var(--font-serif);
+  width: 24px; height: 24px; border-radius: 3px; background: var(--accent);
+  color: var(--paper); font: 13px/1 var(--font-serif);
 }
 body .catena-header .catena-nav {
   gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: var(--surface-sunk);
@@ -42,7 +42,16 @@ body .catena-header .catena-header-files small { color: var(--muted); font-size:
 body .catena-build { font-size: 10.5px; color: var(--muted); opacity: 1; }
 
 /* ---------- Sidebar: a quiet list, not a panel ---------- */
-.catena-left-sidebar { padding: 14px 12px 18px; background: var(--paper); border-right: 1px solid var(--line-soft); }
+.catena-left-sidebar {
+  display: flex; flex-direction: column;
+  padding: 14px 12px 14px; background: var(--paper); border-right: 1px solid var(--line-soft);
+}
+.catena-side-foot {
+  margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-soft);
+  display: flex; justify-content: space-between; gap: 8px;
+  color: var(--muted); font: 9.5px/1.4 var(--font-mono); letter-spacing: .08em;
+}
+.catena-layer-row .catena-folio { margin-left: 2px; }
 .canvas-workspace .catena-side-tabs {
   display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 0 12px; padding: 3px;
   border: 0; border-radius: 10px; background: var(--surface-sunk);
@@ -108,9 +117,14 @@ body .catena-build { font-size: 10.5px; color: var(--muted); opacity: 1; }
 .canvas-card:hover { border-color: var(--line); box-shadow: var(--elev-2); }
 .canvas-card.is-selected { box-shadow: inset 0 0 0 1.5px var(--accent), var(--elev-2); }
 .canvas-card-kind {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; /* gate-allow: pill */
-  background: var(--surface-sunk); color: var(--muted); font-size: 9.5px; font-weight: 500; letter-spacing: .02em;
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 3px;
+  border: 1px solid var(--line-soft); background: var(--surface-sunk);
+  color: var(--muted); font: 9.5px/1.5 var(--font-mono); letter-spacing: .05em;
 }
+.canvas-card-kind svg { color: var(--accent); }
+.canvas-empty-folio { margin: 0 0 10px !important; color: var(--muted); font: 9.5px/1 var(--font-mono) !important; letter-spacing: .12em; }
+.canvas-workspace .catena-outline-title { display: flex; align-items: center; gap: 8px; }
+.canvas-workspace .catena-outline-title .catena-layer-name { flex: 1; }
 .canvas-card.is-private { border-style: dashed; border-color: var(--line-strong); }
 /* A heading is a label on the canvas, not a card. */
 .canvas-card.kind-heading {
@@ -233,7 +247,27 @@ dialog button { border-color: transparent; background: var(--surface-sunk); }
 dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transparent; color: var(--ink); }
 .catena-storage-banner { background: var(--soft); border-bottom-color: var(--accent-line); }
 
-/* ---------- Capture composer ---------- */
+/* ---------- Boot screen ---------- */
+.catena-boot {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; background: var(--paper); color: var(--ink);
+}
+.catena-boot-seal {
+  width: 64px; height: 64px; display: grid; place-items: center; border-radius: 3px;
+  background: var(--accent); color: var(--paper); font: 38px/1 var(--font-serif);
+}
+.catena-boot-word { font: 500 26px/1 var(--font-serif); letter-spacing: -.01em; }
+.catena-boot p { margin: 0; color: var(--muted); font: 11px/1.5 var(--font-mono); letter-spacing: .04em; }
+.catena-chain { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.catena-chain span { width: 56px; height: 1px; background: var(--line); }
+.catena-chain i { width: 9px; height: 9px; border: 1px solid var(--muted); border-radius: 50%; margin-left: -5px; }
+
+/* ---------- Paper chip / folio helpers ---------- */
+.catena-folio {
+  flex: none; font: 9.5px/1 var(--font-mono); letter-spacing: .08em; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .canvas-composer {
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9;
   display: flex; align-items: flex-end; gap: 6px; width: min(620px, calc(100% - 32px));

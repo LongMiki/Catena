@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="180" viewBox="0 0 760 180" role="img" aria-label="Catena">
+  <rect x="8" y="26" width="128" height="128" rx="3" fill="#7A3B2E"/>
+  <text x="72" y="118" text-anchor="middle" font-family="Songti SC, Noto Serif SC, STSong, Georgia, serif"
+        font-size="78" fill="#FFFDF8">纂</text>
+  <text x="172" y="128" font-family="Georgia, 'Times New Roman', 'Songti SC', serif"
+        font-size="96" letter-spacing="-2" fill="#1F1B16">Catena<tspan fill="#7A3B2E">.</tspan></text>
+</svg>

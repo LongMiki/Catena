@@ -7,10 +7,11 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f4f0",
-  "theme_color": "#9b4335",
+  "background_color": "#f7f2e7",
+  "theme_color": "#7a3b2e",
   "icons": [
-    { "src": "icons/catena-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/catena-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icons/catena-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/catena-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/catena-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

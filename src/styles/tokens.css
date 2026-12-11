@@ -1,23 +1,23 @@
 :root {
   /* D / Claude: warm cream, near-black ink, terracotta accent. */
-  --paper: #faf9f5;
-  --panel: #ffffff;
-  --ink: #141413;
-  --muted: #6b6a63;
-  --line: rgba(20, 20, 19, .09);
-  --line-strong: rgba(20, 20, 19, .16);
-  --line-soft: rgba(20, 20, 19, .06);
-  --accent: #c96442;
-  --accent-bright: #d97757;
-  --soft: #f4ece6;
+  --paper: #f7f2e7;
+  --panel: #fffdf8;
+  --ink: #1f1b16;
+  --muted: #6b5d4a;
+  --line: rgba(31, 27, 22, .14);
+  --line-strong: rgba(31, 27, 22, .24);
+  --line-soft: rgba(31, 27, 22, .08);
+  --accent: #7a3b2e;
+  --accent-bright: #8c4433;
+  --soft: #f0e4dc;
   --green: #5e7350;
   --gold: #9a7434;
 
   /* ---------- surfaces: cream page, white cards, warm well ---------- */
   --surface-0: var(--paper);
   --surface-1: var(--panel);
-  --surface-2: #fffdf9;
-  --surface-sunk: #f0eee6;
+  --surface-2: #fffaf0;
+  --surface-sunk: #efe8da;
   --surface-warning: #f8eedd;
   --warning-ink: #6f531a;
 
@@ -31,10 +31,10 @@
   --scrim: rgba(20, 20, 19, .35);
 
   /* ---------- semantic inks and surfaces ---------- */
-  --ink-body: #3c3b35;
-  --ink-soft: #55534b;
-  --accent-strong: #b8563c;
-  --accent-line: #e7c9bb;
+  --ink-body: #3c352b;
+  --ink-soft: #4f473b;
+  --accent-strong: #633025;
+  --accent-line: #d9c3b7;
   --evidence: #faf6eb;
   --evidence-line: #dfd1b7;
   --evidence-ink: #795719;
