@@ -15,7 +15,8 @@ import { LeftSidebar } from '../sidebar/LeftSidebar';
 import { RightInspector, type InspectorPeek } from '../inspector/RightInspector';
 import { ACTION_REGISTRY, CARD_KIND_MIME, workspaceActions, type WorkspaceCommand } from '../workspace/workspaceActions';
 import { useCatenaStore } from '../../store/useCatenaStore';
-import { CARD_KINDS, getLiveCard, RELATION_LABELS, type Project, type RelationType } from '../../types/schema';
+import { CARD_KINDS, getCurrentRevision, getLiveCard, RELATION_LABELS, type Card, type Project, type RelationType } from '../../types/schema';
+import { downloadProjectFile } from '../../engines/projectFiles';
 import { CanvasCommands, CatenaCardNode, type CardNode } from './CatenaCardNode';
 import { SemanticEdge, RELATION_COLORS, type CanvasEdge } from './SemanticEdge';
 import { CaptureComposer } from './CaptureComposer';
@@ -263,6 +264,16 @@ function CanvasSurface() {
   const hasObjects=(state:State)=>hasCards(state)||!!state.selection.drawingIds?.length;
   const singleCard = (state: State) => state.selection.cardIds.length === 1;
   const fitCards = () => Boolean(baseNodes.length);
+  const exportMarkdown = (cards: Card[]) => {
+    if (!cards.length) return;
+    const body = cards.map((card) => {
+      const revision = getCurrentRevision(card);
+      return [`## ${card.title || CARD_KINDS[card.kind].label}`, revision?.body ?? '',
+        revision?.source ? `> 来源：${revision.source}` : ''].filter(Boolean).join('\n\n');
+    }).join('\n\n---\n\n');
+    downloadProjectFile(`Catena-卡片-${new Date().toISOString().slice(0, 10)}.md`,
+      new Blob([body], { type: 'text/markdown;charset=utf-8' }));
+  };
   const plain = (key: string, shift = false) => (event: KeyboardEvent) =>
     !isModifier(event) && !event.altKey && event.shiftKey === shift && event.key.toLowerCase() === key;
   const fit = (ids?: string[]) => {
@@ -452,6 +463,15 @@ function CanvasSurface() {
       state.duplicateCards(state.selection.cardIds,undefined,undefined,state.selection.drawingIds);
       setFocus(null);
     }, hasObjects, 'Ctrl/⌘ D', (event) => isModifier(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd'),
+    action('card.exportMarkdown', '导出选中为 Markdown', (state) => {
+      exportMarkdown(state.selection.cardIds.flatMap((id) => {
+        const card = getLiveCard(state.project, id);
+        return card ? [card] : [];
+      }));
+    }, hasCards),
+    action('canvas.exportMarkdown', '导出全部卡片为 Markdown', (state) => {
+      exportMarkdown(state.project.cards.filter((card) => !card.archived));
+    }),
     ...(['left','right','top','bottom','centerX','centerY','spaceX','spaceY'] as const).map((mode,i) => action('arrange.' + mode,
       ['左对齐','右对齐','顶对齐','底对齐','水平居中','垂直居中','横向等距','纵向等距'][i], state => {
         const cards = state.project.cards.filter(card => state.selection.cardIds.includes(card.id)).map(card=>({...card,h:heights[card.id] ?? card.h}));
@@ -776,8 +796,16 @@ function CanvasSurface() {
   function showMenu(clientX: number, clientY: number, target: Partial<Menu>) {
     const bounds = root.current?.getBoundingClientRect();
     menuOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setMenu({ x: Math.max(4, Math.min(clientX - (bounds?.left ?? 0), (bounds?.width ?? 250) - 156)),
-      y: Math.max(4, Math.min(clientY - (bounds?.top ?? 0), (bounds?.height ?? 250) - 150)), ...target });
+    // The card menu is tall; keep the whole panel inside the canvas, not the page.
+    const width = 220;
+    const height = Math.min(620, (bounds?.height ?? 620) - 16);
+    const left = clientX - (bounds?.left ?? 0);
+    const top = clientY - (bounds?.top ?? 0);
+    setMenu({
+      x: Math.max(8, Math.min(left, (bounds?.width ?? 620) - width - 8)),
+      y: Math.max(8, Math.min(top, (bounds?.height ?? 620) - height - 8)),
+      ...target
+    });
   }
 
   function openMenu(event: MouseEvent | globalThis.MouseEvent, target: Partial<Menu> = {}) {
@@ -917,7 +945,7 @@ function CanvasSurface() {
           onCapture={(text) => captureAt(text, [])}
           onFiles={(files) => captureAt('', files)} />}
         <div className="canvas-hint">{tool === 'connect' ? (connectionStart ? '选择连线终点 · Esc 退出' : '选择连线起点 · Esc 退出') :
-          tool === 'hand' || spacePan ? '拖动平移画布' : '粘贴捕获 · 双击新建 · Shift 框选 · 拖动连接点连线'}</div>
+          tool === 'hand' || spacePan ? '拖动平移画布' : '粘贴捕获 · 双击新建 · 拖动框选 · 空格或中键平移 · 拖动连接点连线'}</div>
         {pasteError ? <div className="canvas-notice" role="alert">{pasteError}</div> :
           (message || toastMessage) && <div className="canvas-notice" role="status">{message || toastMessage}</div>}
         {menu && <div className="canvas-menu" ref={menuElement} tabIndex={-1} role="group"
@@ -937,15 +965,35 @@ function CanvasSurface() {
             {button('card.edit', { cardId: menu.cardId })}{button('card.trace', { cardId: menu.cardId })}
             {button('card.used', { cardId: menu.cardId })}
             <div className="canvas-menu-label">组织</div>
-            {button('group.create')}
-          </> : menu.edgeId ? <><div className="canvas-menu-label">关系</div>{button('relation.flip')}</> : <>
+            {button('group.create')}{button('group.ungroup')}
+            {button('card.duplicate')}{button('card.copySelection')}{button('card.pasteSelection')}
+            <div className="canvas-menu-label">层级</div>
+            <div className="canvas-menu-grid">
+              {['layer.front', 'layer.up', 'layer.down', 'layer.back'].map((id) => button(id))}
+            </div>
+            <div className="canvas-menu-label">对齐</div>
+            <div className="canvas-menu-grid">
+              {Array.from({ length: 6 }, (_, index) => button('selection.align' + index))}
+            </div>
+            <div className="canvas-menu-label">状态</div>
+            {button('card.lock')}{button('card.togglePrivate')}
+            <div className="canvas-menu-label">导出</div>
+            {button('card.exportMarkdown')}
+            <div className="canvas-menu-label">危险</div>
+            {button('card.archive')}{button('selection.delete')}
+          </> : menu.edgeId ? <>
+            <div className="canvas-menu-label">关系</div>
+            {button('relation.flip')}{button('selection.delete')}
+          </> : <>
             <div className="canvas-menu-label">画布</div>
             {button('note.new', { pos: flow.screenToFlowPosition({
               x: menu.x + (root.current?.getBoundingClientRect().left ?? 0),
               y: menu.y + (root.current?.getBoundingClientRect().top ?? 0)
-            }) })}{button('view.fitAll')}
+            }) })}{button('card.pasteSelection')}{button('selection.all')}
             <div className="canvas-menu-label">视图</div>
-            {button('view.guides')}
+            {button('view.fitAll')}{button('view.guides')}
+            <div className="canvas-menu-label">导出</div>
+            {button('canvas.exportMarkdown')}
           </>}
         </div>}
       </div>
