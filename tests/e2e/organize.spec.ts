@@ -108,3 +108,19 @@ test('the research chain bar shows every stage and jumps to Aurea', async ({ pag
   await chain.getByRole('button', { name: /表达/ }).click();
   await expect(page.getByLabel('Aurea 成果草稿')).toBeVisible();
 });
+
+test('canvas background presets change and persist', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const surface = page.getByTestId('canvas-surface');
+  await surface.waitFor();
+  const before = await surface.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.getByTestId('canvas-bg-cool').click();
+  const after = await surface.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(after).not.toBe(before);
+  expect(after).toBe('rgb(244, 245, 246)');
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible();
+  await page.reload();
+  await surface.waitFor();
+  await expect.poll(async () => surface.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(244, 245, 246)');
+});

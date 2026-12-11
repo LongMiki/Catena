@@ -1,6 +1,6 @@
 import { ActionRegistry, isModifier, type ActionContext, type ActionDefinition } from '../../engines/actions';
 import { useCatenaStore, type CatenaStoreState } from '../../store/useCatenaStore';
-import { getCurrentRevision, getLiveCard, type BlockKind, type CardKind, type RelationType } from '../../types/schema';
+import { getCurrentRevision, getLiveCard, type BlockKind, type CanvasSettings, type CardKind, type RelationType } from '../../types/schema';
 import { createLocalProject, downloadProjectFile, downloadRelease, exportPrivateBackup, restorePrivateBackup } from '../../engines/projectFiles';
 import { exportPublicationPdf } from '../../engines/exportPdf';
 import { loadProjectRecord } from '../../db/dexie';
@@ -29,6 +29,7 @@ export type WorkspaceCommand = ActionContext & {
   choice?: string | null;
   step?: -1 | 1;
   relationType?: RelationType;
+  canvasSettings?: Partial<CanvasSettings>;
   reportField?: 'title' | 'subtitle' | 'author' | 'intro';
   blockField?: 'heading' | 'caption' | 'criterion' | 'reason';
   file?: File;
@@ -241,6 +242,9 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     action('report.openSection', '定位章节', (state, { sectionId }) => {
       state.clearSelection();
       if (sectionId) document.getElementById('section-' + sectionId)?.scrollIntoView({ block: 'start' });
+    }),
+    action('canvas.settings', '调整画布外观', (state, details) => {
+      if (details.canvasSettings) state.setCanvasSettings(details.canvasSettings);
     }),
     action('report.selectDocument', '文档属性', (state) => state.clearSelection(), (state) => state.mode === 'report'),
     action('report.addSection', '新建章节', (state) => {

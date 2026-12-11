@@ -193,6 +193,16 @@ body .catena-build { font-size: 10.5px; color: var(--muted); opacity: 1; }
 .catena-paper-cover h1 { margin-top: 18px; }
 .catena-paper-subtitle { margin-top: 8px; font: 400 16px/1.6 var(--font-serif); color: var(--muted); border: 0; background: transparent; }
 .catena-paper-subtitle:focus { outline: 1px solid var(--line); outline-offset: 3px; }
+.canvas-bg-presets { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.canvas-bg-swatch {
+  width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+}
+.canvas-bg-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
+.canvas-bg-custom {
+  width: 26px; height: 26px; border: 1px dashed var(--line-strong); border-radius: 6px;
+  display: grid; place-items: center; overflow: hidden; cursor: pointer;
+}
+.canvas-bg-custom input { width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
 .catena-paper-subtitle:empty::before { content: '添加副标题'; color: var(--line-strong); }
 .catena-cover-meta {
   display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px;

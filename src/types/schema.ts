@@ -161,9 +161,28 @@ export interface Release {
   json: ReleaseJsonManifest;
 }
 
+export type CanvasBackground = 'paper' | 'warm' | 'cool' | 'blueprint' | 'custom';
+export type CanvasGrid = 'dots' | 'grid' | 'none';
+export interface CanvasSettings {
+  background: CanvasBackground;
+  custom: string;
+  grid: CanvasGrid;
+  density: 16 | 24 | 32;
+}
+export const DEFAULT_CANVAS_SETTINGS: CanvasSettings = {
+  background: 'paper', custom: '#F7F7F3', grid: 'dots', density: 24
+};
+export const CANVAS_PRESETS: Record<Exclude<CanvasBackground, 'custom'>, { label: string; color: string }> = {
+  paper: { label: '纸白', color: '#F7F7F3' },
+  warm: { label: '暖灰', color: '#FAF6EC' },
+  cool: { label: '冷灰', color: '#F4F5F6' },
+  blueprint: { label: '蓝图', color: '#EDF1F5' }
+};
+
 export interface Project {
   drawings?: Drawing[];
   drawingTemplates?: DrawingTemplate[];
+  canvas?: CanvasSettings;
   schemaVersion: 3;
   id: string;
   title: string;

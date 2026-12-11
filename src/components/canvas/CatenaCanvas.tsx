@@ -1,5 +1,5 @@
 import {
-  applyNodeChanges, Background, MarkerType, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStoreApi,
+  applyNodeChanges, Background, BackgroundVariant, MarkerType, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStoreApi,
   useViewport,
   type Connection, type EdgeChange, type Node, type NodeChange, type NodeMouseHandler, type OnNodeDrag, type XYPosition
 } from '@xyflow/react';
@@ -16,7 +16,7 @@ import { LeftSidebar } from '../sidebar/LeftSidebar';
 import { RightInspector, type InspectorPeek } from '../inspector/RightInspector';
 import { ACTION_REGISTRY, CARD_KIND_MIME, workspaceActions, type WorkspaceCommand } from '../workspace/workspaceActions';
 import { useCatenaStore } from '../../store/useCatenaStore';
-import { CARD_KINDS, getCurrentRevision, getLiveCard, RELATION_LABELS, type Card, type Project, type RelationType } from '../../types/schema';
+import { CARD_KINDS, CANVAS_PRESETS, DEFAULT_CANVAS_SETTINGS, getCurrentRevision, getLiveCard, RELATION_LABELS, type Card, type Project, type RelationType } from '../../types/schema';
 import { downloadProjectFile } from '../../engines/projectFiles';
 import { toPng, toSvg } from 'html-to-image';
 import { CanvasCommands, CatenaCardNode, type CardNode } from './CatenaCardNode';
@@ -146,6 +146,13 @@ const canvasNodeTypes = { ...nodeTypes, group: CanvasGroup, drawing:DrawingNode 
 
 function CanvasSurface() {
   const { project, selection, toastMessage, returnBlockId, lowPerf } = useCatenaStore();
+  const canvasSettings = project.canvas ?? DEFAULT_CANVAS_SETTINGS;
+  const canvasColor = canvasSettings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(canvasSettings.custom)
+    ? canvasSettings.custom
+    : CANVAS_PRESETS[canvasSettings.background === 'custom' ? 'paper' : canvasSettings.background].color;
+  const gridColor = canvasColor === '#F4F5F6' ? '#D3DAE2'
+    : canvasColor === '#EDF1F5' ? '#C9D6E3'
+    : '#D5CDBA';
   const flow = useReactFlow<CanvasNode, CanvasEdge>();
   const flowStore = useStoreApi<CanvasNode, CanvasEdge>();
   const viewport = useViewport();
@@ -381,7 +388,7 @@ function CanvasSurface() {
       'canvas-notice', 'canvas-hint', 'canvas-empty-state', 'canvas-scale-box', 'canvas-scale-handle',
       'canvas-chainbar'];
     const options = {
-      backgroundColor: '#fcf8ee',
+      backgroundColor: canvasColor,
       pixelRatio: 2,
       filter: (node: HTMLElement) => !(node instanceof HTMLElement) || !chrome.some((name) => node.classList.contains(name))
     };
@@ -982,7 +989,7 @@ function CanvasSurface() {
     <main className="canvas-workspace">
       <LeftSidebar run={run} />
       <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root} data-perf={lowPerf ? 'low' : undefined}
-        style={{'--canvas-zoom':viewport.zoom} as React.CSSProperties}
+        style={{'--canvas-zoom':viewport.zoom, '--canvas': canvasColor} as React.CSSProperties}
         onPointerMove={event=>{pointer.current={x:event.clientX,y:event.clientY};}} onPointerLeave={()=>{pointer.current=null;}}
         tabIndex={0} aria-label="空间画布" data-testid="canvas-surface" data-workspace-focus onDragOver={(event) => {
         if (!event.dataTransfer.types.includes(CARD_KIND_MIME) && !event.dataTransfer.types.some(t=>['Files','text/plain','text/uri-list'].includes(t))) return;
@@ -1045,7 +1052,9 @@ function CanvasSurface() {
             useCatenaStore.getState().setSelectionEdge(item.id);
             openMenu(event, { edgeId: item.id });
           }}>
-          <Background gap={24} color="#d5cdba" size={1} />
+          {canvasSettings.grid !== 'none' && <Background
+          variant={canvasSettings.grid === 'grid' ? BackgroundVariant.Lines : BackgroundVariant.Dots}
+          gap={canvasSettings.density} color={gridColor} size={canvasSettings.grid === 'grid' ? 1 : 1.1} />}
         </ReactFlow>
         {studio.layer}
         {!editing && (selection.cardIds.length+(selection.drawingIds?.length??0)>1) &&

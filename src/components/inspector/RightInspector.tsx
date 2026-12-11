@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Archive, ArrowLeftRight, ArrowRightLeft, ArrowUpRight, CornerUpLeft, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { getProjectableCardIds } from '../../engines/selection';
 import { useCatenaStore } from '../../store/useCatenaStore';
-import { BLOCK_LABELS, CARD_KINDS, getAllBlocks, getCardDisplayTitle, getCurrentRevision, getLiveCard,
+import { BLOCK_LABELS, CARD_KINDS, CANVAS_PRESETS, DEFAULT_CANVAS_SETTINGS, getAllBlocks, getCardDisplayTitle, getCurrentRevision, getLiveCard,
   RELATION_LABELS, type Card, type RelationType } from '../../types/schema';
 import { DraftField as TextField } from '../report/DraftField';
 import { ReportBlockFields, SectionTitleField } from '../report/ReportBlockFields';
@@ -87,6 +87,7 @@ function MixedFields({ cards, run }: { cards: Card[]; run: WorkspaceDispatch }) 
 
 export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: InspectorPeek | null }) {
   const { project, selection, mode } = useCatenaStore();
+  const settings = project.canvas ?? DEFAULT_CANVAS_SETTINGS;
   const edge = selection.kind === 'edge' ? project.relations.find((item) => item.id === selection.edgeId) : undefined;
   const block = selection.kind === 'block' ? getAllBlocks(project).find((item) => item.id === selection.blockId) : undefined;
   const cards = selection.kind === 'cards' ? selection.cardIds.map((id) => getLiveCard(project, id)).filter((card) => card !== null) : [];
@@ -185,6 +186,29 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
             <dt>语义关系</dt><dd>{project.relations.length}</dd>
             <dt>已归档</dt><dd>{project.cards.filter((item) => item.archived).length}</dd>
           </dl>
+        </Group>
+        <Group label="画布外观">
+          <div className="canvas-bg-presets" role="group" aria-label="画布背景">
+            {(Object.keys(CANVAS_PRESETS) as Array<keyof typeof CANVAS_PRESETS>).map((key) => (
+              <button key={key} type="button" data-testid={`canvas-bg-${key}`}
+                aria-label={`背景：${CANVAS_PRESETS[key].label}`} title={CANVAS_PRESETS[key].label}
+                aria-pressed={settings.background === key} className="canvas-bg-swatch"
+                style={{ background: CANVAS_PRESETS[key].color }}
+                onClick={() => run('canvas.settings', { canvasSettings: { background: key } })} />
+            ))}
+            <label className="canvas-bg-custom" title="自定义背景">
+              <input type="color" aria-label="自定义背景颜色" value={settings.custom}
+                onChange={(event) => run('canvas.settings', { canvasSettings: { background: 'custom', custom: event.target.value } })} />
+            </label>
+          </div>
+          <label>网格<select aria-label="网格样式" value={settings.grid}
+            onChange={(event) => run('canvas.settings', { canvasSettings: { grid: event.target.value as 'dots' | 'grid' | 'none' } })}>
+            <option value="dots">点阵</option><option value="grid">方格</option><option value="none">无</option>
+          </select></label>
+          <label>密度<select aria-label="网格密度" value={settings.density}
+            onChange={(event) => run('canvas.settings', { canvasSettings: { density: Number(event.target.value) as 16 | 24 | 32 } })}>
+            <option value={16}>16</option><option value={24}>24</option><option value={32}>32</option>
+          </select></label>
         </Group>
         <p className="inspector-hint">选中卡片可编辑内容、出处与布局；选中连线可改关系。</p>
       </>}

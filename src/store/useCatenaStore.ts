@@ -10,6 +10,8 @@ import {
   ReportBlock,
   Release,
   WorkspaceMode,
+  CanvasSettings,
+  DEFAULT_CANVAS_SETTINGS,
   getCard,
   getAllBlocks,
   getCurrentRevision,
@@ -118,6 +120,7 @@ export interface CatenaStoreState {
   attachFile: (cardId: string, file: File) => Promise<string | null>;
   captureClipboard: (input: { text: string; files: File[] }, position: { x: number; y: number }) => Promise<string[]>;
   updateReportField: (field: 'title' | 'subtitle' | 'author' | 'intro', value: string) => void;
+  setCanvasSettings: (patch: Partial<CanvasSettings>) => void;
   updateSectionTitle: (id: string, value: string) => void;
   addReportSection: () => string;
   updateBlockField: (id: string, field: 'heading' | 'caption' | 'criterion' | 'reason', value: string) => void;
@@ -506,6 +509,17 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
 
     updateReportField: (field, value) => commit('编辑成果文档', (draft) => {
       draft.report[field] = value;
+    }),
+
+    setCanvasSettings: (patch) => commit('调整画布外观', (draft) => {
+      const next = { ...DEFAULT_CANVAS_SETTINGS, ...draft.canvas, ...patch };
+      if (!/^#[0-9a-f]{6}$/i.test(next.custom)) next.custom = DEFAULT_CANVAS_SETTINGS.custom;
+      if (![16, 24, 32].includes(next.density)) next.density = DEFAULT_CANVAS_SETTINGS.density;
+      if (!['paper', 'warm', 'cool', 'blueprint', 'custom'].includes(next.background)) {
+        next.background = DEFAULT_CANVAS_SETTINGS.background;
+      }
+      if (!['dots', 'grid', 'none'].includes(next.grid)) next.grid = DEFAULT_CANVAS_SETTINGS.grid;
+      draft.canvas = next;
     }),
 
     updateSectionTitle: (id, value) => commit('编辑章节标题', (draft) => {
