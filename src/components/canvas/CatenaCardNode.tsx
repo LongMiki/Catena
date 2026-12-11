@@ -111,6 +111,8 @@ export const CatenaCardNode = memo(function CatenaCardNode({ data: { card, editi
               <ArrowUpRight size={11} aria-hidden="true" />引用去向
             </button>
             {drifted && <span className="canvas-drift">出处已更新</span>}
+            {card.rev.length > 1 && <span className="canvas-card-rev"
+              title={`第 ${card.rev.length} 次修订 · 首条捕获仍保留`}>r{card.rev.length}</span>}
           </div>
         </>}
       </>}

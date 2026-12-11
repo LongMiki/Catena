@@ -4,13 +4,14 @@ import {
   type Connection, type EdgeChange, type Node, type NodeChange, type NodeMouseHandler, type OnNodeDrag, type XYPosition
 } from '@xyflow/react';
 import {
-  useEffect, useLayoutEffect, useMemo, useRef, useState,
+  Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode
 } from 'react';
 import { Maximize2, Minus, Plus, Redo2, StickyNote, Undo2 } from 'lucide-react';
 import { isModifier, isTextEditingElement, type ActionDefinition } from '../../engines/actions';
 import { getRelatedCardIds, hasDriftedOrigins } from '../../engines/relations';
 import { getProjectableCardIds } from '../../engines/selection';
+import { buildReview } from '../../engines/review';
 import { LeftSidebar } from '../sidebar/LeftSidebar';
 import { RightInspector, type InspectorPeek } from '../inspector/RightInspector';
 import { ACTION_REGISTRY, CARD_KIND_MIME, workspaceActions, type WorkspaceCommand } from '../workspace/workspaceActions';
@@ -68,6 +69,36 @@ const TOOLBAR_ICONS: Record<string, ReactNode> = {
   'view.zoomIn': <Plus size={14} aria-hidden="true" />,
   'view.fitAll': <Maximize2 size={14} aria-hidden="true" />
 };
+
+/** The signature chain, always visible: capture → relation → expression → review → release. */
+function CanvasChainBar({ project, run }: { project: Project; run: (id: string, details?: WorkspaceCommand) => void }) {
+  const review = useMemo(() => buildReview(project), [project]);
+  const cards = project.cards.filter((card) => !card.archived).length;
+  const blocks = project.report.sections.reduce((total, section) => total + section.blocks.length, 0);
+  const pending = review.affectedBlocks.length + review.staleAnchors.length +
+    review.notes.length + review.brokenRefs.length;
+  const latest = project.releases[project.releases.length - 1];
+  const stages = [
+    { id: 'capture', label: '捕获', count: cards, action: 'capture.focus', title: '聚焦捕获条' },
+    { id: 'relations', label: '关系', count: project.relations.length, action: 'view.fitAll', title: '查看关系全图' },
+    { id: 'express', label: '表达', count: blocks, action: 'mode.report', title: '打开 Aurea 草稿' },
+    { id: 'review', label: '复核', count: pending, action: 'review.open', title: '打开作者复核' },
+    { id: 'publish', label: '发布', count: project.releases.length, action: 'mode.publish', title: '预览与发布' }
+  ];
+  return <nav className="canvas-chainbar" aria-label="研究链路">
+    <span className="canvas-chainbar-label">链路</span>
+    {stages.map((stage, index) => <Fragment key={stage.id}>
+      {index > 0 && <span className="chain-link" aria-hidden="true" />}
+      <button title={stage.title} onClick={() => run(stage.action)}>
+        <span className="chain-no">{String(index + 1).padStart(2, '0')}</span>
+        <span>{stage.label}</span>
+        <b>{stage.count}</b>
+      </button>
+    </Fragment>)}
+    <span className="canvas-chainbar-version">{latest ? `已冻结 V${latest.version}` : '未冻结'}</span>
+  </nav>;
+}
+
 
 function makeNodes(project: Project, editing: string | null, selected: string[], visible: Set<string> | null, heights: Record<string,number>): CanvasNode[] {
   const cards = project.cards.filter((card) => !card.archived && !card.hidden && (!visible || visible.has(card.id)));
@@ -347,9 +378,10 @@ function CanvasSurface() {
     const surface = root.current;
     if (!surface) return;
     const chrome = ['canvas-toolbar', 'canvas-composer', 'canvas-context-toolbar', 'canvas-menu',
-      'canvas-notice', 'canvas-hint', 'canvas-empty-state', 'canvas-scale-box', 'canvas-scale-handle'];
+      'canvas-notice', 'canvas-hint', 'canvas-empty-state', 'canvas-scale-box', 'canvas-scale-handle',
+      'canvas-chainbar'];
     const options = {
-      backgroundColor: '#faf9f5',
+      backgroundColor: '#fcf8ee',
       pixelRatio: 2,
       filter: (node: HTMLElement) => !(node instanceof HTMLElement) || !chrome.some((name) => node.classList.contains(name))
     };
@@ -1013,7 +1045,7 @@ function CanvasSurface() {
             useCatenaStore.getState().setSelectionEdge(item.id);
             openMenu(event, { edgeId: item.id });
           }}>
-          <Background gap={22} color="#d8d5cc" size={1.15} />
+          <Background gap={24} color="#d5cdba" size={1} />
         </ReactFlow>
         {studio.layer}
         {!editing && (selection.cardIds.length+(selection.drawingIds?.length??0)>1) &&
@@ -1080,8 +1112,9 @@ function CanvasSurface() {
         {!editing && tool !== 'connect' && <CaptureComposer
           onCapture={(text) => captureAt(text, [])}
           onFiles={(files) => captureAt('', files)} />}
-        <div className="canvas-hint">{tool === 'connect' ? (connectionStart ? '选择连线终点 · Esc 退出' : '选择连线起点 · Esc 退出') :
-          tool === 'hand' || spacePan ? '拖动平移画布' : '粘贴捕获 · 双击新建 · 拖动框选 · 空格或中键平移 · 拖动连接点连线'}</div>
+        {tool === 'connect' || tool === 'hand' || spacePan
+          ? <div className="canvas-hint">{tool === 'connect' ? (connectionStart ? '选择连线终点 · Esc 退出' : '选择连线起点 · Esc 退出') : '拖动平移画布'}</div>
+          : <CanvasChainBar project={project} run={run} />}
         {pasteError ? <div className="canvas-notice" role="alert">{pasteError}</div> :
           (message || toastMessage) && <div className="canvas-notice" role="status">{message || toastMessage}</div>}
         {menu && <div className="canvas-menu" ref={menuElement} tabIndex={-1} role="group"

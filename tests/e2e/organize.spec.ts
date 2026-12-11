@@ -95,3 +95,16 @@ test('the canvas can be exported as PNG', async ({ page }) => {
   const path = await file.path();
   expect(path).toBeTruthy();
 });
+
+test('the research chain bar shows every stage and jumps to Aurea', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const chain = page.getByRole('navigation', { name: '研究链路' });
+  await expect(chain).toBeVisible();
+  for (const label of ['捕获', '关系', '表达', '复核', '发布']) {
+    await expect(chain).toContainText(label);
+  }
+  await expect(chain).toContainText('未冻结');
+  await chain.getByRole('button', { name: /表达/ }).click();
+  await expect(page.getByLabel('Aurea 成果草稿')).toBeVisible();
+});
