@@ -54,3 +54,27 @@ test('the card context menu groups layers, alignment and export', async ({ page 
   await menu.getByRole('button', { name: '导出选中为 Markdown' }).click();
   expect((await download).suggestedFilename()).toMatch(/\.md$/);
 });
+
+test('clicking the empty canvas clears the selection', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-card-C01"]');
+  await page.getByTestId('canvas-card-C01').click();
+  await expect(page.locator('.canvas-card.is-selected')).toHaveCount(1);
+  await page.mouse.click(1100, 500);
+  await expect(page.locator('.canvas-card.is-selected')).toHaveCount(0);
+});
+
+test('a blank project shows the three-step onboarding', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-surface"]');
+  await page.getByTestId('project-files-open').click();
+  await page.getByTestId('project-new').click();
+  await page.waitForTimeout(400);
+  await page.getByTestId('project-files-close').click();
+  const guide = page.locator('.canvas-onboarding');
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('li')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: '聚焦捕获条' })).toBeVisible();
+});

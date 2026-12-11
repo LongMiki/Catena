@@ -329,6 +329,9 @@ function CanvasSurface() {
       if (details.positions) state.moveCards(details.positions,details.groupId);
     }),
     action('capture.file', '添加文件', () => fileInput.current?.click()),
+  action('capture.focus', '聚焦捕获条', () => {
+    (document.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement | null)?.focus();
+  }),
     action('selection.scale','等比缩放选区',(state,{boxes})=>{if(boxes)state.scaleSelection(boxes);}),
     action('card.copySelection', '复制选区', state => {
       copied.current = {token:crypto.randomUUID(),project:state.project,ids:[...state.selection.cardIds],drawings:state.selection.drawingIds??[]};
@@ -888,7 +891,14 @@ function CanvasSurface() {
           onReconnect={(edge,connection)=>run('relation.reconnect',{edgeId:edge.id,connection})}
           onConnect={(connection) => run('relation.connect', { connection })}
           onNodeClick={(_event, node) => { if (tool === 'connect' && node.type === 'card') run('relation.pickEndpoint', { cardId: node.id }); }}
-          onPaneClick={() => { setMenu(null); setPeek(null); }}
+          onPaneClick={() => {
+        setMenu(null);
+        setPeek(null);
+        // Figma habit: clicking the empty canvas clears the selection; Esc is
+        // still the explicit "step back" for menus and overlays.
+        const state = useCatenaStore.getState();
+        if (state.selection.kind !== 'none') state.clearSelection();
+      }}
           onPaneContextMenu={(event) => openMenu(event)}
           onNodeContextMenu={onNodeMenu}
           onEdgeContextMenu={(event, item) => {
@@ -930,9 +940,15 @@ function CanvasSurface() {
         {focus && selection.kind !== 'cards' && <div className="canvas-context-toolbar">{button('view.focus')}</div>}
         {!project.drawings?.length && !project.cards.some((card) => !card.archived) && <section className="canvas-empty-state" aria-label="空白画布">
           <h1>从一条材料开始</h1>
-          <p>点击画布后粘贴文字、链接或图片，也可以双击空白新建笔记。</p>
+          <p>十分钟做出第一份可发布的成果。三步：</p>
+          <ol className="canvas-onboarding">
+            <li><span>01</span><div><b>捕获</b><p>粘贴文字或链接、拖入文件，或直接写一句。</p></div></li>
+            <li><span>02</span><div><b>加入章节</b><p>选中卡片 → 转换表达 → 加入章节。</p></div></li>
+            <li><span>03</span><div><b>冻结发布</b><p>预览与发布 → 勾选 → 确认并冻结。</p></div></li>
+          </ol>
           <div>
             <input hidden multiple type="file" ref={fileInput} onChange={event=>{run('card.paste',{clipboard:{files:Array.from(event.target.files ?? []),text:''}});event.target.value='';}}/>
+            {button('capture.focus')}
             {button('capture.file')}
             <button onClick={() => run('note.new')}>新建第一张卡片</button>
             <button disabled={useCatenaStore.getState().switchingProject}

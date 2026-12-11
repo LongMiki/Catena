@@ -38,7 +38,7 @@
 | 当前分支 | `codex/research-figure-release`（比 `main` 多一个提交，且第七轮改动尚未提交） |
 | 产品进度 | 六轮交互升级 + 第七轮作者复核已完成；下一阶段是**系统视觉重设计**（阶段 6） |
 | 技术栈 | Vite 6 + React 19 + TS strict + `@xyflow/react` 12 + Dexie 4 + Zustand 5 + Immer + fflate + Vitest + Playwright |
-| 规模 | `src/` 66 个文件、约 8800 行；单测 **34** 项（8 文件）；E2E **69** 项（16 文件） |
+| 规模 | `src/` 66 个文件、约 8800 行；单测 **34** 项（8 文件）；E2E **71** 项（16 文件） |
 | 包管理 | `package-lock.json` 已提交，CI 用 `npm ci` |
 
 ---
@@ -102,7 +102,7 @@ $env:CATENA_CHROMIUM_EXECUTABLE = "C:\Program Files (x86)\Microsoft\Edge\Applica
 npm run typecheck      # 期望 0 错误（tsconfig 开了 noUnusedLocals / noUnusedParameters）
 npm test               # 期望 8 files / 34 tests 全绿
 npm run build          # 期望 dist/ 产出
-npx playwright test    # 期望 69 passed（dev server 由 playwright.config 自动拉起，含 axe 可访问性）
+npx playwright test    # 期望 71 passed（dev server 由 playwright.config 自动拉起，含 axe 可访问性）
 node scripts/check-pages-artifact.mjs   # 期望 "Verified Pages allowlist: 13 static files"
 node scripts/check-design.mjs           # 期望 "Design gate passed"（反 AI 味规则，CI 同样执行）
 npm run test:a11y                       # axe：画布 / Aurea / 发布页不得有 serious 或 critical
@@ -333,7 +333,7 @@ const delta = { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zo
 
 ## 11. 提交与发布惯例
 
-1. 每次改动跑 §4 全套；E2E 必须 69/69。
+1. 每次改动跑 §4 全套；E2E 必须 71/71。
 2. 提交信息用 `type(scope): 摘要` + 正文说明**为什么**（本仓库历史即是范例）。
 3. push 后 CI 会自动 部署 + 用真实 URL 复验；用 GitHub API 轮询 `actions/runs` 确认三个作业 success。
 4. 更新 `docs/05_修复记录.md`（它是本项目的工程日志，按主题编号）。
