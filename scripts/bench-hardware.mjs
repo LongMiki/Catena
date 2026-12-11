@@ -14,7 +14,9 @@ import { chromium } from '@playwright/test';
 const url = process.argv[2] ?? process.env.CATENA_URL ?? 'http://127.0.0.1:4173/';
 const CARD_COUNT = 200;
 const EDGE_COUNT = 300;
-const PROFILE = process.argv.includes('--profile');
+const PROFILE_ARG = process.argv.find((arg) => arg === '--profile' || arg.startsWith('--profile='));
+const PROFILE = Boolean(PROFILE_ARG);
+const PROFILE_HUB = PROFILE_ARG === '--profile=hub' || process.argv.includes('--hub');
 
 function buildProject(topology) {
   const at = '2026-12-01T00:00:00.000Z';
@@ -151,6 +153,10 @@ async function measure(browser, { label, topology, cpu, selectAll = false }) {
     };
     requestAnimationFrame(tick);
   });
+  await page.evaluate(() => {
+    window.__catenaProfile = true;
+    performance.clearMeasures();
+  });
   await page.mouse.down();
   if (PROFILE) await session.send('Profiler.start');
   for (let step = 1; step <= 40; step += 1) {
@@ -159,6 +165,10 @@ async function measure(browser, { label, topology, cpu, selectAll = false }) {
   }
   await page.mouse.up();
   const profile = PROFILE ? (await session.send('Profiler.stop')).profile : null;
+  const commits = await page.evaluate(() => {
+    const entries = performance.getEntriesByName('catena-commit');
+    return { count: entries.length, total: entries.reduce((sum, entry) => sum + entry.duration, 0) };
+  });
   await page.waitForFunction(() => window.__bench.gaps.length >= 100);
   const samples = await page.evaluate(() => window.__bench.gaps);
   await context.close();
@@ -173,13 +183,14 @@ async function measure(browser, { label, topology, cpu, selectAll = false }) {
     max: Math.max(...samples),
     over32: samples.filter((gap) => gap > 32).length,
     errors,
+    commits,
     profile
   };
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CATENA_CHROMIUM_EXECUTABLE || undefined });
 const configs = PROFILE
-  ? [{ label: '全选 200 卡 + 4× CPU（profile）', topology: 'spread', cpu: 4, selectAll: true }]
+  ? [{ label: PROFILE_HUB ? '300 边汇卡 + 4× CPU（profile）' : '全选 200 卡 + 4× CPU（profile）', topology: PROFILE_HUB ? 'hub' : 'spread', cpu: 4, selectAll: !PROFILE_HUB }]
   : [
   { label: '基准（1× CPU，分散边）', topology: 'spread', cpu: 1 },
   { label: '低端机（4× CPU 降速）', topology: 'spread', cpu: 4 },
@@ -193,6 +204,8 @@ for (const config of configs) {
   process.stdout.write(`${config.label} … `);
   results.push(await measure(browser, config));
   process.stdout.write('done\n');
+  const last = results[results.length - 1];
+  process.stdout.write(`  commits: ${last.commits.count} (${last.commits.total.toFixed(1)}ms total)\n`);
 }
 await browser.close();
 

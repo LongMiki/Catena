@@ -18,6 +18,7 @@
     "test:pages": "node scripts/check-pages.mjs",
     "check:design": "node scripts/check-design.mjs",
     "test:a11y": "playwright test tests/e2e/a11y.spec.ts",
+    "sim:lowend": "node scripts/simulate-lowend-session.mjs",
     "deploy": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {

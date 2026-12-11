@@ -243,6 +243,10 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
 
   const commit = (label: string, recipe: (draft: Project) => void, nextSelection?: SelectionState, completingUpload = false) => {
     if (get().projectLoading || (get().switchingProject && !completingUpload)) return;
+    // Opt-in measurement (scripts/bench-hardware.mjs sets __catenaProfile), so a
+    // normal session pays nothing but a profiler can count real transactions.
+    const profiling = typeof window !== 'undefined' && Boolean((window as Window & { __catenaProfile?: boolean }).__catenaProfile);
+    if (profiling) performance.mark('catena-commit-start');
     const prev = get().project;
     const next = produce(prev, recipe);
     if (next === prev) return;
@@ -254,6 +258,10 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       approvedHistoryEdgeIds: []
     }));
     persist(next);
+    if (profiling) {
+      performance.mark('catena-commit-end');
+      performance.measure('catena-commit', 'catena-commit-start', 'catena-commit-end');
+    }
   };
 
   return {
