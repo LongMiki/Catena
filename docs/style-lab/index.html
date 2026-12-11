@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Catena style lab</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #666; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .tile { width: 1200px; height: 760px; margin: 0 auto 40px; position: relative; overflow: hidden; }
+
+  /* ---------------- A. 学报体 ---------------- */
+  .a { background: #f2efe6; color: #1c1b18; padding: 28px 34px; --red: #9b4335; }
+  .a .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1c1b18; padding-bottom: 10px; }
+  .a .brand { display: flex; align-items: baseline; gap: 12px; }
+  .a .seal { width: 34px; height: 34px; background: var(--red); color: #f2efe6; display: grid; place-items: center; font: 22px/1 "Songti SC", serif; }
+  .a .word { font: 26px/1 "Songti SC", Georgia, serif; letter-spacing: .04em; }
+  .a .vol { font: 11px/1.4 "Courier New", monospace; letter-spacing: .12em; color: #6b6455; }
+  .a .nav { display: flex; gap: 26px; font: 13px/1 "Songti SC", serif; }
+  .a .nav b { color: var(--red); font-weight: 400; margin-right: 4px; }
+  .a .body { display: grid; grid-template-columns: 210px 1fr 240px; gap: 26px; margin-top: 22px; }
+  .a .rail { border-right: 1px solid #c9c2b2; padding-right: 16px; }
+  .a .rail h4, .a .notes h4 { margin: 0 0 8px; font: 10px/1 "Courier New", monospace; letter-spacing: .16em; color: #6b6455; }
+  .a .rail ol { list-style: none; margin: 0; padding: 0; font: 13px/2.1 "Songti SC", serif; }
+  .a .rail li { display: flex; gap: 8px; }
+  .a .rail li span { font: 10px/2.4 "Courier New", monospace; color: var(--red); }
+  .a .headline { font: 46px/1.15 "Songti SC", Georgia, serif; letter-spacing: -.01em; margin: 0 0 6px; }
+  .a .dek { font: 14px/1.9 "Songti SC", serif; color: #4a463c; margin: 0 0 18px; max-width: 46ch; }
+  .a .section { display: flex; gap: 12px; align-items: baseline; border-top: 1px solid #1c1b18; padding-top: 8px; }
+  .a .num { font: 34px/1 "Songti SC", serif; color: var(--red); }
+  .a .section h3 { margin: 0; font: 18px/1.3 "Songti SC", serif; }
+  .a .card { margin-top: 12px; border-top: 1px solid #c9c2b2; padding-top: 10px; }
+  .a .card .kind { font: 10px/1 "Courier New", monospace; letter-spacing: .16em; color: #6b6455; }
+  .a .card b { display: block; margin: 6px 0; font: 16px/1.4 "Songti SC", serif; }
+  .a .card p { margin: 0; font: 13px/1.9 "Songti SC", serif; color: #3b382f; }
+  .a .notes { border-left: 1px solid #c9c2b2; padding-left: 16px; font: 11.5px/1.85 "Songti SC", serif; color: #4a463c; }
+  .a .stamp { display: inline-block; margin-top: 16px; padding: 4px 8px; border: 1.5px solid var(--red); color: var(--red); font: 11px/1 "Courier New", monospace; letter-spacing: .14em; transform: rotate(-3deg); }
+
+  /* ---------------- B. 瑞士档案 ---------------- */
+  .b { background: #fafafa; color: #111; padding: 0; font-family: Arial, Helvetica, sans-serif; --red: #d23b2e; }
+  .b .top { display: grid; grid-template-columns: 260px 1fr auto; align-items: center; border-bottom: 1px solid #111; height: 64px; padding: 0 24px; }
+  .b .logo { font: 700 22px/1 Arial, sans-serif; letter-spacing: -.04em; }
+  .b .logo em { color: var(--red); font-style: normal; }
+  .b .tabs { display: flex; gap: 2px; font: 12px/1 Arial, sans-serif; }
+  .b .tabs span { padding: 8px 14px; border: 1px solid #d8d8d8; background: #fff; }
+  .b .tabs .on { background: #111; color: #fff; border-color: #111; }
+  .b .meta { font: 10.5px/1.4 "Courier New", monospace; color: #666; text-align: right; }
+  .b .body { display: grid; grid-template-columns: 260px 1fr 300px; height: calc(100% - 64px); }
+  .b .index { border-right: 1px solid #111; padding: 18px 20px; }
+  .b .index h4 { margin: 0 0 10px; font: 700 10px/1 Arial; letter-spacing: .14em; }
+  .b .index div { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #e2e2e2; font: 12px/1.2 Arial; }
+  .b .index div i { font-style: normal; font: 10px/1 "Courier New", monospace; color: var(--red); }
+  .b .main { padding: 26px 30px; }
+  .b .kicker { font: 10px/1 "Courier New", monospace; letter-spacing: .16em; color: #666; }
+  .b h1 { margin: 10px 0 6px; font: 700 64px/.95 Arial; letter-spacing: -.06em; }
+  .b .lede { max-width: 40ch; font: 14px/1.65 Arial; color: #333; }
+  .b .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #111; border: 1px solid #111; margin-top: 24px; }
+  .b .cell { background: #fafafa; padding: 14px; min-height: 150px; }
+  .b .cell .n { font: 10px/1 "Courier New", monospace; color: var(--red); }
+  .b .cell b { display: block; margin: 8px 0 6px; font: 700 15px/1.3 Arial; }
+  .b .cell p { margin: 0; font: 12px/1.55 Arial; color: #444; }
+  .b .side { border-left: 1px solid #111; padding: 18px 20px; }
+  .b .side table { width: 100%; border-collapse: collapse; font: 11px/1.4 Arial; }
+  .b .side th, .b .side td { text-align: left; padding: 7px 0; border-bottom: 1px solid #e2e2e2; }
+  .b .side th { font: 10px/1 "Courier New", monospace; letter-spacing: .1em; color: #666; }
+  .b .side td:last-child { text-align: right; font-family: "Courier New", monospace; }
+
+  /* ---------------- C. 小出版社 / Riso ---------------- */
+  .c { background: #f4ead8; color: #201d1a; padding: 26px 30px; --red: #e2452f; --blue: #2c4a8a; }
+  .c .top { display: flex; justify-content: space-between; align-items: center; }
+  .c .mark { font: 800 30px/1 Georgia, serif; letter-spacing: -.02em; }
+  .c .mark span { color: var(--red); }
+  .c .tag { padding: 6px 10px; background: var(--blue); color: #f4ead8; font: 11px/1 "Courier New", monospace; letter-spacing: .12em; transform: rotate(-2deg); }
+  .c .hero { margin-top: 18px; position: relative; }
+  .c .hero h1 { margin: 0; font: 800 92px/.9 Georgia, serif; letter-spacing: -.04em; }
+  .c .hero h1 em { font-style: normal; color: var(--red); }
+  .c .hero .ghost { position: absolute; left: 8px; top: 8px; font: 800 92px/.9 Georgia, serif; color: var(--blue); opacity: .28; z-index: 0; }
+  .c .hero h1, .c .hero .sub { position: relative; z-index: 1; }
+  .c .sub { margin: 10px 0 0; font: 14px/1.6 "Courier New", monospace; max-width: 52ch; }
+  .c .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 26px; }
+  .c .slip { background: #fffaf0; border: 1px solid #201d1a; padding: 12px; position: relative; }
+  .c .slip::before { content: ""; position: absolute; inset: 5px -5px -5px 5px; border: 1px solid var(--red); opacity: .35; z-index: -1; }
+  .c .slip .no { font: 10px/1 "Courier New", monospace; color: var(--red); letter-spacing: .1em; }
+  .c .slip b { display: block; margin: 7px 0 5px; font: 16px/1.3 Georgia, serif; }
+  .c .slip p { margin: 0; font: 12px/1.55 "PingFang SC", sans-serif; color: #46403a; }
+  .c .band { margin-top: 22px; background: var(--red); color: #f4ead8; padding: 10px 14px; font: 13px/1.4 "Courier New", monospace; letter-spacing: .06em; display: flex; justify-content: space-between; }
+  .c .band span:last-child { color: #201d1a; background: #f4ead8; padding: 0 6px; }
+</style>
+</head>
+<body>
+
+<section class="tile a" id="a">
+  <div class="top">
+    <div class="brand"><div class="seal">纂</div><div class="word">Catena</div><div class="vol">RESEARCH DESK · 2026</div></div>
+    <nav class="nav"><span><b>一</b>画布</span><span><b>二</b>Aurea 成果</span><span><b>三</b>预览与发布</span></nav>
+  </div>
+  <div class="body">
+    <div class="rail">
+      <h4>目 录</h4>
+      <ol>
+        <li><span>01</span>研究资料</li>
+        <li><span>02</span>判断与依据</li>
+        <li><span>03</span>两种路径</li>
+        <li><span>04</span>私人备忘</li>
+      </ol>
+    </div>
+    <div>
+      <h1 class="headline">从研究到表达</h1>
+      <p class="dek">公开反馈揭示了从设计材料到交付之间的转换成本，也提示已有工具能够解决部分问题。</p>
+      <div class="section"><div class="num">01</div><h3>研究发现</h3></div>
+      <div class="card">
+        <div class="kind">研 究 资 料 · 00 1</div>
+        <b>汇报中的重复整理</b>
+        <p>详细报告太长难读，演示时另外制作精简版。同一批材料要在三种场合里重复整理。</p>
+      </div>
+      <div class="stamp">草 稿 · 未 发 布</div>
+    </div>
+    <aside class="notes">
+      <h4>边 注</h4>
+      卡片的正文永远来自源卡；这里只写读者说明。<br><br>
+      最近一次冻结：V2 · 2026-12-08<br><br>
+      来源锚定在修订 1，源卡更新后不会自动改写。
+    </aside>
+  </div>
+</section>
+
+<section class="tile b" id="b">
+  <div class="top">
+    <div class="logo">CATENA<em>.</em></div>
+    <div class="tabs"><span class="on">画布</span><span>Aurea 成果</span><span>预览与发布</span></div>
+    <div class="meta">LOCAL · 09 CARDS<br>V0.7.0</div>
+  </div>
+  <div class="body">
+    <div class="index">
+      <h4>INDEX / 009</h4>
+      <div><i>001</i>汇报中的重复整理</div>
+      <div><i>002</i>现有模板已经足够</div>
+      <div><i>003</i>不同受众的阅读深度</div>
+      <div><i>004</i>怎样复用同一份内容</div>
+      <div><i>005</i>减少机械重复，不替代思考</div>
+    </div>
+    <div class="main">
+      <div class="kicker">RESEARCH / 01</div>
+      <h1>从研究<br>到表达</h1>
+      <p class="lede">一次采集，按读者需要重组，而不是复制三份文档。</p>
+      <div class="grid">
+        <div class="cell"><div class="n">001</div><b>汇报中的重复整理</b><p>详细报告太长难读，演示时另外制作精简版。</p></div>
+        <div class="cell"><div class="n">002</div><b>现有模板已经足够</b><p>报告采用幻灯片结构，能较快删减形成演示。</p></div>
+        <div class="cell"><div class="n">003</div><b>不同受众的阅读深度</b><p>分层摘要并链接详细文档，适应不同平台。</p></div>
+      </div>
+    </div>
+    <aside class="side">
+      <h4>PROPERTIES</h4>
+      <table>
+        <tr><th>CARDS</th><td>9</td></tr>
+        <tr><th>RELATIONS</th><td>4</td></tr>
+        <tr><th>PRIVATE</th><td>1</td></tr>
+        <tr><th>REVISION</th><td>V2</td></tr>
+      </table>
+    </aside>
+  </div>
+</section>
+
+<section class="tile c" id="c">
+  <div class="top">
+    <div class="mark">Catena<span>/</span>纂</div>
+    <div class="tag">SINGLE SOURCE · SMALL PRESS</div>
+  </div>
+  <div class="hero">
+    <div class="ghost">从研究到表达</div>
+    <h1>从研究<em>到</em>表达</h1>
+    <p class="sub">一次采集，三种读者。源头只有一份，版本各自成立。</p>
+  </div>
+  <div class="strip">
+    <div class="slip"><div class="no">001 / SOURCE</div><b>汇报中的重复整理</b><p>详细报告太长难读，演示时另外制作精简版。</p></div>
+    <div class="slip"><div class="no">002 / INSIGHT</div><b>现有模板已经足够</b><p>报告采用幻灯片结构，能较快删减形成演示。</p></div>
+    <div class="slip"><div class="no">003 / OPTION</div><b>同源投影</b><p>避免重复维护正文与来源，一处更新，多处一致。</p></div>
+    <div class="slip"><div class="no">004 / PRIVATE</div><b>私人备忘</b><p>不出现在发布产物里，也不进精选 JSON。</p></div>
+  </div>
+  <div class="band"><span>本期 4 条材料 · 1 份发布页 · 冻结于 2026-12-08</span><span>V2</span></div>
+</section>
+
+</body>
+</html>
