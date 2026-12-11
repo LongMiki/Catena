@@ -1,205 +1,269 @@
 /*
- * Editorial layer — Catena's chrome is a research desk, not a SaaS dashboard.
+ * D layer — warm, calm, product-like. Modelled on the public Anthropic/Claude
+ * design language: cream page, white cards, terracotta accent, 8-14px radii,
+ * whisper borders, soft dispersed shadows, 200-400ms ease-out.
  *
- * Rules this file enforces (see docs/11):
- *  - no pill-shaped tabs/chips, no floating glass, no decorative gradients;
- *  - one radius scale (2/3/4), hairline rules instead of shadows;
- *  - serif for titles/paper, sans for controls, mono for ids/counters;
- *  - 朱砂 is reserved for selection, provenance and danger; primary actions
- *    are ink-filled, not accent-filled.
- * Loaded last so it can retune the chrome without touching component files.
+ * Loaded last so the chrome converges here instead of drifting per component.
  */
-
-:root {
-  --font-sans: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", STSong, Georgia, serif;
-  --primary: #2f2a24;
-  --primary-ink: #fbf9f4;
-  --radius-control: 3px;
-  --radius-panel: 4px;
-  --radius-card: 4px;
-}
 
 body { letter-spacing: 0; }
 
-/* ---------- Header: wordmark + underlined sections ---------- */
-body .catena-header { height: 56px; padding: 0 18px; background: var(--surface-1); border-bottom: 1px solid var(--line); }
-body .catena-brand { font: 600 19px/1 var(--font-serif); letter-spacing: .01em; gap: 9px; }
-body .catena-brand > span { color: var(--muted); font: 11px/1 var(--font-sans); letter-spacing: .02em; }
-body .catena-mark { width: 26px; height: 26px; border-radius: 2px; font: 17px var(--font-serif); }
-body .catena-header .catena-nav { gap: 20px; padding: 0; border: 0; background: transparent; }
-body .catena-header .catena-nav button {
-  height: 56px; margin: 0; padding: 0 1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
-  background: transparent; box-shadow: none; color: var(--muted); font-size: 13px;
+/* ---------- Header: segmented sections, quiet actions ---------- */
+body .catena-header {
+  height: var(--header-h); padding: 0 20px; background: var(--paper);
+  border-bottom: 1px solid var(--line-soft);
 }
-body .catena-header .catena-nav button:hover { background: transparent; color: var(--ink); }
+body .catena-brand { font: 500 20px/1 var(--font-serif); letter-spacing: -.01em; gap: 9px; }
+body .catena-brand > small { font: 12px/1 var(--font-sans); color: var(--muted); }
+body .catena-mark {
+  width: 24px; height: 24px; border-radius: 6px; background: var(--accent-bright);
+  color: #fff; font: 13px/1 var(--font-serif);
+}
+body .catena-header .catena-nav {
+  gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: var(--surface-sunk);
+}
+body .catena-header .catena-nav button {
+  height: 28px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: none; color: var(--muted); font-size: 12.5px;
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+body .catena-header .catena-nav button:hover { background: rgba(255, 255, 255, .55); color: var(--ink); }
 body .catena-header .catena-nav button.active {
-  background: transparent; box-shadow: none; border-bottom-color: var(--accent); color: var(--ink); font-weight: 600;
+  background: #fff; color: var(--ink); font-weight: 500; box-shadow: var(--elev-1);
 }
 body .catena-header .catena-header-files button {
-  height: var(--control-h); padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted);
+  height: 28px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted);
 }
 body .catena-header .catena-header-files button:hover:not(:disabled) {
-  background: transparent; border-color: transparent; color: var(--ink);
-  text-decoration: underline; text-underline-offset: 3px;
+  background: var(--surface-sunk); border-color: transparent; color: var(--ink); text-decoration: none;
 }
-body .catena-header .catena-header-files small { color: var(--muted); font-size: 11px; }
-body .catena-build { font-size: 10.5px; color: var(--ink-soft); opacity: 1; }
+body .catena-header .catena-header-files small { color: var(--muted); font-size: 11.5px; }
+body .catena-build { font-size: 10.5px; color: var(--muted); opacity: 1; }
 
-/* ---------- Sidebar: index, not navigation chrome ---------- */
-.catena-left-sidebar { padding: 12px 12px 18px; background: var(--surface-1); border-right: 1px solid var(--line); }
+/* ---------- Sidebar: a quiet list, not a panel ---------- */
+.catena-left-sidebar { padding: 14px 12px 18px; background: var(--paper); border-right: 1px solid var(--line-soft); }
 .canvas-workspace .catena-side-tabs {
-  display: flex; gap: 18px; margin: 0 0 10px; padding: 0;
-  border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: transparent;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 0 12px; padding: 3px;
+  border: 0; border-radius: 10px; background: var(--surface-sunk);
 }
 .canvas-workspace .catena-side-tabs button {
-  height: 30px; margin: 0; padding: 0 1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
-  background: transparent; color: var(--muted); font-size: 12px;
+  height: 26px; margin: 0; padding: 0 6px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 11.5px;
 }
-.canvas-workspace .catena-side-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; background: transparent; }
-.canvas-workspace .catena-side-tabs button:hover { background: transparent; color: var(--ink); }
-.canvas-workspace .catena-outline-kind {
-  padding: 0; border: 0; background: transparent; border-radius: 0;
-  color: var(--muted); font-size: 10px; letter-spacing: .02em;
+.canvas-workspace .catena-side-tabs button[aria-pressed="true"] {
+  background: #fff; color: var(--ink); font-weight: 500; box-shadow: var(--elev-1);
 }
-.catena-side-search { margin-bottom: 12px; }
-.catena-side-search input { border-radius: 2px; background: var(--surface-0); border-color: var(--line); }
+.canvas-workspace .catena-side-tabs button:hover { color: var(--ink); background: transparent; }
+.canvas-workspace .catena-side-tabs button[aria-pressed="true"]:hover { background: #fff; }
+.catena-side-search input {
+  height: var(--control-h-sm); border-radius: 8px; border-color: var(--line);
+  background: #fff; font-size: 12px;
+}
 .catena-layer-row { margin: 0; }
-.catena-layer-name, .canvas-workspace .catena-layer-name {
-  height: 27px; padding: 0 6px; border-radius: 2px; font-size: 12px;
+.canvas-workspace .catena-layer-name {
+  height: 30px; padding: 0 8px; border-radius: 8px; font-size: 12px; border-color: transparent;
+  background: transparent;
+  transition: background var(--motion-fast) var(--ease-out);
 }
 .canvas-workspace .catena-layer-name:hover { background: var(--surface-sunk); }
 .canvas-workspace .catena-layer-name[aria-pressed="true"] {
-  background: var(--soft); color: var(--accent); box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--surface-sunk); color: var(--ink); box-shadow: none; font-weight: 500;
 }
 .canvas-workspace .catena-archive-switch {
-  height: 24px; margin: 0 0 10px; padding: 0 6px; border: 0; border-radius: 2px;
+  height: 26px; margin: 0 0 10px; padding: 0 8px; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); font-size: 11px; text-align: left;
 }
-.canvas-workspace .catena-archive-switch:hover { color: var(--accent); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.canvas-workspace .catena-library-grid { gap: 4px; }
+.canvas-workspace .catena-archive-switch:hover { background: var(--surface-sunk); color: var(--ink); text-decoration: none; }
+.canvas-workspace .catena-outline-kind {
+  padding: 1px 6px; border: 0; border-radius: 999px; background: var(--surface-sunk); /* gate-allow: pill */
+  color: var(--muted); font-size: 9.5px; letter-spacing: 0;
+}
+.canvas-workspace .catena-library-grid { gap: 6px; }
 .canvas-workspace .catena-library-grid button {
-  min-height: 40px; border-radius: 2px; border-color: var(--line-soft); background: var(--surface-0);
+  min-height: 42px; border-radius: 10px; border-color: var(--line-soft); background: #fff;
+  transition: box-shadow var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
-.canvas-workspace .catena-library-grid button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-2); }
+.canvas-workspace .catena-library-grid button:hover:not(:disabled) {
+  border-color: var(--line); background: #fff; box-shadow: var(--elev-1);
+}
 
-/* ---------- Canvas chrome: a tool rail, not a floating pill ---------- */
-.canvas-toolbar {
-  border-radius: 3px; border: 1px solid var(--line); background: var(--surface-1); box-shadow: none;
+/* ---------- Canvas chrome: floating white cards ---------- */
+.canvas-toolbar, .canvas-context-toolbar, .canvas-menu, .canvas-notice {
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--elev-2);
 }
-.canvas-workspace .catena-report-toolbar {
-  border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; box-shadow: none;
-  background: transparent; padding: 2px 0 6px;
+.canvas-toolbar button, .canvas-context-toolbar button, .canvas-menu button {
+  border-radius: 8px; transition: background var(--motion-fast) var(--ease-out);
 }
-.catena-publish-card { border-radius: 4px; }
-.catena-publish-card fieldset { border-radius: 3px; }
-body .catena-publish .catena-primary-button {
-  background: var(--primary); border-color: var(--primary); color: var(--primary-ink); border-radius: 2px;
-}
-body .catena-publish .catena-primary-button:hover:not(:disabled) { background: #191611; border-color: #191611; color: var(--primary-ink); }
-body .catena-publish .catena-primary-button:disabled { background: var(--line-strong); border-color: var(--line-strong); color: var(--surface-1); opacity: .55; }
-.canvas-toolbar button { border-radius: 2px; }
+.canvas-toolbar button:hover:not(:disabled), .canvas-context-toolbar button:hover:not(:disabled),
+.canvas-menu button:hover:not(:disabled) { background: var(--surface-sunk); }
 .canvas-toolbar button[aria-pressed="true"] { background: var(--soft); color: var(--accent); }
-.canvas-toolbar .canvas-toolbar-divider { background: var(--line-soft); }
-.canvas-counts, .canvas-hint { color: var(--muted); }
-.canvas-card { border-radius: 3px; box-shadow: none; }
-.canvas-card:hover { border-color: var(--line-strong); }
-.canvas-card.is-selected { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.canvas-card-kind { font-size: 10px; letter-spacing: .04em; }
-/* Branch headings keep the colour as a rule, not as the text colour: the bright
-   gold/green failed the 4.5:1 check on their tinted backgrounds. */
+.canvas-menu-label { padding: 6px 8px 2px; color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0; }
+.canvas-workspace .canvas-context-toolbar > span { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.canvas-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--elev-1);
+  transition: box-shadow var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+}
+.canvas-card:hover { border-color: var(--line); box-shadow: var(--elev-2); }
+.canvas-card.is-selected { box-shadow: inset 0 0 0 1.5px var(--accent), var(--elev-2); }
+.canvas-card-kind {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; /* gate-allow: pill */
+  background: var(--surface-sunk); color: var(--muted); font-size: 9.5px; font-weight: 500; letter-spacing: .02em;
+}
+.canvas-card.is-private { border-style: dashed; border-color: var(--line-strong); }
+/* A heading is a label on the canvas, not a card. */
+.canvas-card.kind-heading {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0 4px;
+}
+.canvas-card.kind-heading:hover { box-shadow: none; }
+.canvas-card.kind-heading.is-selected { box-shadow: 0 0 0 1.5px var(--accent); }
+.canvas-card.kind-heading strong { font: 500 15px/1.4 var(--font-serif); }
+.canvas-workspace .catena-outline-block,
+.canvas-workspace .catena-outline-section,
+.canvas-workspace .catena-layer-group > button { background: transparent; border-color: transparent; box-shadow: none; }
+.canvas-workspace .catena-outline-block:hover { background: var(--surface-sunk); }
+/* Branch headings and the 原卡 chip keep their colour as a rule, not as text:
+   the bright ink fails 4.5:1 on the tinted branch backgrounds. */
 .catena-evidence-branch h4 { color: var(--ink-soft); }
 .catena-evidence-branch.branch-supports h4 { color: #3c5849; }
-.catena-evidence-branch.branch-challenges h4 { color: var(--accent-strong); }
-.canvas-menu-label {
-  padding: 5px 8px 2px; color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0;
-}
-.canvas-workspace .canvas-context-toolbar {
-  border-radius: 3px; box-shadow: none; border-color: var(--line); background: var(--surface-1);
-}
-.canvas-workspace .canvas-context-toolbar > span { font-variant-numeric: tabular-nums; }
-.canvas-workspace .canvas-notice { border-radius: 3px; box-shadow: none; border-color: var(--line); font-size: 11.5px; }
-.canvas-workspace .canvas-empty-state {
-  top: 92px; left: 52px; transform: none; width: min(420px, calc(100% - 104px));
-  padding: 0 0 0 18px; text-align: left; border: 0; border-left: 2px solid var(--line-strong);
-  border-radius: 0; background: transparent; box-shadow: none;
-}
-.canvas-workspace .canvas-empty-state h1 { font: 600 24px/1.25 var(--font-serif); letter-spacing: 0; }
-.canvas-workspace .canvas-empty-state p { margin: 10px 0 14px; font-size: 12.5px; line-height: 1.7; }
-.canvas-workspace .canvas-empty-state div { justify-content: flex-start; }
-.canvas-workspace .canvas-empty-state button { border-radius: 2px; border-color: var(--line); background: var(--surface-1); }
+.catena-evidence-branch.branch-challenges h4 { color: #9b4335; }
+.catena-reference-heading .catena-original-card,
+.catena-evidence-entry .catena-original-card { color: var(--accent-strong); }
+.canvas-card-footer button { border-radius: 6px; }
 
-@media (max-width: 760px) {
-  body .catena-header {
-    height: auto; min-height: 52px; flex-wrap: wrap; align-items: center;
-    padding: 6px 10px 0; gap: 0 8px;
-  }
-  body .catena-brand { order: 1; flex: 1; font-size: 17px; }
-  body .catena-header .catena-header-files { order: 2; }
-  body .catena-header .catena-nav {
-    order: 3; width: 100%; gap: 16px; margin-top: 2px;
-    border-top: 1px solid var(--line-soft); background: transparent;
-  }
-  body .catena-header .catena-nav button { height: 34px; font-size: 12px; }
-  body .catena-brand > small,
-  body .catena-header .catena-build,
-  body .catena-header .catena-header-files .catena-help-button { display: none; }
-  body .catena-header .catena-header-files { flex-wrap: nowrap; gap: 2px; }
-  /* Peek panels live in the inspector, which a phone hides. Bring only the
-     peek back as a sheet so 出处回查 / 转换表达 still do something on touch. */
-  .catena-right-inspector.is-peek {
-    display: block; position: fixed; inset: auto 0 0 0; top: auto;
-    width: 100%; max-height: 72vh; z-index: 20; border-left: 0; border-top: 1px solid var(--line);
-    box-shadow: 0 -2px 6px -4px #27292333;
-  }
+/* ---------- Inspector ---------- */
+.inspector-shell { padding: 0; }
+.inspector-head { padding: 18px 18px 12px; }
+.inspector-head h2 { font: 500 18px/1.3 var(--font-serif); letter-spacing: -.01em; }
+.inspector-meta { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }
+.inspector-body { padding: 14px 16px 24px; }
+.inspector-group { padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.inspector-group:first-child { border-top: 0; padding-top: 4px; }
+.inspector-group h3 { margin: 0 0 8px; font-size: 11.5px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.inspector-fields :is(input, select, textarea) {
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 12px;
 }
+.inspector-fields :is(input, select):focus-visible, .inspector-fields textarea:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.inspector-actions { gap: 6px; }
+.inspector-actions button {
+  height: var(--control-h); border-radius: 8px; border-color: transparent;
+  background: var(--surface-sunk); color: var(--ink);
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+.inspector-actions button:hover:not(:disabled) { background: #e8e4da; border-color: transparent; color: var(--ink); }
+.inspector-actions button.is-danger { color: var(--accent-strong); background: var(--soft); }
+.inspector-actions button.is-danger:hover:not(:disabled) { background: #f0dfd7; }
+.catena-file-action { border: 1px dashed var(--line-strong); border-radius: 8px; background: transparent; }
 
-/* ---------- Aurea paper: reading rhythm and a colophon ---------- */
-.catena-report-paper { max-width: 720px; }
+/* ---------- Aurea paper ---------- */
+.catena-report-paper {
+  max-width: 720px; border-radius: 12px; border: 1px solid var(--line);
+  background: #fff; box-shadow: var(--elev-1); padding: clamp(26px, 4vw, 52px);
+}
 .catena-report-paper h2 { font-size: 21px; margin: 26px 0 10px; }
 .catena-live-reference p { font-size: 13.5px; line-height: 1.78; }
 .catena-report-block { padding: 12px 0; }
 .catena-paper-colophon {
   display: flex; justify-content: space-between; gap: 12px;
   margin-top: 34px; padding-top: 10px; border-top: 1px solid var(--line-soft);
-  color: var(--ink-soft); font: 10.5px/1.5 var(--font-mono); letter-spacing: .04em;
+  color: var(--muted); font: 10.5px/1.5 var(--font-mono); letter-spacing: .04em;
 }
+.canvas-workspace .catena-report-toolbar {
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--elev-1);
+  padding: 4px;
+}
+.canvas-workspace .catena-report-toolbar button { border-radius: 8px; }
+.canvas-workspace .catena-report-toolbar button:hover:not(:disabled) { background: var(--surface-sunk); }
 
-/* ---------- Inspector: labelled bands, square controls ---------- */
-.inspector-group h3 { font-size: 11px; letter-spacing: 0; font-weight: 600; color: var(--ink-soft); }
-.inspector-fields :is(input, select, textarea) { border-radius: 2px; }
-.inspector-actions { gap: 4px; }
-.inspector-actions button { border-radius: 2px; border-color: var(--line-soft); }
-.inspector-head { padding: 14px 14px 10px; }
-.inspector-head h2 { font-family: var(--font-serif); font-size: 16px; font-weight: 600; }
-
-/* ---------- Publish: meta line instead of chips ---------- */
-.catena-publish-summary { gap: 0; margin: 2px 0 16px; color: var(--muted); font-size: 11.5px; }
+/* ---------- Publish ---------- */
+body .catena-publish-card { border-radius: 12px; border-color: var(--line); box-shadow: var(--elev-1); }
+body .catena-publish-card fieldset { border-radius: 10px; border-color: var(--line-soft); }
+.catena-publish-summary { gap: 6px; margin: 6px 0 16px; }
 .catena-publish-summary span {
-  padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted);
+  padding: 4px 10px; border: 0; border-radius: 999px; /* gate-allow: pill */
+  background: var(--surface-sunk); color: var(--muted); font-size: 11.5px;
 }
-.catena-publish-summary span + span::before { content: "·"; margin: 0 8px; color: var(--line-strong); }
-.catena-publish-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.catena-publish .is-blocked { color: var(--accent); background: transparent; }
-.canvas-workspace .projection-add {
-  background: var(--primary); border-color: var(--primary); color: var(--primary-ink); border-radius: 2px;
+.catena-publish-summary span + span::before { content: none; }
+.catena-publish-summary strong { color: var(--ink); }
+.catena-publish-summary .is-blocked { background: var(--soft); color: var(--accent-strong); }
+.catena-publish-alert {
+  border-left: 0; border-radius: 10px; background: var(--soft); color: var(--accent-strong);
 }
-.canvas-workspace .projection-add:hover:not(:disabled) { background: #191611; border-color: #191611; color: var(--primary-ink); }
+body .catena-publish .catena-primary-button {
+  background: var(--accent-bright); border-color: var(--accent-bright); color: #fff; border-radius: 8px;
+}
+body .catena-publish .catena-primary-button:hover:not(:disabled) {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+body .catena-publish .catena-primary-button:disabled {
+  background: var(--line-strong); border-color: var(--line-strong); color: #fff; opacity: .55;
+}
 
-/* ---------- Empty state: a margin note, not a centred hero ---------- */
+/* ---------- Empty state ---------- */
 .catena-empty {
-  border: 0; border-left: 2px solid var(--line-strong); border-radius: 0;
-  padding: 8px 0 8px 14px; background: transparent;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--elev-1);
+  padding: 18px 20px;
 }
-.catena-empty--compact { padding: 6px 0 6px 12px; }
+.catena-empty--compact { padding: 14px 16px; }
+.canvas-workspace .canvas-empty-state {
+  top: 96px; left: 56px; transform: none; width: min(440px, calc(100% - 112px));
+  padding: 26px 28px; text-align: left; border: 1px solid var(--line); border-radius: 14px;
+  background: #fff; box-shadow: var(--elev-1);
+}
+.canvas-workspace .canvas-empty-state h1 { font: 500 26px/1.25 var(--font-serif); letter-spacing: -.01em; }
+.canvas-workspace .canvas-empty-state p { margin: 10px 0 16px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.canvas-workspace .canvas-empty-state div { justify-content: flex-start; }
+.canvas-workspace .canvas-empty-state button { border-radius: 8px; }
 
-/* ---------- Overlays keep one elevation for the entire app ---------- */
-.catena-overlay { border-radius: 4px; }
-.catena-command-results [role="option"] { border-radius: 2px; }
-.catena-update-banner { border-radius: 3px; box-shadow: var(--elev-2); }
+/* ---------- Overlays & chrome ---------- */
+.catena-overlay { border-radius: 12px; box-shadow: var(--elev-3); }
+.catena-command-results [role="option"] { border-radius: 8px; }
+.catena-command-group-label { background: #fff; }
+.catena-update-banner { border-radius: 10px; box-shadow: var(--elev-2); }
+dialog button, dialog input, dialog select, dialog textarea { border-radius: 8px; }
+dialog button { border-color: transparent; background: var(--surface-sunk); }
+dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transparent; color: var(--ink); }
+.catena-storage-banner { background: var(--soft); border-bottom-color: var(--accent-line); }
 
-/* ---------- Scrollbars: a thin rule, not a chrome bar ---------- */
+/* ---------- Motion: deliberate, no bounce ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-menu, .catena-overlay, .projection-preview {
+    animation: catena-pop var(--motion-fast) var(--ease-out);
+  }
+}
+@keyframes catena-pop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Scrollbars ---------- */
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 *::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid transparent; background-clip: content-box; border-radius: 6px; }
 *::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 760px) {
+  body .catena-header {
+    height: auto; min-height: 54px; flex-wrap: wrap; align-items: center;
+    padding: 6px 10px 0; gap: 0 8px;
+  }
+  body .catena-brand { order: 1; flex: 1; font-size: 17px; }
+  body .catena-brand > small,
+  body .catena-header .catena-build,
+  body .catena-header .catena-header-files .catena-help-button { display: none; }
+  body .catena-header .catena-header-files { order: 2; flex-wrap: nowrap; gap: 2px; }
+  body .catena-header .catena-nav {
+    order: 3; width: 100%; margin: 2px 0 6px; padding: 3px;
+    border: 0; border-radius: 10px; background: var(--surface-sunk);
+  }
+  body .catena-header .catena-nav button { flex: 1; height: 30px; font-size: 12px; }
+  .catena-right-inspector.is-peek {
+    display: block; position: fixed; inset: auto 0 0 0; top: auto;
+    width: 100%; max-height: 72vh; z-index: 20; border-left: 0; border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -2px 6px -4px rgba(20, 20, 19, .2);
+  }
+}

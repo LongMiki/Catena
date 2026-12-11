@@ -33,5 +33,5 @@ for (const icon of manifest.icons) assert(files.has(icon.src), `Missing artifact
 const css = (await Promise.all([...files].filter((path) => path.endsWith('.css'))
   .map((path) => readFile(resolve(root, path), 'utf8')))).join('\n');
 assert(!/#16786b|#15594f|rgb\(22, ?120, ?107\)/i.test(css), 'Legacy teal accent leaked back into the stylesheet');
-assert(/--control-h:\s*26px/.test(css), 'Control scale token --control-h is missing from the stylesheet');
+assert(/--control-h:\s*\d+px/.test(css), 'Control scale token --control-h is missing from the stylesheet');
 console.log(`Verified Pages allowlist: ${files.size} static files.`);

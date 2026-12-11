@@ -30,10 +30,14 @@ const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (block) => block
 const violations = [];
 for (const file of files) {
   const rel = relative(ROOT, file).replaceAll('\\', '/');
-  const lines = stripComments(readFileSync(file, 'utf8')).split(/\r?\n/);
+  const raw = readFileSync(file, 'utf8').split(/\r?\n/);
+  const lines = stripComments(raw.join('\n')).split(/\r?\n/);
   lines.forEach((line, index) => {
     for (const rule of RULES) {
       if (rule.allow.includes(rel)) continue;
+      // A line may opt out explicitly, e.g. a Claude-style pill chip:
+      //   border-radius: 999px; /* gate-allow: pill */
+      if (new RegExp(`gate-allow:\\s*${rule.id}\\b`).test(raw[index] ?? '')) continue;
       if (rule.pattern.test(line)) violations.push({ file: rel, line: index + 1, rule, text: line.trim() });
     }
   });
