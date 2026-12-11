@@ -25,6 +25,18 @@ describe('ReleaseCompiler & Privacy Invariants', () => {
     ).toThrow();
   });
 
+  it('brands the cover credits and figure captions', () => {
+    const project = deepClone(demoSeed) as unknown as Project;
+    project.report.subtitle = '副标题测试';
+    project.report.author = '某某';
+    project.report.sections[0].blocks.push({ id: 'B-fig', kind: 'image', refs: [], caption: '图注测试' });
+    const html = renderPublicationPreview(project, { approvedIds: new Set(), approvedHistoryEdgeIds: new Set() });
+    expect(html).toContain('副标题测试');
+    expect(html).toContain('某某');
+    expect(html).toContain('class="plate"');
+    expect(html).toContain('<figcaption>图注测试</figcaption>');
+  });
+
   it('compiles frozen HTML & JSON with zero PRIVATE-TEST leakage and XSS escaping', () => {
     const project = deepClone(demoSeed) as unknown as Project;
     const c01 = project.cards.find((c) => c.id === 'C01')!;

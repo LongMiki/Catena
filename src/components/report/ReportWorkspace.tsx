@@ -46,11 +46,15 @@ export function ReportWorkspace() {
           <h1><DraftField inline label="草稿文档标题" testId="report-title" placeholder="未命名成果" value={project.report.title}
             onFocus={() => run('report.selectDocument')}
             className="catena-paper-title" onCommit={(value) => run('report.field', { reportField: 'title', value })} /></h1>
+          <DraftField inline label="封面副标题" placeholder="副标题（可选）" value={project.report.subtitle ?? ''}
+            onFocus={() => run('report.selectDocument')}
+            className="catena-paper-subtitle" onCommit={(value) => run('report.field', { reportField: 'subtitle', value })} />
           <DraftField inline multiline label="草稿导语" placeholder="添加导语" value={project.report.intro}
             onFocus={() => run('report.selectDocument')}
             className="catena-paper-intro" onCommit={(value) => run('report.field', { reportField: 'intro', value })} />
           <div className="catena-cover-meta">
             <span>№ 001</span>
+            {project.report.author && <span>{project.report.author}</span>}
             <span>{project.releases.length ? `第 ${project.releases[project.releases.length - 1].version} 版已冻结` : '本地草稿'}</span>
             <span>{project.report.sections.length} 章</span>
           </div>

@@ -6,14 +6,14 @@
 
 **在线体验**：<https://longmiki.github.io/Catena/>（GitHub Pages，`/<repo>/` 子路径部署，PWA 可离线重开）
 
-## 下载与安装（v1.0.2）
+## 下载与安装（v1.0.3）
 
 | 平台 | 方式 |
 | --- | --- |
 | Windows / macOS / Linux | Chrome / Edge 打开在线地址 → 地址栏「安装」图标或菜单 →「安装 Catena」 |
 | Android | Chrome 菜单 →「安装应用」/「添加到主屏幕」 |
 | iOS / iPadOS | Safari 分享 →「添加到主屏幕」 |
-| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v1.0.2-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
+| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v1.0.3-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
 | 任意平台（源码） | `git clone` → `npm ci` → `npm run build` → 部署 `dist/` |
 
 每个 Release 附带 `SHA256SUMS.txt`。为什么不能直接双击 `index.html`、如何校验、如何从 0.7 升级：见 [docs/22_v1发布.md](./docs/22_v1发布.md)。变更记录：[CHANGELOG.md](./CHANGELOG.md)。
@@ -35,7 +35,7 @@ Catena 解决从私人杂乱思考到对外可读成果之间的**机械重复�
 - **画布**：空格/中键平移、左键框选、多选等比缩放、图层拖拽排序/锁定/显隐、7 组右键菜单、章节拖拽排序。
 - **捕获条**：常驻输入，文本/链接/文件选择/拖放。
 - **读者预览**：边写边看读者视角，未批准材料直接标出并跳转审批。
-- **交付**：画布导出 Markdown/PNG/SVG、Aurea 打印为 PDF、冻结发布可取消。
+- **交付**：画布导出 Markdown/PNG/SVG、Aurea 直接导出分页 PDF、冻结发布可取消；封面可署名与副标题，图片图注按章编号。
 - **系统**：撤销提示（含数量）、专注模式 `⌘.`、就地编辑、axe 可访问性门禁与反 AI 味设计门禁。
 
 ## 技术栈

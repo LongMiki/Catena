@@ -30,6 +30,7 @@ body main{max-width:860px;margin:0 auto;background:transparent;border:0;padding:
 .cover-seal{width:52px;height:52px;background:#7a3b2e;color:#fffdf8;display:grid;place-items:center;font:32px/1 "Songti SC",Georgia,serif;border-radius:2px}
 .cover-eyebrow{margin:20px 0 0;color:#7a3b2e;font:10.5px/1.4 "Courier New",monospace;letter-spacing:.16em}
 .cover-title{font:500 clamp(30px,5vw,44px)/1.22 "Songti SC",Georgia,serif;margin:10px 0 0;letter-spacing:-.01em}
+.cover-subtitle{margin:8px 0 0;color:#6b5d4a;font:16px/1.6 "Songti SC",Georgia,serif}
 .cover-lead{margin:14px 0 0;color:#4f473b;font-size:15px;line-height:1.8;white-space:pre-wrap}
 .cover-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:24px 0 0;color:#6b5d4a;font:10px/1.5 "Courier New",monospace;letter-spacing:.08em}
 .chain{display:flex;align-items:center;gap:8px;margin:22px 0 0}
@@ -38,7 +39,13 @@ body main{max-width:860px;margin:0 auto;background:transparent;border:0;padding:
 .toc{margin:34px 0 0;padding:22px 26px;border:1px solid #e3dccd;background:#fffaf0}
 .toc-no{margin-right:10px;color:#7a3b2e;font:10px/1 "Courier New",monospace}
 .toc a{border-bottom:0;font-size:13.5px}
-.chapter{margin-top:44px}
+.chapter{margin-top:44px;counter-reset:plate}
+.plate{margin:16px 0 10px;counter-increment:plate}
+.plate img{display:block;max-width:100%;max-height:440px;object-fit:contain}
+.plate figcaption{margin-top:9px;padding-left:10px;border-left:2px solid #b08a4a;color:#6b5d4a;font:12px/1.75 "Songti SC",Georgia,serif}
+.plate figcaption::before{content:"图 " counter(plate,decimal-leading-zero) " · ";color:#7a3b2e;font:10px/1.5 "Courier New",monospace;letter-spacing:.06em}
+.plate-notes{margin-top:8px;padding-left:10px;border-left:1px solid #e3dccd}
+.plate-notes p{margin:4px 0;color:#6b5d4a;font-size:12px;line-height:1.7}
 .chapter-head{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid #d9c3b7;padding-bottom:10px}
 .chapter-no{flex:none;color:#7a3b2e;font:10px/1 "Courier New",monospace;letter-spacing:.14em}
 h2.sectiontitle{margin:0;font:500 25px/1.35 "Songti SC",Georgia,serif}
@@ -53,6 +60,7 @@ h2.sectiontitle{margin:0;font:500 25px/1.35 "Songti SC",Georgia,serif}
   .toc{break-after:page;border:0;padding:0;background:transparent}
   .chapter{break-before:page;margin-top:0}
   .reportblock{break-inside:avoid}
+  .plate{break-inside:avoid}
   a{color:inherit;text-decoration:none}
 }`;
 
@@ -186,6 +194,7 @@ function renderBlockHtml(
 ): string {
   const items = block.refs.map((id) => renderContentHtml(project, id, allowed, imageMap)).join('');
   let body = items;
+  let captionInBody = false;
 
   if (block.kind === 'compare') {
     body = `<div class="compare">${block.refs
@@ -202,7 +211,9 @@ function renderBlockHtml(
   } else if (block.kind === 'image') {
     const figure=block.drawingRefs?.length && sanitizeInlineImage(imageMap?.['figure:'+block.id]);
     const notes=figureNotes(project,block,approvedDrawings).map(note=>'<p>'+escapeHtml(note)+'</p>').join('');
-    body = `<div class="visual-block">${figure?`<img alt="研究图" src="${escapeHtml(figure)}">`:''}${notes}${items}</div>`;
+    const plate = `${figure?`<img alt="研究图" src="${escapeHtml(figure)}">`:''}${block.caption?`<figcaption>${escapeHtml(block.caption)}</figcaption>`:''}${notes?`<div class="plate-notes">${notes}</div>`:''}`;
+    body = `${plate ? `<figure class="plate">${plate}</figure>` : ''}<div class="visual-block">${items}</div>`;
+    captionInBody = true;
   } else if (block.kind === 'evidence') {
     const evs = getEvidenceRelations(project, block.refs);
     const types: Array<'derived_from' | 'supports' | 'challenges'> = [
@@ -241,7 +252,7 @@ function renderBlockHtml(
   }
 
   return `${block.heading ? `<h3>${escapeHtml(block.heading)}</h3>` : ''}${body}${
-    block.caption ? `<p class="muted" style="margin:8px 0">${escapeHtml(block.caption)}</p>` : ''
+    block.caption && !captionInBody ? `<p class="muted" style="margin:8px 0">${escapeHtml(block.caption)}</p>` : ''
   }${block.kind === 'compare' && block.criterion ? `<p><b>共同评价准则：</b>${escapeHtml(block.criterion)}</p>` : ''}${
     block.kind === 'compare' && block.reason ? `<p><b>决定 / 理由：</b>${escapeHtml(block.reason)}</p>` : ''
   }`;
@@ -388,6 +399,6 @@ function renderPublicationHtml(project: Project, allowed: Set<string>, historica
     project.report.title
   )} · Catena${release ? ' · V' + release.version : ''}</title><style>${READER_CSS}</style></head><body><main><header class="cover"><div class="cover-seal" aria-hidden="true">纂</div><p class="cover-eyebrow">CATENA · 纂 / AUREA</p><h1 class="cover-title">${escapeHtml(
     project.report.title
-  )}</h1><p class="cover-lead">${escapeHtml(project.report.intro)}</p><div class="cover-meta"><span>№ 001</span><span>RESEARCH EDITION</span><span>${editionLine}</span></div><div class="chain" aria-hidden="true"><span></span><i></i><i></i><span></span></div></header>${toc}${sectionsHtml}<footer class="colophon"><span>由 Catena 编纂 · 纂</span><span>${editionLine} · 离线独立阅读</span></footer></main></body></html>`;
+  )}</h1>${project.report.subtitle ? `<p class="cover-subtitle">${escapeHtml(project.report.subtitle)}</p>` : ''}<p class="cover-lead">${escapeHtml(project.report.intro)}</p><div class="cover-meta"><span>№ 001</span>${project.report.author ? `<span>${escapeHtml(project.report.author)}</span>` : ''}<span>RESEARCH EDITION</span><span>${editionLine}</span></div><div class="chain" aria-hidden="true"><span></span><i></i><i></i><span></span></div></header>${toc}${sectionsHtml}<footer class="colophon"><span>由 Catena 编纂 · 纂</span><span>${editionLine} · 离线独立阅读</span></footer></main></body></html>`;
 }
 import {figureNotes} from './researchFigure';

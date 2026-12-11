@@ -176,6 +176,7 @@ export function PublishPreview() {
         <strong>已冻结 V{last.version}</strong>
         <button data-testid="publish-download-html" onClick={() => run('files.release', { releaseId: last.id, format: 'html', onFileResult: setNotice })}>下载 HTML</button>
         <button data-testid="publish-download-json" onClick={() => run('files.release', { releaseId: last.id, format: 'json', onFileResult: setNotice })}>下载精选 JSON</button>
+        <button data-testid="publish-download-pdf" onClick={() => run('files.releasePdf', { releaseId: last.id, onFileResult: setNotice })}>下载 PDF</button>
         <button onClick={() => run('files.open')}>发布历史</button>
       </section>}
       {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
@@ -183,6 +184,10 @@ export function PublishPreview() {
     <section className="catena-publish-card">
       <h2>脱敏读者预览</h2>
       <iframe data-testid="publish-reader-preview" title="脱敏读者预览" className="catena-reader-preview" sandbox="" srcDoc={srcDoc} />
+      <div className="catena-file-actions">
+        <button data-testid="publish-preview-pdf" disabled={!srcDoc}
+          onClick={() => run('files.previewPdf', { html: srcDoc, filename: 'Aurea-预览.pdf', onFileResult: setNotice })}>导出预览 PDF</button>
+      </div>
     </section>
   </main>;
 }

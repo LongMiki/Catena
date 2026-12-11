@@ -170,6 +170,8 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
       </div> : mode === 'report' ? <>
         <Group label="文档">
           <TextField label="文档标题" value={project.report.title} onCommit={(value) => run('report.field', { reportField: 'title', value })} />
+          <TextField label="封面副标题" value={project.report.subtitle ?? ''} onCommit={(value) => run('report.field', { reportField: 'subtitle', value })} />
+          <TextField label="作者署名" value={project.report.author ?? ''} onCommit={(value) => run('report.field', { reportField: 'author', value })} />
           <TextField label="导语" value={project.report.intro} multiline onCommit={(value) => run('report.field', { reportField: 'intro', value })} />
         </Group>
         <Group label="章节">

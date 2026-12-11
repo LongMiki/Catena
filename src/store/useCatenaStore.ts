@@ -117,7 +117,7 @@ export interface CatenaStoreState {
   setCardsPrivate: (ids: string[], value: boolean) => void;
   attachFile: (cardId: string, file: File) => Promise<string | null>;
   captureClipboard: (input: { text: string; files: File[] }, position: { x: number; y: number }) => Promise<string[]>;
-  updateReportField: (field: 'title' | 'intro', value: string) => void;
+  updateReportField: (field: 'title' | 'subtitle' | 'author' | 'intro', value: string) => void;
   updateSectionTitle: (id: string, value: string) => void;
   addReportSection: () => string;
   updateBlockField: (id: string, field: 'heading' | 'caption' | 'criterion' | 'reason', value: string) => void;

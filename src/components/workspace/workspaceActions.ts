@@ -2,6 +2,7 @@ import { ActionRegistry, isModifier, type ActionContext, type ActionDefinition }
 import { useCatenaStore, type CatenaStoreState } from '../../store/useCatenaStore';
 import { getCurrentRevision, getLiveCard, type BlockKind, type CardKind, type RelationType } from '../../types/schema';
 import { createLocalProject, downloadProjectFile, downloadRelease, exportPrivateBackup, restorePrivateBackup } from '../../engines/projectFiles';
+import { exportPublicationPdf } from '../../engines/exportPdf';
 import { loadProjectRecord } from '../../db/dexie';
 
 export const CARD_KIND_MIME = 'application/x-catena-card-kind';
@@ -10,6 +11,8 @@ export const CARD_REF_MIME = 'application/x-catena-card-ref';
 export type WorkspaceCommand = ActionContext & {
   cardId?: string;
   beforeId?: string | null;
+  html?: string;
+  filename?: string;
   ids?:string[];
   blockIds?: string[];
   cardIds?: string[];
@@ -26,7 +29,7 @@ export type WorkspaceCommand = ActionContext & {
   choice?: string | null;
   step?: -1 | 1;
   relationType?: RelationType;
-  reportField?: 'title' | 'intro';
+  reportField?: 'title' | 'subtitle' | 'author' | 'intro';
   blockField?: 'heading' | 'caption' | 'criterion' | 'reason';
   file?: File;
   onUpload?: (error: string | null) => void;
@@ -112,7 +115,22 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
         onFileResult?.(error instanceof Error ? error.message : '发布文件无法下载', true);
       }
     }),
-    action('system.backup', '下载完整私有备份 ZIP', (state, { onFileResult }) => {
+    action('files.releasePdf', '下载发布 PDF', (state, { releaseId, onFileResult }) => {
+    const release = state.project.releases.find((item) => item.id === releaseId);
+    if (!release) return;
+    onFileResult?.('正在排版 PDF…');
+    void exportPublicationPdf(release.html, `Aurea-V${release.version}.pdf`, (message) => onFileResult?.(message))
+      .then(() => onFileResult?.('PDF 已开始下载'))
+      .catch((error: unknown) => onFileResult?.(error instanceof Error ? error.message : 'PDF 导出失败', true));
+  }),
+  action('files.previewPdf', '导出预览 PDF', (_state, { html, filename, onFileResult }) => {
+    if (!html) return;
+    onFileResult?.('正在排版 PDF…');
+    void exportPublicationPdf(html, filename ?? 'Aurea-预览.pdf', (message) => onFileResult?.(message))
+      .then(() => onFileResult?.('PDF 已开始下载'))
+      .catch((error: unknown) => onFileResult?.(error instanceof Error ? error.message : 'PDF 导出失败', true));
+  }),
+  action('system.backup', '下载完整私有备份 ZIP', (state, { onFileResult }) => {
       void exportPrivateBackup(state.project).then((bytes) => {
         downloadProjectFile(`${state.project.title}-私有备份.zip`, new Blob([new Uint8Array(bytes)], { type: 'application/zip' }));
         onFileResult?.('已开始下载完整私有备份');

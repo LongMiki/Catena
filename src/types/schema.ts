@@ -104,6 +104,8 @@ export interface ReportSection {
 
 export interface Report {
   title: string;
+  subtitle?: string;
+  author?: string;
   intro: string;
   sections: ReportSection[];
 }
