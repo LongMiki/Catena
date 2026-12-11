@@ -55,7 +55,8 @@ try {
   assert.equal(installed.workerScript, new URL('sw.js', site).href);
   assert.deepEqual(installed.icons, [
     [new URL('icons/catena-192.png', site).href, 192, 192],
-    [new URL('icons/catena-512.png', site).href, 512, 512]
+    [new URL('icons/catena-512.png', site).href, 512, 512],
+    [new URL('icons/catena-maskable-512.png', site).href, 512, 512]
   ]);
 
   const title = `Pages 离线验收 ${randomUUID()}`;
