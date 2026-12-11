@@ -90,8 +90,8 @@ export const CatenaCardNode = memo(function CatenaCardNode({ data: { card, editi
       }}>
       {isSelected && !editing && !card.locked && <NodeResizeControl position="right" resizeDirection="horizontal" minWidth={180} maxWidth={1600}
         style={{top:'75%',height:14,width:6,background:'var(--accent)',cursor:'ew-resize'}} onResizeEnd={(_,size)=>run('card.width',{cardId:card.id,value:String(Math.round(size.width))})}/>}
-      <Handle type="target" position={Position.Left} aria-label="关系终点" />
-      <Handle type="source" position={Position.Right} aria-label="关系起点" />
+      <Handle type="target" position={Position.Left} aria-hidden="true" />
+      <Handle type="source" position={Position.Right} aria-hidden="true" />
       {card.kind !== 'heading' && <div className="canvas-card-kind">{label}{card.private && <Lock size={12} aria-label="私人卡片" />}</div>}
       {editing ? <CardEditor card={card} /> : <>
         {(card.title || card.kind === 'heading') && <strong>{card.title || label}</strong>}

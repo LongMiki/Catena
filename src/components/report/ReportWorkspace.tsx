@@ -78,6 +78,10 @@ export function ReportWorkspace() {
             在左侧材料库点选或拖入卡片，它会成为这一节的第一个表达块。
           </EmptyState>}
         </section>)}
+        <footer className="catena-paper-colophon" aria-label="草稿页脚">
+          <span>Catena · 纂</span>
+          <span>草稿 · 仅保存在本机</span>
+        </footer>
       </article>
     </div>
     <RightInspector run={run} />

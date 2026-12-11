@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "test:pages": "node scripts/check-pages.mjs",
     "check:design": "node scripts/check-design.mjs",
+    "test:a11y": "playwright test tests/e2e/a11y.spec.ts",
     "deploy": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {
@@ -31,6 +32,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.50.0",
     "@types/dompurify": "^3.2.0",
     "@types/react": "^19.0.0",
@@ -39,6 +41,6 @@
     "jsdom": "^26.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
-    "vitest": "^3.0.0"
+    "vitest": "^5.1.2"
   }
 }

@@ -44,6 +44,7 @@ body .catena-header .catena-header-files button:hover:not(:disabled) {
   text-decoration: underline; text-underline-offset: 3px;
 }
 body .catena-header .catena-header-files small { color: var(--muted); font-size: 11px; }
+body .catena-build { font-size: 10.5px; color: var(--ink-soft); opacity: 1; }
 
 /* ---------- Sidebar: index, not navigation chrome ---------- */
 .catena-left-sidebar { padding: 12px 12px 18px; background: var(--surface-1); border-right: 1px solid var(--line); }
@@ -105,6 +106,11 @@ body .catena-publish .catena-primary-button:disabled { background: var(--line-st
 .canvas-card:hover { border-color: var(--line-strong); }
 .canvas-card.is-selected { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .canvas-card-kind { font-size: 10px; letter-spacing: .04em; }
+/* Branch headings keep the colour as a rule, not as the text colour: the bright
+   gold/green failed the 4.5:1 check on their tinted backgrounds. */
+.catena-evidence-branch h4 { color: var(--ink-soft); }
+.catena-evidence-branch.branch-supports h4 { color: #3c5849; }
+.catena-evidence-branch.branch-challenges h4 { color: var(--accent-strong); }
 .canvas-menu-label {
   padding: 5px 8px 2px; color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0;
 }
@@ -146,6 +152,17 @@ body .catena-publish .catena-primary-button:disabled { background: var(--line-st
     width: 100%; max-height: 72vh; z-index: 20; border-left: 0; border-top: 1px solid var(--line);
     box-shadow: 0 -2px 6px -4px #27292333;
   }
+}
+
+/* ---------- Aurea paper: reading rhythm and a colophon ---------- */
+.catena-report-paper { max-width: 720px; }
+.catena-report-paper h2 { font-size: 21px; margin: 26px 0 10px; }
+.catena-live-reference p { font-size: 13.5px; line-height: 1.78; }
+.catena-report-block { padding: 12px 0; }
+.catena-paper-colophon {
+  display: flex; justify-content: space-between; gap: 12px;
+  margin-top: 34px; padding-top: 10px; border-top: 1px solid var(--line-soft);
+  color: var(--ink-soft); font: 10.5px/1.5 var(--font-mono); letter-spacing: .04em;
 }
 
 /* ---------- Inspector: labelled bands, square controls ---------- */
