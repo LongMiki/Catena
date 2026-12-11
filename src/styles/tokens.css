@@ -65,8 +65,8 @@
   --kind-link: #6f8f8f;
   --kind-file: #a08361;
 
-  --font-sans: Inter, "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-serif: "Noto Serif CJK SC", Georgia, serif;
+  --font-sans: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", STSong, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 

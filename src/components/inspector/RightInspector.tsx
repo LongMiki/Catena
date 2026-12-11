@@ -102,7 +102,7 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
         : mode === 'report' ? `${project.report.sections.length} 个章节` : null;
 
   if (activePeek) {
-    return <aside className="canvas-inspector catena-right-inspector inspector-shell" aria-label={title} data-testid="workspace-inspector">
+    return <aside className="canvas-inspector catena-right-inspector inspector-shell is-peek" aria-label={title} data-testid="workspace-inspector">
       <button className="canvas-close" aria-label="关闭属性栏" onClick={() => run('ui.escape')}>×</button>
       <div className="inspector-body">
         {activePeek.kind === 'trace' ? <TracePeekPanel project={project} cardId={activePeek.id} run={run} />

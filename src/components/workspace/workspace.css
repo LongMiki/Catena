@@ -165,7 +165,7 @@
   background: var(--soft); border-color: transparent; color: var(--accent); box-shadow: inset 2px 0 0 var(--accent);
 }
 .canvas-workspace .catena-layer-name > span:not(.catena-kind-dot) { flex: 1; min-width: 0; }
-.catena-kind-dot { width: 6px; height: 6px; border-radius: 999px; flex: none; background: var(--muted); opacity: .7; }
+.catena-kind-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--muted); opacity: .7; }
 .catena-kind-dot[data-kind="fragment"] { background: var(--line-strong); }
 .catena-kind-dot[data-kind="source"] { background: var(--kind-source); }
 .catena-kind-dot[data-kind="image"] { background: var(--kind-image); }
@@ -287,7 +287,7 @@
    reveal it on hover instead of printing it above every block. */
 .canvas-workspace .catena-block-select {
   position: absolute; top: 6px; right: 8px; margin: 0; padding: 0 8px; height: var(--control-h-xs); min-height: var(--control-h-xs);
-  font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+  font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 2px;
   background: var(--panel); opacity: 0; transition: opacity .12s ease;
 }
 .canvas-workspace .catena-report-block:hover .catena-block-select,

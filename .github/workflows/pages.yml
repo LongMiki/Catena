@@ -42,6 +42,8 @@ jobs:
       # that the tests did not also see (downloads, private ZIP exports, reports).
       - name: Verify the Pages artifact allowlist
         run: node scripts/check-pages-artifact.mjs
+      - name: Design gate (no generated-UI patterns)
+        run: node scripts/check-design.mjs
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: actions/upload-pages-artifact@v5

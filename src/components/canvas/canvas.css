@@ -54,7 +54,7 @@
 .canvas-surface .react-flow__node-drawing.dragging { cursor:grabbing; }
 .canvas-surface .react-flow__node-card.dragging .canvas-card {
   /* Cheaper shadow while dragging: a 28px blur is re-rasterised on every frame. */
-  box-shadow: 0 6px 16px -6px #2729234d, 0 1px 3px #27292314;
+  box-shadow: var(--elev-2);
   border-color: var(--line-strong);
   transition: none;
 }
@@ -85,7 +85,7 @@
 
 .canvas-card-kind {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  font-size: 10px; font-weight: 600; letter-spacing: .02em;
   color: var(--kind-ink, var(--muted));
 }
 .canvas-card-kind svg { flex: none; }
@@ -132,7 +132,7 @@
 .canvas-card-footer button:hover { background: var(--soft); color: var(--accent); }
 .canvas-drift {
   display: inline-flex; align-items: center; gap: 3px;
-  padding: 1px 5px; border-radius: 999px;
+  padding: 1px 4px; border-radius: 2px;
   background: var(--surface-warning); color: var(--warning-ink); font-size: 9.5px; font-weight: 600;
 }
 
@@ -153,7 +153,7 @@
   width: 9px; height: 9px; min-width: 9px; min-height: 9px;
   background: var(--panel);
   border: 1.5px solid var(--gold);
-  border-radius: 999px;
+  border-radius: 50%;
   opacity: .12;
   transition: opacity .15s ease, transform .12s ease, border-color .12s ease;
 }
