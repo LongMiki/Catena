@@ -4,6 +4,24 @@
 .selection-frame span { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:8px; white-space:nowrap; background:var(--ink); color:var(--panel); padding:3px 8px; border-radius:5px; font-size:12px; }
 .canvas-surface { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 
+/* Proportional scale handles for a multi-card selection. */
+.canvas-scale-box {
+  position: absolute; z-index: 8; border: 1px dashed var(--accent); pointer-events: none;
+}
+.canvas-scale-handle {
+  position: absolute; width: 11px; height: 11px; pointer-events: auto;
+  background: #fff; border: 1.5px solid var(--accent); border-radius: 2px;
+}
+.canvas-scale-handle.is-nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.canvas-scale-handle.is-ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.canvas-scale-handle.is-sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.canvas-scale-handle.is-se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.canvas-surface.is-exporting .canvas-scale-box,
+.canvas-surface.is-exporting .canvas-scale-handle,
+.canvas-surface.is-exporting .react-flow__attribution { display: none; }
+.canvas-surface.is-exporting .canvas-card.is-selected { box-shadow: var(--elev-1); }
+.canvas-surface.is-exporting .canvas-card { transition: none; }
+
 /* Low-performance mode: same layout, cheaper paint. Toggled by the author or
    switched on automatically when the first frames are already slow. */
 .canvas-surface[data-perf="low"] .canvas-card { box-shadow: none; }

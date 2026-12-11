@@ -5,7 +5,7 @@ import {
 } from '@xyflow/react';
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState,
-  type MouseEvent, type ReactNode
+  type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode
 } from 'react';
 import { Maximize2, Minus, Plus, Redo2, StickyNote, Undo2 } from 'lucide-react';
 import { isModifier, isTextEditingElement, type ActionDefinition } from '../../engines/actions';
@@ -17,6 +17,7 @@ import { ACTION_REGISTRY, CARD_KIND_MIME, workspaceActions, type WorkspaceComman
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, getCurrentRevision, getLiveCard, RELATION_LABELS, type Card, type Project, type RelationType } from '../../types/schema';
 import { downloadProjectFile } from '../../engines/projectFiles';
+import { toPng, toSvg } from 'html-to-image';
 import { CanvasCommands, CatenaCardNode, type CardNode } from './CatenaCardNode';
 import { SemanticEdge, RELATION_COLORS, type CanvasEdge } from './SemanticEdge';
 import { CaptureComposer } from './CaptureComposer';
@@ -69,7 +70,7 @@ const TOOLBAR_ICONS: Record<string, ReactNode> = {
 };
 
 function makeNodes(project: Project, editing: string | null, selected: string[], visible: Set<string> | null, heights: Record<string,number>): CanvasNode[] {
-  const cards = project.cards.filter((card) => !card.archived && (!visible || visible.has(card.id)));
+  const cards = project.cards.filter((card) => !card.archived && !card.hidden && (!visible || visible.has(card.id)));
   const groups: GroupNode[] = [];
   const parents = new Map<string, GroupNode>();
   for (const group of project.groups) {
@@ -219,6 +220,74 @@ function CanvasSurface() {
   const draggingRef = useRef(false);
   const [dropGroup,setDropGroup] = useState<string | null>(null);
   /**
+   * Proportional scaling for a multi-card selection (Figma's corner handles).
+   * The store is written once on release, so the history keeps one entry.
+   */
+  const scaleBox = useMemo(() => {
+    if (selection.kind !== 'cards' || selection.cardIds.length < 2) return null;
+    const cards = project.cards.filter((card) => selection.cardIds.includes(card.id) && !card.archived && !card.hidden);
+    if (cards.length < 2) return null;
+    return {
+      x0: Math.min(...cards.map((card) => card.x)),
+      y0: Math.min(...cards.map((card) => card.y)),
+      x1: Math.max(...cards.map((card) => card.x + card.w)),
+      y1: Math.max(...cards.map((card) => card.y + (heights[card.id] ?? card.h))),
+      cards
+    };
+  }, [project.cards, selection.kind, selection.cardIds, heights]);
+  const [scaleRect, setScaleRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const scaleDrag = useRef<{ corner: string; startX: number; startY: number; box: NonNullable<typeof scaleBox>; rect: { x: number; y: number; w: number; h: number } } | null>(null);
+  const screenBox = (box: NonNullable<typeof scaleBox>) => ({
+    x: box.x0 * viewport.zoom + viewport.x,
+    y: box.y0 * viewport.zoom + viewport.y,
+    w: (box.x1 - box.x0) * viewport.zoom,
+    h: (box.y1 - box.y0) * viewport.zoom
+  });
+  const startScale = (corner: string, event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!scaleBox) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const rect = screenBox(scaleBox);
+    scaleDrag.current = { corner, startX: event.clientX, startY: event.clientY, box: scaleBox, rect };
+    setScaleRect(rect);
+  };
+  const moveScale = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = scaleDrag.current;
+    if (!drag) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    let { x, y, w, h } = drag.rect;
+    if (drag.corner.includes('e')) w = Math.max(24, drag.rect.w + dx);
+    if (drag.corner.includes('s')) h = Math.max(24, drag.rect.h + dy);
+    if (drag.corner.includes('w')) { w = Math.max(24, drag.rect.w - dx); x = drag.rect.x + drag.rect.w - w; }
+    if (drag.corner.includes('n')) { h = Math.max(24, drag.rect.h - dy); y = drag.rect.y + drag.rect.h - h; }
+    setScaleRect({ x, y, w, h });
+  };
+  const endScale = () => {
+    const drag = scaleDrag.current;
+    const rect = scaleRect;
+    scaleDrag.current = null;
+    setScaleRect(null);
+    if (!drag || !rect) return;
+    const baseW = Math.max(1, (drag.box.x1 - drag.box.x0) * viewport.zoom);
+    const baseH = Math.max(1, (drag.box.y1 - drag.box.y0) * viewport.zoom);
+    const factor = Math.min(5, Math.max(0.2, Math.max(rect.w / baseW, rect.h / baseH)));
+    const anchorX = drag.corner.includes('w') ? drag.box.x1 : drag.box.x0;
+    const anchorY = drag.corner.includes('n') ? drag.box.y1 : drag.box.y0;
+    const boxes: Record<string, { x: number; y: number; w: number; h: number }> = {};
+    for (const card of drag.box.cards) {
+      const height = heights[card.id] ?? card.h;
+      boxes[card.id] = {
+        x: anchorX + (card.x - anchorX) * factor,
+        y: anchorY + (card.y - anchorY) * factor,
+        w: card.w * factor,
+        h: height * factor
+      };
+    }
+    useCatenaStore.getState().scaleSelection(boxes);
+  };
+  /**
    * The rendered node trails the pointer by one React commit, so the last pointer
    * delta never reaches `node.position`. Recording the pointer and the positions
    * at drag start lets the drop land exactly where the cursor was released.
@@ -273,6 +342,31 @@ function CanvasSurface() {
     }).join('\n\n---\n\n');
     downloadProjectFile(`Catena-卡片-${new Date().toISOString().slice(0, 10)}.md`,
       new Blob([body], { type: 'text/markdown;charset=utf-8' }));
+  };
+  const exportCanvasImage = async (format: 'png' | 'svg') => {
+    const surface = root.current;
+    if (!surface) return;
+    const chrome = ['canvas-toolbar', 'canvas-composer', 'canvas-context-toolbar', 'canvas-menu',
+      'canvas-notice', 'canvas-hint', 'canvas-empty-state', 'canvas-scale-box', 'canvas-scale-handle'];
+    const options = {
+      backgroundColor: '#faf9f5',
+      pixelRatio: 2,
+      filter: (node: HTMLElement) => !(node instanceof HTMLElement) || !chrome.some((name) => node.classList.contains(name))
+    };
+    // Editor affordances (handles, selection rings) must not be part of the image.
+    surface.classList.add('is-exporting');
+    try {
+      const dataUrl = format === 'png' ? await toPng(surface, options) : await toSvg(surface, options);
+      const anchor = document.createElement('a');
+      anchor.href = dataUrl;
+      anchor.download = `Catena-画布-${new Date().toISOString().slice(0, 10)}.${format}`;
+      anchor.click();
+    } catch (error) {
+      // A cross-origin image would make the rasteriser fail; leave the canvas as is.
+      console.error('canvas export failed', error);
+    } finally {
+      surface.classList.remove('is-exporting');
+    }
   };
   const plain = (key: string, shift = false) => (event: KeyboardEvent) =>
     !isModifier(event) && !event.altKey && event.shiftKey === shift && event.key.toLowerCase() === key;
@@ -425,6 +519,10 @@ function CanvasSurface() {
     const card = details.cardId ? getLiveCard(state.project, details.cardId) : undefined;
     if (card) state.layoutCards([card.id], { locked: !card.locked });
   }),
+  action('layer.hide', '显示或隐藏图层', (state, details) => {
+    const card = details.cardId ? getLiveCard(state.project, details.cardId) : undefined;
+    if (card) state.layoutCards([card.id], { hidden: !card.hidden });
+  }),
     ...['左对齐','水平居中','右对齐','顶对齐','垂直居中','底对齐'].map((label,index)=>action('selection.align'+index,label,state=>{
       const items=frameItems(baseNodes,state.project.drawings);
       if(items.length<2)return;
@@ -482,6 +580,8 @@ function CanvasSurface() {
     action('canvas.exportMarkdown', '导出全部卡片为 Markdown', (state) => {
       exportMarkdown(state.project.cards.filter((card) => !card.archived));
     }),
+    action('canvas.exportPng', '导出画布为 PNG', () => { void exportCanvasImage('png'); }),
+    action('canvas.exportSvg', '导出画布为 SVG', () => { void exportCanvasImage('svg'); }),
     ...(['left','right','top','bottom','centerX','centerY','spaceX','spaceY'] as const).map((mode,i) => action('arrange.' + mode,
       ['左对齐','右对齐','顶对齐','底对齐','水平居中','垂直居中','横向等距','纵向等距'][i], state => {
         const cards = state.project.cards.filter(card => state.selection.cardIds.includes(card.id)).map(card=>({...card,h:heights[card.id] ?? card.h}));
@@ -964,6 +1064,18 @@ function CanvasSurface() {
               } })}>打开示例项目</button>
           </div>
         </section>}
+        {scaleBox && (() => {
+          const rect = scaleRect ?? screenBox(scaleBox);
+          return <div className="canvas-scale-box" aria-hidden="true"
+            style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
+            {['nw', 'ne', 'sw', 'se'].map((corner) => <div key={corner}
+              className={`canvas-scale-handle is-${corner}`} data-testid={`scale-handle-${corner}`}
+              onPointerDown={(event) => startScale(corner, event)}
+              onPointerMove={moveScale}
+              onPointerUp={endScale}
+              onPointerCancel={endScale} />)}
+          </div>;
+        })()}
         {!editing && tool !== 'connect' && <CaptureComposer
           onCapture={(text) => captureAt(text, [])}
           onFiles={(files) => captureAt('', files)} />}
@@ -1016,7 +1128,7 @@ function CanvasSurface() {
             <div className="canvas-menu-label">视图</div>
             {button('view.fitAll')}{button('view.guides')}
             <div className="canvas-menu-label">导出</div>
-            {button('canvas.exportMarkdown')}
+            {button('canvas.exportMarkdown')}{button('canvas.exportPng')}{button('canvas.exportSvg')}
           </>}
         </div>}
       </div>

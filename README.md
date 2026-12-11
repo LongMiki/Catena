@@ -3,7 +3,20 @@
 > **一次积累，多种表达** — 面向研究驱动型设计与创作的本地优先空间编纂与同源发布工具。
 
 **在线体验**：<https://longmiki.github.io/Catena/>（GitHub Pages，`/<repo>/` 子路径部署，PWA 可离线重开）
-**CI**：`.github/workflows/pages.yml` — 默认分支通过类型检查、Vitest、Playwright 与产物白名单校验后自动发布 `dist/`，并用部署后的真实 URL 复验 Manifest、Service Worker、离线启动与本地保存。
+
+## 下载与安装（v1.0.0）
+
+| 平台 | 方式 |
+| --- | --- |
+| Windows / macOS / Linux | Chrome / Edge 打开在线地址 → 地址栏「安装」图标或菜单 →「安装 Catena」 |
+| Android | Chrome 菜单 →「安装应用」/「添加到主屏幕」 |
+| iOS / iPadOS | Safari 分享 →「添加到主屏幕」 |
+| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v1.0.0-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
+| 任意平台（源码） | `git clone` → `npm ci` → `npm run build` → 部署 `dist/` |
+
+每个 Release 附带 `SHA256SUMS.txt`。为什么不能直接双击 `index.html`、如何校验、如何从 0.7 升级：见 [docs/22_v1发布.md](./docs/22_v1发布.md)。变更记录：[CHANGELOG.md](./CHANGELOG.md)。
+
+**CI**：`.github/workflows/pages.yml` 在默认分支通过类型检查、Vitest、Playwright 与产物白名单后发布 `dist/` 并用真实 URL 复验；`.github/workflows/release.yml` 在 `v*` 标签上构建、打包 `-web.zip`、生成 SHA256 并创建 GitHub Release。
 **接手开发**：先读 [HANDOFF.md](./HANDOFF.md)（环境陷阱、画布拖拽管线的设计约束），再看 [docs/INTERACTION_EXECUTION.md](./docs/INTERACTION_EXECUTION.md) 的轮次台账（当前到第七轮「作者复核」）。
 
 Catena 解决从私人杂乱思考到对外可读成果之间的**机械重复与上下文断裂**问题。你可以在自由画布中零摩擦捕获素材、渐进补充语义关系与原文溯源，再通过**活引用**将选定内容投影为 **Aurea** 成果章节，最终经白名单审批冻结为可离线独立打开的 HTML / 精选 JSON 快照。
@@ -15,6 +28,13 @@ Catena 解决从私人杂乱思考到对外可读成果之间的**机械重复�
 - **作者复核**：改一处来源后集中查看「影响哪些章节与表达块、哪些判断仍指向旧修订、哪些作者说明待确认」，并对照 V1/V2 的正文与公开范围变化。
 - **白名单发布与隐私边界**：发布前逐项确认公开范围；私人卡片默认硬阻断，绝不进入公开 HTML/JSON 源码；历史发布快照永久冻结。
 - **本地优先与零云端 AI 依赖**：全部数据保存在本地浏览器 IndexedDB，无须注册账号，无云端推理费用；支持完整私有 ZIP 备份与跨浏览器恢复。
+
+### v1 新增
+- **画布**：空格/中键平移、左键框选、多选等比缩放、图层拖拽排序/锁定/显隐、7 组右键菜单、章节拖拽排序。
+- **捕获条**：常驻输入，文本/链接/文件选择/拖放。
+- **读者预览**：边写边看读者视角，未批准材料直接标出并跳转审批。
+- **交付**：画布导出 Markdown/PNG/SVG、Aurea 打印为 PDF、冻结发布可取消。
+- **系统**：撤销提示（含数量）、专注模式 `⌘.`、就地编辑、axe 可访问性门禁与反 AI 味设计门禁。
 
 ## 技术栈
 - **前端工程**：Vite + React 19 + TypeScript (strict)

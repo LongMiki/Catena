@@ -7,14 +7,20 @@
 .canvas-workspace .catena-archive-switch { display: block; margin: 0 0 8px; }
 .catena-layer-row { display: flex; gap: 2px; align-items: center; }
 .catena-layer-row[draggable="true"] { cursor: grab; }
+.catena-layer-row.is-hidden .catena-layer-name { opacity: .5; }
+.catena-layer-hide,
 .catena-layer-lock {
   width: 22px; height: 22px; flex: none; display: grid; place-items: center;
   border: 0; border-radius: 6px; background: transparent; color: var(--muted);
   opacity: 0; transition: opacity .12s ease;
 }
+.catena-layer-row:hover .catena-layer-hide,
 .catena-layer-row:hover .catena-layer-lock,
+.catena-layer-hide[aria-pressed="true"],
 .catena-layer-lock[aria-pressed="true"] { opacity: 1; }
+.catena-layer-hide[aria-pressed="true"] { color: var(--muted); }
 .catena-layer-lock[aria-pressed="true"] { color: var(--accent); }
+.catena-layer-hide:hover,
 .catena-layer-lock:hover { background: var(--surface-sunk); color: var(--ink); }
 .catena-layer-row + .catena-layer-row { margin-top: 1px; }
 .canvas-workspace .catena-layer-name, .canvas-workspace .catena-outline-block, .canvas-workspace .catena-material,

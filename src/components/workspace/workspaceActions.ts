@@ -176,6 +176,7 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     action('card.reveal', '定位卡片', (state, { cardId, cardIds }) => {
       const ids = (cardIds ?? (cardId ? [cardId] : [])).filter((id) => getLiveCard(state.project, id));
       if (!ids.length) return;
+      state.layoutCards(ids, { hidden: false });
       if (state.mode === 'report') useCatenaStore.setState({returnBlockId:state.selection.blockId});
       state.setMode('canvas');
       state.setSelectionCards(ids);

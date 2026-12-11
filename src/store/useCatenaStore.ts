@@ -127,7 +127,7 @@ export interface CatenaStoreState {
   moveReportBlock: (id: string, destination: { step: -1 | 1 } | { sectionId: string }) => void;
   removeReportBlock: (id: string) => void;
   excerptCard: (cardId: string, body: string, excerpt: string, title?: string) => string | null;
-  layoutCards: (ids: string[], patch: { w?: number; locked?: boolean; group?: string | null }) => void;
+  layoutCards: (ids: string[], patch: { w?: number; locked?: boolean; group?: string | null; hidden?: boolean }) => void;
   orderCards: (ids: string[], order: 'front' | 'back' | 'up' | 'down') => void;
   reorderCards: (ids: string[], beforeId: string | null) => void;
   moveSection: (sectionId: string, beforeId: string | null) => void;
@@ -610,6 +610,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     layoutCards: (ids, patch) => commit('调整卡片布局', (draft) => {
       for (const card of draft.cards) {
         if (!ids.includes(card.id) || card.archived) continue;
+        if (patch.hidden !== undefined) card.hidden = patch.hidden;
         if (patch.locked !== undefined) card.locked = patch.locked;
         if (card.locked) continue;
         if (patch.w !== undefined && Number.isFinite(patch.w)) card.w = Math.max(180, Math.min(1600, patch.w));

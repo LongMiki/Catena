@@ -53,6 +53,8 @@ export interface Card {
   group: string | null;
   private: boolean;
   archived: boolean;
+  /** Canvas visibility only: hidden cards stay in the report and releases. */
+  hidden?: boolean;
   rev: CardRevision[];
   current: string;
   at: string;

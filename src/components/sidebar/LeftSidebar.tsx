@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import { ArchiveRestore, Boxes, Check, ChevronDown, ChevronRight, FileText, Files, HelpCircle, Image,
+import { ArchiveRestore, Boxes, Check, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Files, HelpCircle, Image,
   Layers, Link2, ListTree, Lock, Unlock, Quote, Search, Sparkles, StickyNote, Type, type LucideIcon } from 'lucide-react';
 import { useCatenaStore } from '../../store/useCatenaStore';
 import { CARD_KINDS, BLOCK_LABELS, getCardDisplayTitle, getCurrentRevision, type Card, type CardKind } from '../../types/schema';
@@ -30,7 +30,7 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
     .sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0));
   const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
 
-  const layerRow = (card: Card) => <div key={card.id} className="catena-layer-row" draggable={!archive}
+  const layerRow = (card: Card) => <div key={card.id} className={`catena-layer-row${card.hidden ? ' is-hidden' : ''}`} draggable={!archive}
     onDragStart={(event) => {
       event.dataTransfer.setData('text/x-catena-layer', card.id);
       event.dataTransfer.effectAllowed = 'move';
@@ -51,6 +51,11 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       <span>{getCardDisplayTitle(card)}</span>
       {card.private && <Lock size={12} aria-label="私人" />}
     </button>
+    {!archive && <button className="catena-layer-hide" data-testid={`layer-hide-${card.id}`}
+      title={card.hidden ? '显示图层' : '隐藏图层'} aria-label={card.hidden ? '显示图层' : '隐藏图层'}
+      aria-pressed={Boolean(card.hidden)} onClick={() => run('layer.hide', { cardId: card.id })}>
+      {card.hidden ? <EyeOff size={12} /> : <Eye size={12} />}
+    </button>}
     {!archive && <button className="catena-layer-lock" data-testid={`layer-lock-${card.id}`}
       title={card.locked ? '解锁位置' : '锁定位置'} aria-label={card.locked ? '解锁位置' : '锁定位置'}
       aria-pressed={Boolean(card.locked)} onClick={() => run('layer.lock', { cardId: card.id })}>

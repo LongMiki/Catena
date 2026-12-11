@@ -55,3 +55,43 @@ test('print calls the browser print path from the Aurea toolbar', async ({ page 
   await page.getByTestId('report-print').click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: boolean }).__printed)).toBe(true);
 });
+
+test('hiding a layer removes it from the canvas and restores it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-card-C01"]');
+  await page.getByTestId('layer-hide-C01').click();
+  await expect(page.getByTestId('canvas-card-C01')).toHaveCount(0);
+  await page.getByTestId('layer-hide-C01').click();
+  await expect(page.getByTestId('canvas-card-C01')).toHaveCount(1);
+});
+
+test('dragging a corner handle scales the multi-selection proportionally', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-card-C01"]');
+  await page.getByTestId('canvas-card-C01').click();
+  await page.getByTestId('canvas-card-U05').click({ modifiers: ['Shift'] });
+  await expect(page.locator('.canvas-scale-box')).toBeVisible();
+  const before = await page.getByTestId('canvas-card-C01').boundingBox();
+  const handle = await page.getByTestId('scale-handle-se').boundingBox();
+  await page.mouse.move(handle!.x + 5, handle!.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(handle!.x + 85, handle!.y + 45, { steps: 8 });
+  await page.mouse.up();
+  const after = await page.getByTestId('canvas-card-C01').boundingBox();
+  expect(after!.width).toBeGreaterThan(before!.width + 20);
+});
+
+test('the canvas can be exported as PNG', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForSelector('[data-testid="canvas-surface"]');
+  await page.mouse.click(1100, 500, { button: 'right' });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出画布为 PNG' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.png$/);
+  const path = await file.path();
+  expect(path).toBeTruthy();
+});
