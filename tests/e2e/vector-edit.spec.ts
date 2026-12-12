@@ -470,4 +470,6 @@ test('stylus pressure becomes a filled variable-width outline', async ({ page })
     state.editDrawings('pressure', [{ ...drawing, pressures: drawing.points.map((_, index) => index === 0 ? 0.2 : 1) }], []);
   });
   await expect(page.locator('.drawing-node svg g[opacity] path[stroke="none"]')).toHaveCount(1);
+  await page.getByRole('complementary', { name: '图形属性' }).getByRole('checkbox', { name: '闭合路径' }).check();
+  await expect(page.locator('.drawing-node svg g[opacity] path[stroke="none"]')).toHaveCount(1);
 });

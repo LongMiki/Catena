@@ -9,6 +9,24 @@ const base = (): Drawing => ({
 });
 
 describe('vector geometry', () => {
+  it('keeps pressure values through insertion and deletion', () => {
+    const drawing = {
+      ...base(), kind: 'path' as const, closed: true, weight: 8,
+      points: [
+        { x: 0, y: 0, dx: 0, dy: 0 }, { x: 100, y: 0, dx: 0, dy: 0 },
+        { x: 100, y: 100, dx: 0, dy: 0 }, { x: 0, y: 100, dx: 0, dy: 0 }
+      ],
+      pressures: [0.2, 0.4, 0.6, 0.8]
+    };
+    const inserted = insertAnchor(drawing, 0, 0.5);
+    expect(inserted.pressures).toHaveLength(5);
+    expect(inserted.pressures![1]).toBeCloseTo(0.3, 5);
+    const removed = removeAnchors(inserted, [1]);
+    expect(removed.pressures).toEqual([0.2, 0.4, 0.6, 0.8]);
+    const closed = pressurePathData(inserted.points, inserted.pressures!, inserted.weight);
+    expect(closed.split('M ').length).toBeGreaterThan(4);
+  });
+
   it('builds a filled variable-width outline from pressure', () => {
     const anchors = [
       { x: 0, y: 0, dx: 0, dy: 0, ix: 0, iy: 0 },

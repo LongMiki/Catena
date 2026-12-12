@@ -724,9 +724,16 @@ export function useDrawingStudio() {
               const next=item.points[(i+1)%item.points.length];
               const mid=anchor({x:(p.x+next.x)/2+3*(p.dx-next.dx)/8,y:(p.y+next.y)/2+3*(p.dy-next.dy)/8});
               mid.dx=(next.x-p.x)/4-(p.dx+next.dx)/8;mid.dy=(next.y-p.y)/4-(p.dy+next.dy)/8;
-              const pts=[...item.points];pts.splice(i+1,0,mid);update({points:pts});
+              const pts=[...item.points];pts.splice(i+1,0,mid);
+              const pressures=item.pressures&&item.pressures.length===item.points.length
+                ?[...item.pressures]:undefined;
+              if(pressures)pressures.splice(i+1,0,(pressures[i]+pressures[(i+1)%pressures.length])/2);
+              update({points:pts,...(pressures?{pressures}:{})});
             }}>插入节点</button>
-            <button disabled={item.points.length<=2} onClick={()=>update({points:item.points.filter((_,j)=>j!==i)})}>删除节点</button></div>)}</>}
+            <button disabled={item.points.length<=2} onClick={()=>{
+              const next=removeAnchors(item,[i]);
+              if(next!==item)update({points:next.points,pressures:next.pressures});
+            }}>删除节点</button></div>)}</>}
         <button onClick={()=>item.master?dispatch('instance',{name:item.id}):dispatch('master')}>{item.master?'创建实例':'设为主组件'}</button>
       </>}</>:<><p>已选 {selected.length} 个图形</p>
         {selected.length===2&&selected.every(d=>d.kind==='path'&&d.closed&&!d.source)&&<div className="boolean-actions">

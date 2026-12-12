@@ -123,6 +123,11 @@ export function insertAnchor(d: Drawing, index: number, t: number): Drawing {
     return anchor;
   });
   points.splice(index + 1, 0, midAnchor);
+  if (d.pressures && d.pressures.length === d.points.length) {
+    const pressures = [...d.pressures];
+    pressures.splice(index + 1, 0, (pressures[index] + pressures[(index + 1) % pressures.length]) / 2);
+    return { ...d, points, pressures };
+  }
   return { ...d, points };
 }
 
@@ -149,7 +154,11 @@ export function removeAnchors(d: Drawing, indexes: number[]): Drawing {
   const minimum = d.closed ? 3 : 2;
   const remove = new Set(indexes);
   if (d.points.length - remove.size < minimum) return d;
-  return { ...d, points: d.points.filter((_, index) => !remove.has(index)) };
+  const points = d.points.filter((_, index) => !remove.has(index));
+  const pressures = d.pressures && d.pressures.length === d.points.length
+    ? d.pressures.filter((_, index) => !remove.has(index))
+    : undefined;
+  return { ...d, points, pressures };
 }
 
 /** Filled variable-width outline for stylus pressure. Returns one compound path. */
