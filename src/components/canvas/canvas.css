@@ -353,6 +353,21 @@
 .drawing-menu > div > button { display:flex; align-items:center; gap:7px; justify-content:flex-start; height:var(--control-h); padding:0 8px; border-color:transparent; text-align:left; }
 .drawing-menu > div > button:hover:not(:disabled) { background:var(--soft); }
 .drawing-node.selected { outline:calc(2px / var(--canvas-zoom, 1)) solid var(--accent); }
+.drawing-node.node-editing { outline:calc(1px / var(--canvas-zoom, 1)) dashed var(--accent); outline-offset:calc(3px / var(--canvas-zoom, 1)); }
+.vector-toolbar {
+  position:absolute; left:0; top:calc(-38px / var(--canvas-zoom, 1)); z-index:6;
+  display:flex; align-items:center; gap:1px; padding:3px 4px;
+  background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:var(--elev-1);
+  font:10px/1 var(--font-sans); white-space:nowrap;
+}
+.vector-toolbar span { padding:0 5px; color:var(--muted); font:9px/1 var(--font-mono); }
+.vector-toolbar button { height:22px; padding:0 7px; border:0; border-radius:5px; background:transparent; color:var(--ink); font-size:10px; }
+.vector-toolbar button:hover:not(:disabled) { background:var(--surface-sunk); }
+.vector-toolbar button[aria-pressed="true"] { background:var(--soft); color:var(--accent); }
+.vector-toolbar button:disabled { color:var(--line-strong); }
+.vector-anchor { cursor:move; }
+.vector-handle { cursor:crosshair; }
+.vector-hit { pointer-events:stroke; cursor:copy; }
 .drawing-node textarea { width:100%; height:100%; }
 .drawing-node svg { display:block; }
 .drawing-node circle.nodrag,.drawing-node .nodrag circle { cursor:crosshair; }

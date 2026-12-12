@@ -154,7 +154,8 @@ test('arrow endpoint follows a moved rectangle and can be detached',async({page}
   };
   await moveRect();await expect.poll(end).toBeGreaterThan(original+2);
   await page.locator('.catena-left-sidebar').getByRole('button',{name:'箭头',exact:true}).click();
-  const handle=(await arrow.locator('circle').last().boundingBox())!;
+  await arrow.dblclick();
+  const handle=(await arrow.locator('.vector-anchor').last().boundingBox())!;
   await page.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await page.mouse.down();
   await page.mouse.move(handle.x+22,handle.y+24,{steps:5});await page.mouse.up();
   const detached=await end();await moveRect();expect(await end()).toBeCloseTo(detached,0);

@@ -1,7 +1,7 @@
 export const drawingLabels = {rect:'矩形', ellipse:'椭圆', line:'线段', arrow:'箭头', text:'文本', svg:'SVG 插图', path:'钢笔路径'} as const;
 export type DrawingKind = keyof typeof drawingLabels;
 export type Point = {x:number; y:number};
-export type Anchor = Point & {dx:number; dy:number; binding?:{id:string;u:number;v:number}};
+export type Anchor = Point & {dx:number; dy:number; ix?:number; iy?:number; binding?:{id:string;u:number;v:number}};
 export interface Drawing extends Point {
   group?:string|null;
   id:string; kind:DrawingKind; name:string; w:number; h:number; rotation:number;
@@ -26,7 +26,8 @@ export function pathData(points:Anchor[],closed:boolean) {
   const count = closed ? points.length : points.length-1;
   for (let i=0;i<count;i++) {
     const a=points[i], b=points[(i+1)%points.length];
-    d+=' C '+[a.x+a.dx,a.y+a.dy,b.x-b.dx,b.y-b.dy,b.x,b.y].join(' ');
+    const inX=b.ix ?? -b.dx, inY=b.iy ?? -b.dy;
+    d+=' C '+[a.x+a.dx,a.y+a.dy,b.x+inX,b.y+inY,b.x,b.y].join(' ');
   }
   return d+(closed?' Z':'');
 }
@@ -61,7 +62,8 @@ function validDrawing(d:Drawing) {
     d.w>0 && d.h>0 && d.opacity>=0 && d.opacity<=1 && d.weight>=0 &&
     [d.fill,d.stroke].every(v=>/^#[\da-f]{6}$/i.test(v)) &&
     [d.name,d.text,d.svg].every(v=>typeof v==='string') && ['start','middle','end'].includes(d.align) &&
-    Array.isArray(d.points) && d.points.every(p=>p && [p.x,p.y,p.dx,p.dy].every(Number.isFinite)) &&
+    Array.isArray(d.points) && d.points.every(p=>p && [p.x,p.y,p.dx,p.dy].every(Number.isFinite) &&
+      [p.ix,p.iy].every(v=>v===undefined||Number.isFinite(v))) &&
     (d.kind!=='svg' || staticSvg(d.svg)===d.svg);
 }
 export function validScene(items:Drawing[]=[],templates:DrawingTemplate[]=[]) {
