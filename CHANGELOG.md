@@ -2,6 +2,14 @@
 
 所有值得注意的变更都记在这里。版本号遵循 SemVer。
 
+## 1.7.0 — 2026-12-12
+
+- SVG 递归 <use>/<symbol>、嵌套 <g> clipPath；应用级双指缩放与 Safari gesture 缩放。
+- 模拟验收：WebKit iPad（24px、pen pressure、gesture 缩放、发布截图）与 Chromium Android（24px、CDP pen、双 TouchEvent 缩放）通过。
+- 布尔 8000+：213ms；保留 >2000 确认，不做同步假进度条。
+- 导入路径发布截图回归 ipad-publish.png；HTML 断言 PNG 研究图。
+- 54 条单测、114 条 E2E。
+
 ## 1.6.0 — 2026-12-12
 
 - SVG 导入支持 <use>/symbol、gradientTransform 旋转、clipPath 多边形裁剪。

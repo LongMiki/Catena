@@ -426,10 +426,10 @@ test('resolves use, gradientTransform and clipPath on import', async ({ page }) 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
     <defs>
       <linearGradient id="g" gradientTransform="rotate(90)"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>
-      <rect id="tile" width="24" height="18" fill="#efe4c9" stroke="#45463e"/>
-      <clipPath id="clip"><circle cx="60" cy="40" r="24"/></clipPath>
+      <rect id="tile" width="24" height="18" fill="#efe4c9" stroke="#45463e"/>\n      <g id="base"><use href="#tile"/></g>
+      <clipPath id="clip"><g><circle cx="60" cy="40" r="24"/></g></clipPath>
     </defs>
-    <use href="#tile" x="8" y="8"/>
+    <use href="#base" x="8" y="8"/>
     <rect x="30" y="12" width="60" height="50" fill="url(#g)" clip-path="url(#clip)"/>
   </svg>`;
   // @ts-expect-error Node's Buffer exists in the Playwright runner.

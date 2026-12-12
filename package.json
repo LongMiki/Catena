@@ -1,7 +1,7 @@
 {
   "name": "catena-app",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "description": "Catena (纂) — Local-first spatial compilation and single-source publishing tool",
   "engines": {

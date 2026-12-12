@@ -14,7 +14,7 @@ await page.goto(url);
 await page.waitForSelector('[data-testid="canvas-surface"]');
 page.on('dialog', (dialog) => dialog.accept());
 
-for (const count of [500, 1000, 2000, 4000]) {
+for (const count of [500, 1000, 2000, 4000, 8000]) {
   await page.evaluate(async (size) => {
     const store = window.__CATENA_STORE__;
     const make = (id, x) => ({

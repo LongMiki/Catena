@@ -298,29 +298,36 @@ function rawRing(item: { kind: Drawing['kind']; x: number; y: number; w: number;
 }
 
 function expandUses(doc: Document) {
-  const byId = new Map(Array.from(doc.querySelectorAll('[id]')).map((node) => [node.id, node]));
-  for (const use of Array.from(doc.querySelectorAll('use'))) {
-    if (use.closest('defs')) continue;
-    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
-    const referenced = href.startsWith('#') ? byId.get(href.slice(1)) : undefined;
-    if (!referenced) continue;
-    const clone = referenced.cloneNode(true) as Element;
-    if (clone.tagName === 'symbol') {
-      const group = doc.createElementNS(clone.namespaceURI, 'g');
-      while (clone.firstChild) group.appendChild(clone.firstChild);
-      clone.replaceWith(group);
-      use.replaceWith(group);
-      continue;
+  for (let pass = 0; pass < 8; pass += 1) {
+    const byId = new Map(Array.from(doc.querySelectorAll('[id]')).map((node) => [node.id, node]));
+    const uses = Array.from(doc.querySelectorAll('use'));
+    if (!uses.length) return;
+    let expanded = false;
+    for (const use of uses) {
+      const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+      const referenced = href.startsWith('#') ? byId.get(href.slice(1)) : undefined;
+      if (!referenced || referenced === use || referenced.contains(use)) continue;
+      const clone = referenced.cloneNode(true) as Element;
+      clone.removeAttribute('id');
+      if (clone.tagName === 'symbol') {
+        const group = doc.createElementNS(clone.namespaceURI, 'g');
+        while (clone.firstChild) group.appendChild(clone.firstChild);
+        clone.replaceWith(group);
+        use.replaceWith(group);
+        expanded = true;
+        continue;
+      }
+      const x = parseNumber(use.getAttribute('x')), y = parseNumber(use.getAttribute('y'));
+      const transforms = [x || y ? `translate(${x} ${y})` : '', use.getAttribute('transform') ?? '', clone.getAttribute('transform') ?? ''].filter(Boolean).join(' ');
+      if (transforms) clone.setAttribute('transform', transforms);
+      for (const name of ['fill', 'stroke', 'stroke-width', 'class', 'style', 'opacity']) {
+        const value = use.getAttribute(name);
+        if (value !== null) clone.setAttribute(name, value);
+      }
+      use.replaceWith(clone);
+      expanded = true;
     }
-    clone.removeAttribute('id');
-    const x = parseNumber(use.getAttribute('x')), y = parseNumber(use.getAttribute('y'));
-    const transforms = [x || y ? `translate(${x} ${y})` : '', use.getAttribute('transform') ?? '', clone.getAttribute('transform') ?? ''].filter(Boolean).join(' ');
-    if (transforms) clone.setAttribute('transform', transforms);
-    for (const name of ['fill', 'stroke', 'stroke-width', 'class', 'style', 'opacity']) {
-      const value = use.getAttribute(name);
-      if (value !== null) clone.setAttribute(name, value);
-    }
-    use.replaceWith(clone);
+    if (!expanded) return;
   }
 }
 

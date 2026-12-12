@@ -173,7 +173,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     return moveAnchors(drag.origin,drag.indexes,{x:p.x-drag.start.x,y:p.y-drag.start.y});
   };
   const startNode=(ev:ReactPointer<Element>,index:number,handle:'in'|'out'|null=null)=>{
-    ev.stopPropagation();ev.currentTarget.setPointerCapture(ev.pointerId);
+    ev.stopPropagation();try{ev.currentTarget.setPointerCapture(ev.pointerId);}catch{/* synthetic pen/touch */}
     let indexes=selectedNodes;
     if(handle)indexes=[index];
     else if(!selectedNodes.includes(index)){indexes=ev.shiftKey?[...selectedNodes,index]:[index];setSelectedNodes(indexes);}

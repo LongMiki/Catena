@@ -989,6 +989,54 @@ function CanvasSurface() {
       onClick={() => run(id, details)}>{TOOLBAR_ICONS[id]}</button>;
   };
 
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    let pinch: { distance: number; zoom: number; world: { x: number; y: number } } | null = null;
+    let gestureZoom = 0;
+    const midpoint = (touches: TouchList) => ({
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2
+    });
+    const distance = (touches: TouchList) =>
+      Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    const start = (event: TouchEvent) => {
+      if (event.touches.length !== 2) { pinch = null; return; }
+      event.preventDefault();
+      const center = midpoint(event.touches);
+      pinch = { distance: Math.max(1, distance(event.touches)), zoom: flow.getZoom(), world: flow.screenToFlowPosition(center) };
+    };
+    const move = (event: TouchEvent) => {
+      if (!pinch || event.touches.length !== 2) return;
+      event.preventDefault();
+      const center = midpoint(event.touches);
+      const zoom = Math.max(0.12, Math.min(4, pinch.zoom * distance(event.touches) / pinch.distance));
+      flow.setViewport({ x: center.x - pinch.world.x * zoom, y: center.y - pinch.world.y * zoom, zoom });
+    };
+    const end = () => { pinch = null; };
+    const gestureStart = (event: Event) => { event.preventDefault(); gestureZoom = flow.getZoom(); };
+    const gestureChange = (event: Event) => {
+      const scale = (event as unknown as { scale?: number }).scale ?? 1;
+      if (!gestureZoom) return;
+      event.preventDefault();
+      flow.zoomTo(Math.max(0.12, Math.min(4, gestureZoom * scale)), { duration: 0 });
+    };
+    element.addEventListener('touchstart', start, { passive: false });
+    element.addEventListener('touchmove', move, { passive: false });
+    element.addEventListener('touchend', end);
+    element.addEventListener('touchcancel', end);
+    element.addEventListener('gesturestart', gestureStart as EventListener, { passive: false });
+    element.addEventListener('gesturechange', gestureChange as EventListener, { passive: false });
+    return () => {
+      element.removeEventListener('touchstart', start);
+      element.removeEventListener('touchmove', move);
+      element.removeEventListener('touchend', end);
+      element.removeEventListener('touchcancel', end);
+      element.removeEventListener('gesturestart', gestureStart as EventListener);
+      element.removeEventListener('gesturechange', gestureChange as EventListener);
+    };
+  }, [flow]);
+
   return <CanvasCommands.Provider value={run}>
     <main className="canvas-workspace">
       <LeftSidebar run={run} />
@@ -1022,7 +1070,7 @@ function CanvasSurface() {
         }
       }}>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={canvasNodeTypes} edgeTypes={edgeTypes}
-          defaultViewport={savedView} panOnScroll zoomOnScroll={false} zoomOnPinch
+          defaultViewport={savedView} panOnScroll zoomOnScroll={false} zoomOnPinch={false}
           onMoveEnd={(_, view) => { if (!focus) try { localStorage.setItem('catena.viewport.' + project.id, JSON.stringify(view)); } catch { /* Optional preference */ } }}
           fitView={fitOnMount} fitViewOptions={{ padding: 0.18, maxZoom: 1 }} minZoom={0.12} maxZoom={4}
           elevateNodesOnSelect={false} zoomOnDoubleClick={false} selectionKeyCode={null} multiSelectionKeyCode="Shift"

@@ -16,4 +16,14 @@ test('Android viewport (simulated): stylus tap and 24px target', async ({ page, 
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1, pointerType: 'pen' });
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1, pointerType: 'pen' });
   await expect(page.locator('.vector-anchor[data-selected="true"]')).toHaveCount(1);
+  const zoom = page.locator('.canvas-toolbar button[aria-label="实际大小"]');
+  const before = await zoom.innerText();
+  await page.evaluate(() => {
+    const surface = document.querySelector('.canvas-surface') as HTMLElement;
+    const touch = (id: number, x: number, y: number) => new Touch({ identifier: id, target: surface, clientX: x, clientY: y, pageX: x, pageY: y });
+    surface.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(1, 320, 400), touch(2, 520, 400)], bubbles: true, cancelable: true }));
+    surface.dispatchEvent(new TouchEvent('touchmove', { touches: [touch(1, 260, 400), touch(2, 580, 400)], bubbles: true, cancelable: true }));
+    surface.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true, cancelable: true }));
+  });
+  await expect.poll(async () => zoom.innerText()).not.toBe(before);
 });
