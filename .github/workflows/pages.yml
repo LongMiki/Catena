@@ -39,6 +39,13 @@ jobs:
         run: npx playwright test --workers=2
         env:
           CATENA_NEW_DIST: dist
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results
+          retention-days: 3
       # Runs after the browser suite on purpose: nothing may reach the artifact
       # that the tests did not also see (downloads, private ZIP exports, reports).
       - name: Verify the Pages artifact allowlist

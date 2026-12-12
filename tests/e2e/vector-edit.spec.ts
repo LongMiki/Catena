@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.use({ viewport: { width: 1440, height: 900 } });
+
 async function rectTool(page: Page) {
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
