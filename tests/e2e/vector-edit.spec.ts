@@ -438,3 +438,17 @@ test('resolves use, gradientTransform and clipPath on import', async ({ page }) 
   await expect(page.locator('.drawing-node svg linearGradient')).toHaveCount(1);
   await expect(page.locator('.drawing-node[data-kind="path"]')).toHaveCount(1);
 });
+
+test('symbol viewBox scales through use and cyclic use is rejected', async ({ page }) => {
+  await page.goto('/');
+  const symbol = `<svg xmlns="http://www.w3.org/2000/svg"><defs><symbol id="s" viewBox="0 0 10 5"><rect width="10" height="5" fill="#efe4c9" stroke="#45463e"/></symbol></defs><use href="#s" width="40" height="20"/></svg>`;
+  // @ts-expect-error Node's Buffer exists in the Playwright runner.
+  await page.getByTestId('svg-vector-input').setInputFiles({ name: 'symbol.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(symbol) });
+  await expect(page.locator('.drawing-node')).toHaveCount(1);
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: 'symbol', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: '图形属性' }).getByLabel('宽度', { exact: true })).toHaveValue('40');
+  const cycle = `<svg xmlns="http://www.w3.org/2000/svg"><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g><use href="#a"/></svg>`;
+  // @ts-expect-error Node's Buffer exists in the Playwright runner.
+  await page.getByTestId('svg-vector-input').setInputFiles({ name: 'cycle.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(cycle) });
+  await expect(page.getByRole('alert')).toContainText('循环引用');
+});

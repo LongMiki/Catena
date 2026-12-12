@@ -10,7 +10,7 @@ import { DraftField } from '../report/DraftField';
 import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
 import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
 import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth } from '../../engines/vector';
-import { booleanContours, bounds, flattenDrawing, strokeOutlineContours, type BooleanOperation } from '../../engines/vectorKernel';
+import { bounds, flattenDrawing, strokeOutlineContours, type BooleanOperation } from '../../engines/vectorKernel';
 import { drawingsToSvg } from '../../engines/drawingSvg';
 import { parseSvgDrawings } from '../../engines/svgImport';
 import { downloadProjectFile } from '../../engines/projectFiles';
@@ -457,6 +457,8 @@ export function useDrawingStudio() {
   const [tip,setTip]=useState<Point|null>(null);
   const [modifiers,setModifiers]=useState({shift:false,center:false});
   const [error,setError]=useState('');
+  const [booleanPending,setBooleanPending]=useState(false);
+  const booleanWorker=useRef<Worker|null>(null);
   const [templateName,setTemplateName]=useState('研究模板');
   const menu=useRef<HTMLDetailsElement>(null), input=useRef<HTMLInputElement>(null), overlay=useRef<SVGSVGElement>(null);
   const vectorInput=useRef<HTMLInputElement>(null);
@@ -514,16 +516,25 @@ export function useDrawingStudio() {
       const closed=selected.filter(d=>d.kind==='path'&&d.closed&&!d.source).map(d=>resolvedDrawing(d,all));
       if(closed.length!==2)return;
       const anchorCount=closed.reduce((total,drawing)=>total+drawing.points.length+(drawing.subpaths?.reduce((sum,loop)=>sum+loop.length,0)??0),0);
-      if(anchorCount>2000&&!window.confirm(`布尔运算包含 ${anchorCount} 个锚点，可能耗时超过 200ms。继续？`))return;
+      if(anchorCount>2000&&!window.confirm(`布尔运算包含 ${anchorCount} 个锚点，将放到后台计算。继续？`))return;
       const [a,b]=closed;
-      const result=booleanContours(flattenDrawing(a),flattenDrawing(b),p.operation);
-      if(!result.length)return;
-      const box=bounds(result);
-      const toAnchors=(ring:Array<[number,number]>)=>ring.map(([x,y])=>({x:(x-box.x)*100/box.w,y:(y-box.y)*100/box.h,dx:0,dy:0}));
-      const shape={...newDrawing('path',{x:box.x,y:box.y}),w:box.w,h:box.h,closed:true,
-        fill:a.fill,stroke:a.stroke,weight:a.weight,dashed:a.dashed,opacity:a.opacity,fillType:a.fillType,
-        gradientFrom:a.gradientFrom,gradientTo:a.gradientTo,gradientAngle:a.gradientAngle};
-      s.editDrawings('布尔运算',[{...shape,points:toAnchors(result[0]),subpaths:result.slice(1).map(toAnchors)}],closed.map(d=>d.id));
+      const ids=closed.map(d=>d.id);
+      const worker=new Worker(new URL('../../engines/booleanWorker.ts',import.meta.url),{type:'module'});
+      booleanWorker.current?.terminate();booleanWorker.current=worker;setBooleanPending(true);
+      worker.onmessage=(event:MessageEvent<{ok:boolean;contours?:Array<Array<[number,number]>>;box?:{x:number;y:number;w:number;h:number};error?:string}>)=>{
+        worker.terminate();if(booleanWorker.current===worker)booleanWorker.current=null;
+        setBooleanPending(false);
+        const reply=event.data;
+        if(!reply.ok||!reply.contours?.length||!reply.box){setError(reply.error??'布尔运算失败');return;}
+        const box=reply.box;
+        const toAnchors=(ring:Array<[number,number]>)=>ring.map(([x,y])=>({x:(x-box.x)*100/box.w,y:(y-box.y)*100/box.h,dx:0,dy:0}));
+        const shape={...newDrawing('path',{x:box.x,y:box.y}),w:box.w,h:box.h,closed:true,
+          fill:a.fill,stroke:a.stroke,weight:a.weight,dashed:a.dashed,opacity:a.opacity,fillType:a.fillType,
+          gradientFrom:a.gradientFrom,gradientTo:a.gradientTo,gradientAngle:a.gradientAngle};
+        s.editDrawings('布尔运算',[{...shape,points:toAnchors(reply.contours[0]),subpaths:reply.contours.slice(1).map(toAnchors)}],ids);
+      };
+      worker.onerror=()=>{worker.terminate();if(booleanWorker.current===worker)booleanWorker.current=null;setBooleanPending(false);setError('布尔运算失败');};
+      worker.postMessage({a,b,operation:p.operation});
     }),
     command('outline','描边转填充',(s)=>{      if(!item||item.kind!=='path'||!item.closed||item.weight<=0||item.subpaths?.length)return;
       const contours=strokeOutlineContours(flattenDrawing(item)[0],item.weight);
@@ -612,7 +623,7 @@ export function useDrawingStudio() {
   }
   const view=flow.getViewport();
   const preview=tool&&tool!=='path'&&down.current&&tip?drawingEndpoints(tool,down.current,tip,modifiers.shift,modifiers.center):null;
-  const layer=<>{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
+  const layer=<>{booleanPending&&<div className="boolean-progress" role="status">布尔运算中…</div>}{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
     if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);down.current=point(e);setTip(down.current);
   }} onPointerMove={e=>{const raw=point(e);setTip(tool==='path'?snapPoint(raw,points.at(-1),e.shiftKey):raw);setModifiers({shift:e.shiftKey,center:e.altKey});}} onPointerCancel={()=>{down.current=null;setTip(null);}} onPointerUp={e=>{
     const a=down.current;if(!a)return;down.current=null;const raw=point(e);

@@ -2,6 +2,14 @@
 
 所有值得注意的变更都记在这里。版本号遵循 SemVer。
 
+## 1.8.0 — 2026-12-12
+
+- 布尔改到 Web Worker：主线程显示真实“布尔运算中…”，8000+8000 180ms、16000+16000 309ms。
+- <symbol> viewBox 缩放继承；<use> 循环引用在导入前报错。
+- Android 发布截图回归 ndroid-publish.png，与 iPad 并排。
+- docs/32 改为模拟 / 物理并排记录。
+- 54 条单测、116 条 E2E。
+
 ## 1.7.0 — 2026-12-12
 
 - SVG 递归 <use>/<symbol>、嵌套 <g> clipPath；应用级双指缩放与 Safari gesture 缩放。

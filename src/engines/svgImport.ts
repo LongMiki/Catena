@@ -297,7 +297,29 @@ function rawRing(item: { kind: Drawing['kind']; x: number; y: number; w: number;
   return [closedRing([[item.x, item.y], [item.x + item.w, item.y], [item.x + item.w, item.y + item.h], [item.x, item.y + item.h]])];
 }
 
+function assertUsesAcyclic(doc: Document) {
+  const byId = new Map(Array.from(doc.querySelectorAll('[id]')).map((node) => [node.id, node]));
+  const visiting = new Set<string>(), done = new Set<string>();
+  const visit = (id: string) => {
+    if (visiting.has(id)) throw new Error('SVG <use> 存在循环引用');
+    if (done.has(id)) return;
+    visiting.add(id);
+    const target = byId.get(id);
+    for (const use of Array.from(target?.querySelectorAll('use') ?? [])) {
+      const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+      if (href.startsWith('#')) visit(href.slice(1));
+    }
+    visiting.delete(id);
+    done.add(id);
+  };
+  for (const use of Array.from(doc.querySelectorAll('use'))) {
+    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+    if (href.startsWith('#')) visit(href.slice(1));
+  }
+}
+
 function expandUses(doc: Document) {
+  assertUsesAcyclic(doc);
   for (let pass = 0; pass < 8; pass += 1) {
     const byId = new Map(Array.from(doc.querySelectorAll('[id]')).map((node) => [node.id, node]));
     const uses = Array.from(doc.querySelectorAll('use'));
@@ -309,15 +331,25 @@ function expandUses(doc: Document) {
       if (!referenced || referenced === use || referenced.contains(use)) continue;
       const clone = referenced.cloneNode(true) as Element;
       clone.removeAttribute('id');
+      const x = parseNumber(use.getAttribute('x')), y = parseNumber(use.getAttribute('y'));
       if (clone.tagName === 'symbol') {
         const group = doc.createElementNS(clone.namespaceURI, 'g');
         while (clone.firstChild) group.appendChild(clone.firstChild);
-        clone.replaceWith(group);
+        const box = (referenced.getAttribute('viewBox') ?? '').trim().split(/[ ,]+/).map(Number);
+        const width = parseNumber(use.getAttribute('width'), parseNumber(referenced.getAttribute('width'), box[2] ?? 0));
+        const height = parseNumber(use.getAttribute('height'), parseNumber(referenced.getAttribute('height'), box[3] ?? 0));
+        if (box.length === 4 && box[2] > 0 && box[3] > 0 && width > 0 && height > 0) {
+          const scale = Math.min(width / box[2], height / box[3]);
+          const tx = (width - box[2] * scale) / 2 - box[0] * scale;
+          const ty = (height - box[3] * scale) / 2 - box[1] * scale;
+          group.setAttribute('transform', `translate(${x + tx} ${y + ty}) scale(${scale}) ${use.getAttribute('transform') ?? ''}`);
+        } else {
+          group.setAttribute('transform', `translate(${x} ${y}) ${use.getAttribute('transform') ?? ''}`);
+        }
         use.replaceWith(group);
         expanded = true;
         continue;
       }
-      const x = parseNumber(use.getAttribute('x')), y = parseNumber(use.getAttribute('y'));
       const transforms = [x || y ? `translate(${x} ${y})` : '', use.getAttribute('transform') ?? '', clone.getAttribute('transform') ?? ''].filter(Boolean).join(' ');
       if (transforms) clone.setAttribute('transform', transforms);
       for (const name of ['fill', 'stroke', 'stroke-width', 'class', 'style', 'opacity']) {

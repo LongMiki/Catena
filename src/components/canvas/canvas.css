@@ -373,6 +373,12 @@
 .vector-anchor { cursor:move; }
 .vector-anchor-hit { pointer-events:all; cursor:move; }
 .boolean-actions { display:flex; gap:4px; margin:4px 0; }
+.boolean-progress {
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:30;
+  padding:7px 14px; border:1px solid var(--line); border-radius:6px;
+  background:var(--panel); color:var(--ink); font:11px/1.4 var(--font-mono);
+  box-shadow:var(--elev-1);
+}
 .vector-handle { cursor:crosshair; }
 .vector-hit { pointer-events:stroke; cursor:copy; }
 .vector-network-badge {
