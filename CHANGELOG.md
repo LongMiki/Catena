@@ -2,6 +2,14 @@
 
 所有值得注意的变更都记在这里。版本号遵循 SemVer。
 
+## 1.5.0 — 2026-12-12
+
+- SVG 可编辑导入支持祖先 translate/scale/rotate/matrix、嵌套 <g>、CSS class 与继承样式。
+- 布尔 UI 提速：直线段不再 16 段采样，500+500 从 157ms 降到 91ms，1000+1000 从 179ms 降到 67ms；>2000 锚点确认。
+- 模拟 iPad/Android 视口 + CDP pen 验证 24px 锚点命中；真机、双指缩放、压感仍未验证。
+- staticSvg 回归：导入渐变可发布，<script> 仍拒绝。
+- 54 条单测、111 条 E2E。
+
 ## 1.4.0 — 2026-12-12
 
 - SVG 可编辑导入：path（含复合路径与弧）解析为锚点，rect/circle/ellipse 映射为图形，渐变映射为 fillType/from/to/angle。

@@ -46,6 +46,15 @@ describe('drawing SVG export', () => {
     expect(safe).not.toContain('evil.test');
   });
 
+  it('keeps imported gradients through the publish-safe staticSvg gate', () => {
+    const gradient = '<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient></defs><path d="M0 0 H10 V10 Z" fill="url(#g)"/></svg>';
+    const safe = staticSvg(gradient);
+    expect(safe).toContain('linearGradient');
+    expect(safe).toContain('url(#g)');
+    const hostile = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="10" height="10"/></svg>';
+    expect(() => staticSvg(hostile)).toThrow(/不支持/);
+  });
+
   it('parses cubic, quadratic and compound SVG paths into anchors', () => {
     const cubic = parsePathData('M0 0 L10 0 C 12 0 14 2 14 6 Z');
     expect(cubic).toHaveLength(1);

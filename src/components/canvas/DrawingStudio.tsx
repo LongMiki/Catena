@@ -514,7 +514,7 @@ export function useDrawingStudio() {
       const closed=selected.filter(d=>d.kind==='path'&&d.closed&&!d.source).map(d=>resolvedDrawing(d,all));
       if(closed.length!==2)return;
       const anchorCount=closed.reduce((total,drawing)=>total+drawing.points.length+(drawing.subpaths?.reduce((sum,loop)=>sum+loop.length,0)??0),0);
-      if(anchorCount>800&&!window.confirm(`布尔运算包含 ${anchorCount} 个锚点，可能耗时超过 200ms。继续？`))return;
+      if(anchorCount>2000&&!window.confirm(`布尔运算包含 ${anchorCount} 个锚点，可能耗时超过 200ms。继续？`))return;
       const [a,b]=closed;
       const result=booleanContours(flattenDrawing(a),flattenDrawing(b),p.operation);
       if(!result.length)return;

@@ -162,17 +162,119 @@ const hex = (value: string | null, fallback: string) => {
   return fallback;
 };
 
+type Matrix = [number, number, number, number, number, number];
+const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+const multiply = (left: Matrix, right: Matrix): Matrix => [
+  left[0] * right[0] + left[2] * right[1], left[1] * right[0] + left[3] * right[1],
+  left[0] * right[2] + left[2] * right[3], left[1] * right[2] + left[3] * right[3],
+  left[0] * right[4] + left[2] * right[5] + left[4], left[1] * right[4] + left[3] * right[5] + left[5]
+];
+const applyPoint = (matrix: Matrix, x: number, y: number): [number, number] =>
+  [matrix[0] * x + matrix[2] * y + matrix[4], matrix[1] * x + matrix[3] * y + matrix[5]];
+const applyVector = (matrix: Matrix, x: number, y: number): [number, number] =>
+  [matrix[0] * x + matrix[2] * y, matrix[1] * x + matrix[3] * y];
+const matrixFor = (value: string | null): Matrix => {
+  if (!value) return IDENTITY;
+  let result: Matrix = IDENTITY;
+  for (const match of value.matchAll(/(matrix|translate|scale|rotate)\(([^)]*)\)/g)) {
+    const numbers = (match[2].match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) ?? []).map(Number);
+    const kind = match[1];
+    let next: Matrix = IDENTITY;
+    if (kind === 'matrix' && numbers.length >= 6) next = numbers.slice(0, 6) as Matrix;
+    if (kind === 'translate') next = [1, 0, 0, 1, numbers[0] ?? 0, numbers[1] ?? 0];
+    if (kind === 'scale') next = [numbers[0] ?? 1, 0, 0, numbers[1] ?? numbers[0] ?? 1, 0, 0];
+    if (kind === 'rotate') {
+      const angle = (numbers[0] ?? 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+      const cx = numbers[1] ?? 0, cy = numbers[2] ?? 0;
+      next = multiply(multiply([1, 0, 0, 1, cx, cy], [cos, sin, -sin, cos, 0, 0]), [1, 0, 0, 1, -cx, -cy]);
+    }
+    result = multiply(result, next);
+  }
+  return result;
+};
+const elementMatrix = (element: Element): Matrix => {
+  const chain: Element[] = [];
+  for (let node: Element | null = element; node && node.tagName !== 'svg'; node = node.parentElement) chain.push(node);
+  return chain.reverse().reduce((matrix, node) => multiply(matrix, matrixFor(node.getAttribute('transform'))), IDENTITY);
+};
+const identity = (matrix: Matrix) => matrix.every((value, index) => value === IDENTITY[index]);
+const parseStyle = (value: string | null) => {
+  const output: Record<string, string> = {};
+  for (const part of (value ?? '').split(';')) {
+    const colon = part.indexOf(':');
+    if (colon > 0) output[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
+  }
+  return output;
+};
+function styleSheet(doc: Document) {
+  const map = new Map<string, Record<string, string>>();
+  for (const node of Array.from(doc.querySelectorAll('style'))) {
+    const text = node.textContent ?? '';
+    for (const rule of text.matchAll(/\.([\w-]+)\s*\{([^}]*)\}/g)) {
+      map.set(rule[1], { ...(map.get(rule[1]) ?? {}), ...parseStyle(rule[2]) });
+    }
+  }
+  return map;
+}
+function resolveStyle(element: Element, css: Map<string, Record<string, string>>, inherited: Record<string, string> = {}): Record<string, string> {
+  const output = { ...inherited };
+  for (const name of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity']) {
+    const value = element.getAttribute(name);
+    if (value !== null) output[name] = value;
+  }
+  for (const name of (element.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)) {
+    Object.assign(output, css.get(name) ?? {});
+  }
+  Object.assign(output, parseStyle(element.getAttribute('style')));
+  return output;
+}
+function transformedPoints(subpaths: SubPath[], matrix: Matrix): SubPath[] {
+  return subpaths.map((subpath) => ({
+    closed: subpath.closed,
+    points: subpath.points.map((point) => {
+      const [x, y] = applyPoint(matrix, point.x, point.y);
+      const [dx, dy] = applyVector(matrix, point.dx, point.dy);
+      const [ix, iy] = applyVector(matrix, point.ix ?? -point.dx, point.iy ?? -point.dy);
+      return { x, y, dx, dy, ix, iy };
+    })
+  }));
+}
+function shapePath(x: number, y: number, w: number, h: number): SubPath {
+  const corners: Anchor[] = [{ x, y, dx: 0, dy: 0 }, { x: x + w, y, dx: 0, dy: 0 },
+    { x: x + w, y: y + h, dx: 0, dy: 0 }, { x, y: y + h, dx: 0, dy: 0 }];
+  return { points: corners, closed: true };
+}
+
 export interface SvgImportOptions { origin: Point; maxWidth?: number }
+
 export function parseSvgDrawings(source: string, options: SvgImportOptions): Drawing[] {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   if (doc.querySelector('parsererror')) throw new Error('SVG 解析失败');
   const gradients = gradientMap(doc);
-  interface Raw { kind: Drawing['kind']; x: number; y: number; w: number; h: number; points?: Anchor[]; subpaths?: Anchor[][]; closed?: boolean; radii?: [number, number, number, number]; fill: string; fillType?: Drawing['fillType']; from?: string; to?: string; angle?: number; stroke: string; weight: number; dashed: boolean }
+  const css = styleSheet(doc);
+  const styleCache = new WeakMap<Element, Record<string, string>>();
+  const styleFor = (element: Element): Record<string, string> => {
+    const cached = styleCache.get(element);
+    if (cached) return cached;
+    const parent = element.parentElement && element.parentElement.tagName !== 'svg' ? styleFor(element.parentElement) : {};
+    const style = resolveStyle(element, css, parent);
+    styleCache.set(element, style);
+    return style;
+  };
+  interface Raw { kind: Drawing['kind']; x: number; y: number; w: number; h: number; points?: Anchor[]; subpaths?: Anchor[][]; closed?: boolean; radii?: [number, number, number, number]; fill: string; fillType?: Drawing['fillType']; from?: string; to?: string; angle?: number; stroke: string; weight: number; dashed: boolean; opacity: number }
   const raw: Raw[] = [];
+  const pushPath = (subpaths: SubPath[], base: Omit<Raw, 'kind' | 'x' | 'y' | 'w' | 'h' | 'points' | 'subpaths' | 'closed'>) => {
+    if (!subpaths.length) return;
+    const all = subpaths.flatMap((subpath) => subpath.points);
+    const minX = Math.min(...all.map((point) => point.x)), maxX = Math.max(...all.map((point) => point.x));
+    const minY = Math.min(...all.map((point) => point.y)), maxY = Math.max(...all.map((point) => point.y));
+    raw.push({ ...base, kind: 'path', x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY),
+      points: subpaths[0].points, subpaths: subpaths.slice(1).map((subpath) => subpath.points), closed: subpaths[0].closed });
+  };
   for (const element of Array.from(doc.querySelectorAll('path,rect,circle,ellipse'))) {
     if (element.closest('defs')) continue;
-    const style = element.getAttribute('style') ?? '';
-    const read = (name: string) => element.getAttribute(name) ?? new RegExp(`(?:^|;)\\s*${name}\\s*:\\s*([^;]+)`).exec(style)?.[1]?.trim() ?? null;
+    const styles = styleFor(element);
+    const read = (name: string) => styles[name] ?? null;
     const fillValue = paint(read('fill'));
     const strokeValue = paint(read('stroke'));
     const weight = parseNumber(read('stroke-width'), 1);
@@ -182,29 +284,34 @@ export function parseSvgDrawings(source: string, options: SvgImportOptions): Dra
     const base = {
       fill, stroke, weight: strokeValue ? Math.max(0, weight) : 0,
       dashed: Boolean(read('stroke-dasharray')),
+      opacity: Math.max(0, Math.min(1, parseNumber(read('opacity'), 1))),
       fillType: gradient?.type, from: gradient?.from, to: gradient?.to, angle: gradient?.angle ?? 0
     };
+    const matrix = elementMatrix(element);
+    const transformed = !identity(matrix);
     const tag = element.tagName;
     if (tag === 'path') {
-      const subpaths = parsePathData(element.getAttribute('d') ?? '');
-      if (!subpaths.length) continue;
-      const all = subpaths.flatMap((subpath) => subpath.points);
-      const minX = Math.min(...all.map((point) => point.x)), maxX = Math.max(...all.map((point) => point.x));
-      const minY = Math.min(...all.map((point) => point.y)), maxY = Math.max(...all.map((point) => point.y));
-      raw.push({ ...base, kind: 'path', x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY),
-        points: subpaths[0].points, subpaths: subpaths.slice(1).map((subpath) => subpath.points),
-        closed: subpaths[0].closed });
+      const parsed = parsePathData(element.getAttribute('d') ?? '');
+      if (!parsed.length) continue;
+      pushPath(transformed ? transformedPoints(parsed, matrix) : parsed, base);
     } else if (tag === 'rect') {
       const x = parseNumber(element.getAttribute('x')), y = parseNumber(element.getAttribute('y'));
       const w = parseNumber(element.getAttribute('width'), 1), h = parseNumber(element.getAttribute('height'), 1);
       const rx = Math.min(parseNumber(element.getAttribute('rx'), 0), Math.min(w, h) / 2);
-      raw.push({ ...base, kind: 'rect', x, y, w: Math.max(1, w), h: Math.max(1, h),
+      if (transformed) pushPath(transformedPoints([shapePath(x, y, w, h)], matrix), base);
+      else raw.push({ ...base, kind: 'rect', x, y, w: Math.max(1, w), h: Math.max(1, h),
         radii: rx ? [rx, rx, rx, rx] : undefined });
     } else {
       const cx = parseNumber(element.getAttribute('cx')), cy = parseNumber(element.getAttribute('cy'));
       const rx = parseNumber(element.getAttribute('rx'), parseNumber(element.getAttribute('r'), 1));
       const ry = parseNumber(element.getAttribute('ry'), parseNumber(element.getAttribute('r'), 1));
-      raw.push({ ...base, kind: 'ellipse', x: cx - rx, y: cy - ry, w: Math.max(1, rx * 2), h: Math.max(1, ry * 2) });
+      if (transformed) {
+        const points: Anchor[] = Array.from({ length: 32 }, (_, index) => {
+          const angle = index / 32 * Math.PI * 2;
+          return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle), dx: 0, dy: 0 };
+        });
+        pushPath(transformedPoints([{ points, closed: true }], matrix), base);
+      } else raw.push({ ...base, kind: 'ellipse', x: cx - rx, y: cy - ry, w: Math.max(1, rx * 2), h: Math.max(1, ry * 2) });
     }
   }
   if (!raw.length) throw new Error('SVG 里没有可编辑的 path/rect/ellipse');
@@ -216,7 +323,7 @@ export function parseSvgDrawings(source: string, options: SvgImportOptions): Dra
     drawing.name = `导入 ${index + 1}`;
     drawing.w = item.w * scale; drawing.h = item.h * scale;
     drawing.fill = item.fill; drawing.stroke = item.stroke; drawing.weight = item.weight * scale;
-    drawing.dashed = item.dashed;
+    drawing.dashed = item.dashed; drawing.opacity = item.opacity;
     if (item.fillType) {
       drawing.fillType = item.fillType;
       drawing.gradientFrom = item.from; drawing.gradientTo = item.to; drawing.gradientAngle = item.angle;

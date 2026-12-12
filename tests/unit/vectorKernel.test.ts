@@ -19,7 +19,7 @@ describe('vector kernel', () => {
   it('flattens a closed rectangle into a closed contour', () => {
     const contours = flattenDrawing(rect(0, 0, 10, 10), 8);
     expect(contours).toHaveLength(1);
-    expect(contours[0]).toHaveLength(33);
+    expect(contours[0]).toHaveLength(5);
     expect(area(contours)).toBeCloseTo(100, 4);
   });
 

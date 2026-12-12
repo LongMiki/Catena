@@ -405,3 +405,18 @@ test('imports an SVG as editable rect, ellipse and compound path', async ({ page
   await page.locator('.drawing-node[data-kind="path"]').dblclick();
   await expect(page.locator('.vector-anchor').first()).toBeVisible();
 });
+
+test('imports nested groups, transforms and CSS classes', async ({ page }) => {
+  await page.goto('/');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+    <style>.paper{fill:#ab1234}.ink{stroke:#333333;stroke-width:2}</style>
+    <g transform="translate(8,4)"><rect class="paper ink" x="0" y="0" width="30" height="20"/></g>
+    <g transform="rotate(12 60 40)"><ellipse class="paper" cx="60" cy="40" rx="16" ry="10"/></g>
+    <g transform="translate(4,50)"><path class="ink" d="M0 0 H20 V10 H0 Z"/></g>
+  </svg>`;
+  // @ts-expect-error Node's Buffer exists in the Playwright runner.
+  await page.getByTestId('svg-vector-input').setInputFiles({ name: 'nested.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  await expect(page.locator('.drawing-node')).toHaveCount(3);
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: 'nested 1', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: '图形属性' }).locator('input[type="color"]').first()).toHaveValue('#ab1234');
+});

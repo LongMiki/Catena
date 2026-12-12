@@ -11,37 +11,42 @@ const point = (a: number[], b: number[], t: number): [number, number] =>
   [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
 /**
- * Flattens every cubic segment into `steps` line segments. The caller owns the
- * tolerance decision: 16 steps is ≈0.2px error for research-figure sizes.
+ * Flattens every contour into world-space lines. Straight segments (zero
+ * handles) stay one segment; only real cubics are sampled. The caller owns the
+ * tolerance: 16 steps is ≈0.2px error for research-figure sizes.
  */
 export function flattenDrawing(d: Drawing, steps = 16): MultiContour {
-  if (d.points.length < 2) return [];
-  const anchors = d.points.map((anchor) => ({
-    x: d.x + anchor.x * d.w / 100, y: d.y + anchor.y * d.h / 100,
-    out: { x: anchor.dx * d.w / 100, y: anchor.dy * d.h / 100 },
-    in: { x: inHandle(anchor).x * d.w / 100, y: inHandle(anchor).y * d.h / 100 }
-  }));
-  const contour: Contour = [];
-  const count = d.closed ? anchors.length : anchors.length - 1;
-  for (let index = 0; index < count; index += 1) {
-    const a = anchors[index], b = anchors[(index + 1) % anchors.length];
-    const p0: [number, number] = [a.x, a.y];
-    const c1: [number, number] = [a.x + a.out.x, a.y + a.out.y];
-    const c2: [number, number] = [b.x + b.in.x, b.y + b.in.y];
-    const p3: [number, number] = [b.x, b.y];
-    for (let step = 0; step < steps; step += 1) {
-      const t = step / steps;
-      const p01 = point(p0, c1, t), p12 = point(c1, c2, t), p23 = point(c2, p3, t);
-      const p012 = point(p01, p12, t), p123 = point(p12, p23, t);
-      contour.push(point(p012, p123, t));
+  const loops = [d.points, ...(d.subpaths ?? [])].filter((loop) => loop.length >= 2);
+  return loops.map((loop) => {
+    const anchors = loop.map((anchor) => ({
+      x: d.x + anchor.x * d.w / 100, y: d.y + anchor.y * d.h / 100,
+      out: { x: anchor.dx * d.w / 100, y: anchor.dy * d.h / 100 },
+      in: { x: inHandle(anchor).x * d.w / 100, y: inHandle(anchor).y * d.h / 100 }
+    }));
+    if (anchors.every((anchor) => !anchor.out.x && !anchor.out.y && !anchor.in.x && !anchor.in.y)) {
+      const straight = anchors.map((anchor) => [anchor.x, anchor.y] as [number, number]);
+      if (d.closed && straight.length) straight.push([...straight[0]] as [number, number]);
+      return straight;
     }
-  }
-  if (d.closed) {
-    contour.push([anchors[0].x, anchors[0].y]);
-    return [contour];
-  }
-  contour.push([anchors.at(-1)!.x, anchors.at(-1)!.y]);
-  return [contour];
+    const contour: Contour = [];
+    const count = d.closed ? anchors.length : anchors.length - 1;
+    for (let index = 0; index < count; index += 1) {
+      const a = anchors[index], b = anchors[(index + 1) % anchors.length];
+      const p0: [number, number] = [a.x, a.y];
+      const c1: [number, number] = [a.x + a.out.x, a.y + a.out.y];
+      const c2: [number, number] = [b.x + b.in.x, b.y + b.in.y];
+      const p3: [number, number] = [b.x, b.y];
+      for (let step = 0; step < steps; step += 1) {
+        const t = step / steps;
+        const p01 = point(p0, c1, t), p12 = point(c1, c2, t), p23 = point(c2, p3, t);
+        const p012 = point(p01, p12, t), p123 = point(p12, p23, t);
+        contour.push(point(p012, p123, t));
+      }
+    }
+    if (d.closed) contour.push([anchors[0].x, anchors[0].y]);
+    else contour.push([anchors.at(-1)!.x, anchors.at(-1)!.y]);
+    return contour;
+  });
 }
 
 export function ringArea(ring: Contour) {
