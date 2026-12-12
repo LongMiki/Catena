@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Archive, ArrowLeftRight, ArrowRightLeft, ArrowUpRight, CornerUpLeft, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { getProjectableCardIds } from '../../engines/selection';
 import { useCatenaStore } from '../../store/useCatenaStore';
@@ -200,6 +200,8 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
               <input type="color" aria-label="自定义背景颜色" value={settings.custom}
                 onChange={(event) => run('canvas.settings', { canvasSettings: { background: 'custom', custom: event.target.value } })} />
             </label>
+            <HexColorField value={settings.custom}
+              onCommit={(hex) => run('canvas.settings', { canvasSettings: { background: 'custom', custom: hex } })} />
           </div>
           <label>网格<select aria-label="网格样式" value={settings.grid}
             onChange={(event) => run('canvas.settings', { canvasSettings: { grid: event.target.value as 'dots' | 'grid' | 'none' } })}>
@@ -214,4 +216,20 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
       </>}
     </div>
   </aside>;
+}
+
+function HexColorField({ value, onCommit }: { value: string; onCommit: (hex: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    const hex = draft.trim().toUpperCase();
+    if (/^#[0-9A-F]{6}$/.test(hex)) onCommit(hex);
+    else setDraft(value);
+  };
+  return <input className="canvas-bg-hex" aria-label="自定义背景 HEX" spellCheck={false}
+    value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter') event.currentTarget.blur();
+      if (event.key === 'Escape') { setDraft(value); event.currentTarget.blur(); }
+    }} />;
 }

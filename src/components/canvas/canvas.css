@@ -21,6 +21,19 @@
 .canvas-surface[data-perf="low"]::after { display: none; }
 .canvas-surface.is-exporting::after { display: none; }
 
+/* Contrast guard: custom dark paper keeps rings, handles and hints readable. */
+.canvas-surface[data-tone="dark"] .canvas-card.is-selected {
+  box-shadow: inset 0 0 0 1.5px #e7b9a8, var(--elev-2);
+}
+.canvas-surface[data-tone="dark"] .canvas-scale-box { border-color: #e7b9a8; }
+.canvas-surface[data-tone="dark"] .canvas-scale-handle { border-color: #e7b9a8; }
+.canvas-surface[data-tone="dark"] .canvas-hint { color: rgba(255, 253, 248, .74); }
+.canvas-surface[data-tone="dark"] .react-flow__attribution { color: rgba(255, 253, 248, .55); }
+.canvas-surface[data-tone="dark"] .canvas-card.kind-heading,
+.canvas-surface[data-tone="dark"] .canvas-card.kind-heading strong,
+.canvas-surface[data-tone="dark"] .canvas-group-label { color: #f7f2e7; }
+.canvas-surface[data-tone="dark"] .canvas-card.kind-heading.is-selected { box-shadow: 0 0 0 1.5px #e7b9a8; }
+
 /* Proportional scale handles for a multi-card selection. */
 .canvas-scale-box {
   position: absolute; z-index: 8; border: 1px dashed var(--accent); pointer-events: none;

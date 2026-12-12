@@ -150,7 +150,11 @@ function CanvasSurface() {
   const canvasColor = canvasSettings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(canvasSettings.custom)
     ? canvasSettings.custom
     : CANVAS_PRESETS[canvasSettings.background === 'custom' ? 'paper' : canvasSettings.background].color;
-  const gridColor = canvasColor === '#F4F5F6' ? '#D3DAE2'
+  const canvasRgb = canvasColor.slice(1).match(/../g)?.map((part) => parseInt(part, 16)) ?? [247, 247, 243];
+  const canvasLum = (0.2126 * canvasRgb[0] + 0.7152 * canvasRgb[1] + 0.0722 * canvasRgb[2]) / 255;
+  const darkCanvas = canvasLum < 0.42;
+  const gridColor = darkCanvas ? 'rgba(255, 253, 248, .26)'
+    : canvasColor === '#F4F5F6' ? '#D3DAE2'
     : canvasColor === '#EDF1F5' ? '#C9D6E3'
     : '#D5CDBA';
   const flow = useReactFlow<CanvasNode, CanvasEdge>();
@@ -989,6 +993,7 @@ function CanvasSurface() {
     <main className="canvas-workspace">
       <LeftSidebar run={run} />
       <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root} data-perf={lowPerf ? 'low' : undefined}
+        data-tone={darkCanvas ? 'dark' : 'light'}
         style={{'--canvas-zoom':viewport.zoom, '--canvas': canvasColor} as React.CSSProperties}
         onPointerMove={event=>{pointer.current={x:event.clientX,y:event.clientY};}} onPointerLeave={()=>{pointer.current=null;}}
         tabIndex={0} aria-label="空间画布" data-testid="canvas-surface" data-workspace-focus onDragOver={(event) => {

@@ -1,6 +1,6 @@
 :root {
   /* D / Claude: warm cream, near-black ink, terracotta accent. */
-  --paper: #f7f2e7;
+  --paper: #f4f0e7;
   --canvas: #f7f7f3;
   --panel: #fffdf8;
   --ink: #1f1b16;
@@ -17,8 +17,8 @@
   /* ---------- surfaces: cream page, white cards, warm well ---------- */
   --surface-0: var(--paper);
   --surface-1: var(--panel);
-  --surface-2: #fffaf0;
-  --surface-sunk: #efe8da;
+  --surface-2: #fbf7ee;
+  --surface-sunk: #eae3d5;
   --surface-warning: #f8eedd;
   --warning-ink: #6f531a;
 
@@ -55,6 +55,16 @@
   --elev-1: 0 1px 2px rgba(20, 20, 19, .04), 0 4px 16px rgba(20, 20, 19, .05);
   --elev-2: 0 2px 6px rgba(20, 20, 19, .05), 0 12px 32px rgba(20, 20, 19, .08);
   --elev-3: 0 8px 24px rgba(20, 20, 19, .10), 0 32px 64px rgba(20, 20, 19, .12);
+  --shadow-hairline: 0 0 0 1px rgba(31, 27, 22, .06);
+
+  /* type scale: six levels, one source */
+  --text-display: 44px;
+  --text-h1: 28px;
+  --text-h2: 21px;
+  --text-body: 13.5px;
+  --text-ui: 12px;
+  --text-meta: 10.5px;
+  --text-micro: 9.5px;
 
   /* motion: slow enough to read as deliberate, never bouncy */
   --motion-fast: 200ms;

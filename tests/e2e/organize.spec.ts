@@ -124,3 +124,24 @@ test('canvas background presets change and persist', async ({ page }) => {
   await surface.waitFor();
   await expect.poll(async () => surface.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(244, 245, 246)');
 });
+
+test('typed HEX and dark paper get a contrast-safe canvas tone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const surface = page.getByTestId('canvas-surface');
+  await surface.waitFor();
+  const hex = page.getByLabel('自定义背景 HEX');
+  await hex.fill('#1F242B');
+  await hex.press('Enter');
+  await expect(surface).toHaveAttribute('data-tone', 'dark');
+  await expect.poll(async () => surface.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 36, 43)');
+  const heading = page.locator('.canvas-card.kind-heading').first();
+  await expect.poll(async () => heading.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(247, 242, 231)');
+  await page.getByTestId('canvas-card-C01').click();
+  await expect(page.getByTestId('canvas-card-C01')).toHaveClass(/is-selected/);
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible();
+  await page.reload();
+  await surface.waitFor();
+  await expect(surface).toHaveAttribute('data-tone', 'dark');
+  await expect.poll(async () => surface.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 36, 43)');
+});
