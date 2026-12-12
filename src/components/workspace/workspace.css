@@ -141,7 +141,7 @@
   .catena-right-inspector { display: none; }
   .block-compare .catena-live-references, .catena-image-layout, .catena-evidence-map { grid-template-columns: 1fr; }
 }
-@media (max-width: 520px) {
+@media (max-width: 400px) {
   .catena-left-sidebar { display: none; }
 }
 

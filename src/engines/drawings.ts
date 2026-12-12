@@ -12,6 +12,7 @@ export interface Drawing extends Point {
   radii?:[number,number,number,number];
   arcStart?:number; arcEnd?:number;
   subpaths?:Anchor[][];
+  pressures?:number[];
   fillType?:'solid'|'linear'|'radial';
   gradientFrom?:string; gradientTo?:string; gradientAngle?:number;
   network?:VectorNetwork;
@@ -75,6 +76,7 @@ function validDrawing(d:Drawing) {
     (d.radii===undefined||(Array.isArray(d.radii)&&d.radii.length===4&&d.radii.every(v=>Number.isFinite(v)&&v>=0))) &&
     [d.arcStart,d.arcEnd,d.gradientAngle].every(v=>v===undefined||Number.isFinite(v)) &&
     (d.subpaths===undefined||(Array.isArray(d.subpaths)&&d.subpaths.every(loop=>Array.isArray(loop)&&loop.every(p=>p&&[p.x,p.y,p.dx,p.dy].every(Number.isFinite))))) &&
+    (d.pressures===undefined||(Array.isArray(d.pressures)&&d.pressures.every(value=>Number.isFinite(value)&&value>=0&&value<=1))) &&
     (d.fillType===undefined||['solid','linear','radial'].includes(d.fillType)) &&
     [d.gradientFrom,d.gradientTo].every(v=>v===undefined||/^#[\da-f]{6}$/i.test(v)) &&
     (d.network===undefined||(d.network.nodes.every(n=>typeof n.id==='string'&&Number.isFinite(n.x)&&Number.isFinite(n.y))&&

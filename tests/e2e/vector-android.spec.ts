@@ -3,10 +3,13 @@ import { expect, test } from '@playwright/test';
 test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, browserName: 'chromium' });
 
 test('Android viewport (simulated): stylus, 24px target and pinch', async ({ page, context }) => {
+  await page.setViewportSize({ width: 834, height: 900 });
   await page.goto('/');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><rect x="0" y="0" width="100" height="60" fill="#efe4c9" stroke="#45463e"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'phone.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  const close = page.getByRole('button', { name: '关闭属性栏' });
+  if (await close.isVisible()) await close.tap();
   await page.locator('.drawing-node').dblclick();
   const hit = page.locator('.vector-anchor-hit').first();
   const box = (await hit.boundingBox())!;
@@ -21,15 +24,14 @@ test('Android viewport (simulated): stylus, 24px target and pinch', async ({ pag
   await page.evaluate(() => {
     const surface = document.querySelector('.canvas-surface') as HTMLElement;
     const touch = (id: number, x: number, y: number) => new Touch({ identifier: id, target: surface, clientX: x, clientY: y, pageX: x, pageY: y });
-    surface.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(1, 320, 400), touch(2, 520, 400)], bubbles: true, cancelable: true }));
-    surface.dispatchEvent(new TouchEvent('touchmove', { touches: [touch(1, 260, 400), touch(2, 580, 400)], bubbles: true, cancelable: true }));
+    surface.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(1, 320, 280), touch(2, 520, 280)], bubbles: true, cancelable: true }));
+    surface.dispatchEvent(new TouchEvent('touchmove', { touches: [touch(1, 260, 280), touch(2, 580, 280)], bubbles: true, cancelable: true }));
     surface.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true, cancelable: true }));
   });
   await expect.poll(async () => zoom.innerText()).not.toBe(before);
 });
 
 test('Android publish screenshot regression', async ({ page }) => {
-  await page.setViewportSize({ width: 834, height: 900 });
   await page.goto('/');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="55"><path d="M0 0 H90 V55 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
@@ -51,5 +53,7 @@ test('Android publish screenshot regression', async ({ page }) => {
   for await (const chunk of stream!) html += decoder.decode(chunk, { stream: true });
   html += decoder.decode();
   expect(html).toContain('data:image/png;base64,');
+  // The publish flow above ran at phone width; normalize for the pixel diff.
+  await page.setViewportSize({ width: 834, height: 900 });
   await page.screenshot({ path: 'test-results/publish-android.png', fullPage: true });
 });

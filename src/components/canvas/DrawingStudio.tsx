@@ -9,7 +9,7 @@ import { ACTION_REGISTRY } from '../workspace/workspaceActions';
 import { DraftField } from '../report/DraftField';
 import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
 import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
-import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth } from '../../engines/vector';
+import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth, pressurePathData } from '../../engines/vector';
 import { bounds, flattenDrawing, strokeOutlineContours, type BooleanOperation } from '../../engines/vectorKernel';
 import { drawingsToSvg } from '../../engines/drawingSvg';
 import { parseSvgDrawings } from '../../engines/svgImport';
@@ -75,6 +75,9 @@ function Graphic({d,gradientId}:{d:Drawing;gradientId?:string}) {
     return loops.map((loop,index)=>pathData(loop,index===0?d.closed:true)).join(' ');
   },[d.points,d.subpaths,d.w,d.h,d.closed]);
   const last=points.at(-1), previous=points.at(-2);
+  const pressure=d.pressures&&d.pressures.length===d.points.length&&d.points.length<=400
+    ? pressurePathData(points,d.pressures,d.weight):'';
+  if(pressure)return <><path d={pressure} fill={d.stroke} stroke="none" opacity={d.opacity}/></>;
   return <><path {...props} fillRule="evenodd" fill={d.closed?fill:'none'} d={pathText}/>
     {d.kind==='arrow' && last && previous && <path transform={'translate('+last.x+' '+last.y+') rotate('+Math.atan2(last.y-previous.y,last.x-previous.x)*180/Math.PI+')'} d="M 0 0 L -12 -5 L -12 5 Z" fill={d.stroke}/>}</>;
 }
@@ -457,6 +460,7 @@ export function useDrawingStudio() {
   const [tip,setTip]=useState<Point|null>(null);
   const [modifiers,setModifiers]=useState({shift:false,center:false});
   const [error,setError]=useState('');
+  const [pressures,setPressures]=useState<number[]>([]);
   const [booleanPending,setBooleanPending]=useState(false);
   const [booleanProgress,setBooleanProgress]=useState(0);
   const booleanWorker=useRef<Worker|null>(null);
@@ -464,13 +468,14 @@ export function useDrawingStudio() {
   const menu=useRef<HTMLDetailsElement>(null), input=useRef<HTMLInputElement>(null), overlay=useRef<SVGSVGElement>(null);
   const vectorInput=useRef<HTMLInputElement>(null);
   const down=useRef<Point|null>(null);
-  const cancel=()=>{setTool(null);setPoints([]);setTip(null);setContinueId(null);down.current=null;};
+  const cancel=()=>{setTool(null);setPoints([]);setPressures([]);setTip(null);setContinueId(null);down.current=null;};
   const finishPath=()=>{
     if(points.length>=2){
       const shape=fitted('path',points);
+      const ink=pressures.length===points.length&&pressures.some(value=>value<0.999)?pressures:undefined;
       const base=continueId?all.find(d=>d.id===continueId):null;
-      if(base&&!base.source)dispatch('edit',{items:[{...base,x:shape.x,y:shape.y,w:shape.w,h:shape.h,points:shape.points,closed:false}]});
-      else dispatch('edit',{items:[shape]});
+      if(base&&!base.source)dispatch('edit',{items:[{...base,x:shape.x,y:shape.y,w:shape.w,h:shape.h,points:shape.points,pressures:ink,closed:false}]});
+      else dispatch('edit',{items:[{...shape,pressures:ink}]});
     }
     cancel();
   };
@@ -479,7 +484,7 @@ export function useDrawingStudio() {
     const flowPoints=item.points.map(p=>({x:item.x+p.x*item.w/100,y:item.y+p.y*item.h/100,
       dx:p.dx*item.w/100,dy:p.dy*item.h/100,
       ix:p.ix===undefined?undefined:p.ix*item.w/100,iy:p.iy===undefined?undefined:p.iy*item.h/100}));
-    setTool('path');setContinueId(item.id);setPoints(flowPoints);setTip(null);
+    setTool('path');setContinueId(item.id);setPoints(flowPoints);setPressures(item.pressures??item.points.map(()=>1));setTip(null);
   };
   const snapPoint=(raw:Point,last:Point|undefined,constrain:boolean)=>{
     let point={...raw};
@@ -626,14 +631,15 @@ export function useDrawingStudio() {
   const view=flow.getViewport();
   const preview=tool&&tool!=='path'&&down.current&&tip?drawingEndpoints(tool,down.current,tip,modifiers.shift,modifiers.center):null;
   const layer=<>{booleanPending&&<div className="boolean-progress" role="status">布尔运算中… {booleanProgress}%</div>}{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
-    if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);down.current=point(e);setTip(down.current);
+    if(e.button!==0)return;try{e.currentTarget.setPointerCapture(e.pointerId);}catch{/* synthetic pen */}down.current=point(e);setTip(down.current);
   }} onPointerMove={e=>{const raw=point(e);setTip(tool==='path'?snapPoint(raw,points.at(-1),e.shiftKey):raw);setModifiers({shift:e.shiftKey,center:e.altKey});}} onPointerCancel={()=>{down.current=null;setTip(null);}} onPointerUp={e=>{
     const a=down.current;if(!a)return;down.current=null;const raw=point(e);
     const b=tool==='path'?snapPoint(raw,points.at(-1),e.shiftKey):raw;
     if(tool==='path'){
       const close=points.length>=2&&Math.hypot(b.x-points[0].x,b.y-points[0].y)<10/flow.getZoom();
-      if(close){const shape=fitted('path',points);dispatch('edit',{items:[{...shape,closed:true}]});cancel();return;}
-      setPoints([...points,{...a,dx:b.x-a.x,dy:b.y-a.y,ix:-(b.x-a.x),iy:-(b.y-a.y)}]);return;
+      if(close){const shape=fitted('path',points);const ink=pressures.length===points.length&&pressures.some(value=>value<0.999)?pressures:undefined;dispatch('edit',{items:[{...shape,closed:true,pressures:ink}]});cancel();return;}
+      setPoints([...points,{...a,dx:b.x-a.x,dy:b.y-a.y,ix:-(b.x-a.x),iy:-(b.y-a.y)}]);
+      setPressures([...pressures,e.pointerType==='pen'?(e.pressure||0.5):1]);return;
     }
     const click=Math.hypot(b.x-a.x,b.y-a.y)<3;
     const shape=fitted(tool,drawingEndpoints(tool,a,click?{x:a.x+160,y:a.y+(tool==='text'?44:80)}:b,e.shiftKey,e.altKey).map(anchor));

@@ -452,3 +452,22 @@ test('symbol viewBox scales through use and cyclic use is rejected', async ({ pa
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'cycle.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(cycle) });
   await expect(page.getByRole('alert')).toContainText('循环引用');
 });
+
+test('stylus pressure becomes a filled variable-width outline', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('图形与组件', { exact: true }).click();
+  await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
+  const overlay = page.getByLabel('绘图区');
+  await overlay.click({ position: { x: 280, y: 340 } });
+  await overlay.click({ position: { x: 360, y: 380 } });
+  await overlay.click({ position: { x: 440, y: 340 } });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.drawing-node')).toHaveCount(1);
+  await page.evaluate(() => {
+    const store = (window as unknown as { __CATENA_STORE__: { getState: () => { project: { drawings: Array<{ id: string; kind: string; points: unknown[] }> }; editDrawings: (label: string, upserts: unknown[], remove: string[]) => void } } }).__CATENA_STORE__;
+    const state = store.getState();
+    const drawing = state.project.drawings.find((item) => item.kind === 'path')!;
+    state.editDrawings('pressure', [{ ...drawing, pressures: drawing.points.map((_, index) => index === 0 ? 0.2 : 1) }], []);
+  });
+  await expect(page.locator('.drawing-node svg g[opacity] path[stroke="none"]')).toHaveCount(1);
+});

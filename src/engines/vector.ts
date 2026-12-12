@@ -151,3 +151,42 @@ export function removeAnchors(d: Drawing, indexes: number[]): Drawing {
   if (d.points.length - remove.size < minimum) return d;
   return { ...d, points: d.points.filter((_, index) => !remove.has(index)) };
 }
+
+/** Filled variable-width outline for stylus pressure. Returns one compound path. */
+export function pressurePathData(points: Anchor[], pressures: number[], weight: number, steps = 10): string {
+  if (points.length < 2 || pressures.length !== points.length || weight <= 0) return '';
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const rings: string[] = [];
+  const count = points.length - 1;
+  for (let index = 0; index <= count; index += 1) {
+    const a = points[index], b = points[(index + 1) % points.length];
+    const p0 = { x: a.x, y: a.y };
+    const c1 = { x: a.x + a.dx, y: a.y + a.dy };
+    const c2 = { x: b.x + (b.ix ?? -b.dx), y: b.y + (b.iy ?? -b.dy) };
+    const p1 = { x: b.x, y: b.y };
+    const left: Array<[number, number]> = [], right: Array<[number, number]> = [];
+    for (let step = 0; step <= steps; step += 1) {
+      const t = step / steps;
+      const mt = 1 - t;
+      const x = mt * mt * mt * p0.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * p1.x;
+      const y = mt * mt * mt * p0.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * p1.y;
+      const dx = 3 * mt * mt * (c1.x - p0.x) + 6 * mt * t * (c2.x - c1.x) + 3 * t * t * (p1.x - c2.x);
+      const dy = 3 * mt * mt * (c1.y - p0.y) + 6 * mt * t * (c2.y - c1.y) + 3 * t * t * (p1.y - c2.y);
+      const length = Math.hypot(dx, dy) || 1;
+      const half = weight * lerp(pressures[index], pressures[(index + 1) % points.length], t) / 2;
+      left.push([x - dy / length * half, y + dx / length * half]);
+      right.push([x + dy / length * half, y - dx / length * half]);
+    }
+    const ring = [...left, ...right.reverse()];
+    rings.push(`M ${ring.map(([x, y]) => `${x} ${y}`).join(' L ')} Z`);
+    const cap = weight * pressures[index] / 2;
+    if (cap > 0) {
+      const circle = Array.from({ length: 12 }, (_, step) => {
+        const angle = step / 12 * Math.PI * 2;
+        return `${a.x + Math.cos(angle) * cap} ${a.y + Math.sin(angle) * cap}`;
+      });
+      rings.push(`M ${circle.join(' L ')} Z`);
+    }
+  }
+  return rings.join(' ');
+}

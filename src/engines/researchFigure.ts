@@ -1,5 +1,6 @@
 import { getCardDisplayTitle,getLiveCard,type Project,type ReportBlock } from '../types/schema';
 import { resolvedDrawing,pathData,staticSvg } from './drawings';
+import { pressurePathData } from './vector';
 
 export const figureKey=(id:string)=>'figure:'+id;
 export const drawingKey=(id:string)=>'drawing:'+id;
@@ -79,10 +80,16 @@ export async function renderResearchFigure(project:Project,block:ReportBlock,app
           ix:p.ix===undefined?undefined:p.ix*d.w/100,iy:p.iy===undefined?undefined:p.iy*d.h/100};
       });
       const loops=[map(d.points),...(d.subpaths??[]).map(map)];
-      const path=new Path2D(loops.map((loop,index)=>pathData(loop,index===0?d.closed:true)).join(' '));
-      if(d.closed){ctx.fillStyle=gradient();ctx.fill(path,'evenodd');}
-      if(d.weight)ctx.stroke(path);
-      const pts=loops[0],a=pts.at(-2),b=pts.at(-1);if(d.kind==='arrow'&&a&&b){ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));ctx.fillStyle=d.stroke;ctx.fill(new Path2D('M0 0 L-12 -5 L-12 5 Z'));}
+      const pts=loops[0];
+      if(d.pressures&&d.pressures.length===d.points.length){
+        const outline=pressurePathData(pts,d.pressures,d.weight);
+        if(outline){ctx.fillStyle=d.stroke;ctx.fill(new Path2D(outline));}
+      }else{
+        const path=new Path2D(loops.map((loop,index)=>pathData(loop,index===0?d.closed:true)).join(' '));
+        if(d.closed){ctx.fillStyle=gradient();ctx.fill(path,'evenodd');}
+        if(d.weight)ctx.stroke(path);
+      }
+      const a=pts.at(-2),b=pts.at(-1);if(d.kind==='arrow'&&a&&b){ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));ctx.fillStyle=d.stroke;ctx.fill(new Path2D('M0 0 L-12 -5 L-12 5 Z'));}
     }
     ctx.restore();
   }

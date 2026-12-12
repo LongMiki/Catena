@@ -1021,12 +1021,25 @@ function CanvasSurface() {
       event.preventDefault();
       flow.zoomTo(Math.max(0.12, Math.min(4, gestureZoom * scale)), { duration: 0 });
     };
+    const wheelZoom = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = element.getBoundingClientRect();
+      const zoom = Math.max(0.12, Math.min(4, flow.getZoom() * Math.exp(-event.deltaY * 0.002)));
+      const world = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      flow.setViewport({
+        x: event.clientX - rect.left - world.x * zoom,
+        y: event.clientY - rect.top - world.y * zoom,
+        zoom
+      });
+    };
     element.addEventListener('touchstart', start, { passive: false });
     element.addEventListener('touchmove', move, { passive: false });
     element.addEventListener('touchend', end);
     element.addEventListener('touchcancel', end);
     element.addEventListener('gesturestart', gestureStart as EventListener, { passive: false });
     element.addEventListener('gesturechange', gestureChange as EventListener, { passive: false });
+    element.addEventListener('wheel', wheelZoom, { passive: false });
     return () => {
       element.removeEventListener('touchstart', start);
       element.removeEventListener('touchmove', move);
@@ -1034,11 +1047,12 @@ function CanvasSurface() {
       element.removeEventListener('touchcancel', end);
       element.removeEventListener('gesturestart', gestureStart as EventListener);
       element.removeEventListener('gesturechange', gestureChange as EventListener);
+      element.removeEventListener('wheel', wheelZoom);
     };
   }, [flow]);
 
   return <CanvasCommands.Provider value={run}>
-    <main className="canvas-workspace">
+    <main className={'canvas-workspace'+(selection.cardIds.length+(selection.drawingIds?.length??0)>0?' has-selection':'')}>
       <LeftSidebar run={run} />
       <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root} data-perf={lowPerf ? 'low' : undefined}
         data-tone={darkCanvas ? 'dark' : 'light'}

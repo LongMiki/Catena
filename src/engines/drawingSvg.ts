@@ -1,5 +1,6 @@
 import type { Anchor, Drawing } from './drawings';
 import { pathData, staticSvg } from './drawings';
+import { pressurePathData } from './vector';
 
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -65,9 +66,15 @@ export function drawingsToSvg(drawings: Drawing[]): string {
     } else if (d.kind === 'svg') {
       body.push(`<g transform="${transform}"><image width="${d.w}" height="${d.h}" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(staticSvg(d.svg))}"/></g>`);
     } else {
-      const loops = [d.points, ...(d.subpaths ?? [])].map((loop, index) =>
-        pathData(localAnchors(loop, d), index === 0 ? d.closed : true));
-      body.push(`<g transform="${transform}"><path d="${loops.join(' ')}" fill-rule="evenodd" fill="${d.closed ? esc(fill) : 'none'}" stroke="${esc(d.stroke)}" stroke-width="${d.weight}"${d.dashed ? ' stroke-dasharray="6 4"' : ''}/></g>`);
+      const points = localAnchors(d.points, d);
+      if (d.pressures && d.pressures.length === d.points.length && d.points.length <= 400) {
+        const outline = pressurePathData(points, d.pressures, d.weight);
+        body.push(`<g transform="${transform}"><path d="${outline}" fill="${esc(d.stroke)}" stroke="none" opacity="${d.opacity}"/></g>`);
+      } else {
+        const loops = [d.points, ...(d.subpaths ?? [])].map((loop, index) =>
+          pathData(localAnchors(loop, d), index === 0 ? d.closed : true));
+        body.push(`<g transform="${transform}"><path d="${loops.join(' ')}" fill-rule="evenodd" fill="${d.closed ? esc(fill) : 'none'}" stroke="${esc(d.stroke)}" stroke-width="${d.weight}"${d.dashed ? ' stroke-dasharray="6 4"' : ''}/></g>`);
+      }
     }
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${minX} ${minY} ${width} ${height}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${body.join('')}</svg>`;

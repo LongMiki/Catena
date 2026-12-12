@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Drawing } from '../../src/engines/drawings';
-import { shapeToPath, insertAnchor, removeAnchors, smoothAnchor, cornerAnchor, isSmooth, nearestSegment } from '../../src/engines/vector';
+import { shapeToPath, insertAnchor, removeAnchors, smoothAnchor, cornerAnchor, isSmooth, nearestSegment, pressurePathData } from '../../src/engines/vector';
 
 const base = (): Drawing => ({
   id: 'd1', kind: 'rect', name: '矩形', x: 0, y: 0, w: 160, h: 80, rotation: 0,
@@ -9,6 +9,19 @@ const base = (): Drawing => ({
 });
 
 describe('vector geometry', () => {
+  it('builds a filled variable-width outline from pressure', () => {
+    const anchors = [
+      { x: 0, y: 0, dx: 0, dy: 0, ix: 0, iy: 0 },
+      { x: 100, y: 0, dx: 0, dy: 0, ix: 0, iy: 0 }
+    ];
+    const light = pressurePathData(anchors, [0.2, 1], 10);
+    const even = pressurePathData(anchors, [1, 1], 10);
+    expect(light).toContain('M ');
+    expect(light).toContain(' Z');
+    expect(light).not.toBe(even);
+    expect(light.split('M ').length).toBeGreaterThan(2);
+  });
+
   it('converts a rectangle into a closed four-anchor path', () => {
     const path = shapeToPath(base());
     expect(path.kind).toBe('path');
