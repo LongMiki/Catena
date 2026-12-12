@@ -34,7 +34,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: Browser end-to-end
         run: npx playwright test --workers=2
         env:
