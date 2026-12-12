@@ -1,7 +1,7 @@
 {
   "name": "catena-app",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Catena (纂) — Local-first spatial compilation and single-source publishing tool",
   "engines": {
@@ -29,6 +29,7 @@
     "html-to-image": "^1.11.13",
     "immer": "^10.1.1",
     "lucide-react": "^0.469.0",
+    "polygon-clipping": "^0.15.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zustand": "^5.0.2"

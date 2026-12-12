@@ -1024,7 +1024,7 @@ function CanvasSurface() {
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={canvasNodeTypes} edgeTypes={edgeTypes}
           defaultViewport={savedView} panOnScroll zoomOnScroll={false} zoomOnPinch
           onMoveEnd={(_, view) => { if (!focus) try { localStorage.setItem('catena.viewport.' + project.id, JSON.stringify(view)); } catch { /* Optional preference */ } }}
-          fitView={fitOnMount} fitViewOptions={{ padding: 0.18, maxZoom: 1 }} minZoom={0.12} maxZoom={2.6}
+          fitView={fitOnMount} fitViewOptions={{ padding: 0.18, maxZoom: 1 }} minZoom={0.12} maxZoom={4}
           elevateNodesOnSelect={false} zoomOnDoubleClick={false} selectionKeyCode={null} multiSelectionKeyCode="Shift"
           selectionMode={SelectionMode.Partial} deleteKeyCode={null}
           selectionOnDrag={tool==='select'&&!spacePan}

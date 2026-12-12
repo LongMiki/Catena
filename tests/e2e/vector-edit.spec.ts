@@ -92,3 +92,96 @@ test('the pen closes a path by clicking back on the first node', async ({ page }
   const path = page.locator('.drawing-node svg g[opacity] path').first();
   await expect.poll(async () => (await path.getAttribute('d'))?.endsWith('Z')).toBe(true);
 });
+
+test('continues an open path from its endpoint', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('图形与组件', { exact: true }).click();
+  await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
+  const overlay = page.getByLabel('绘图区');
+  await overlay.click({ position: { x: 260, y: 320 } });
+  await overlay.click({ position: { x: 340, y: 360 } });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.drawing-node')).toHaveCount(1);
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: '钢笔路径', exact: true }).click();
+  await page.getByRole('button', { name: '继续路径', exact: true }).click();
+  await overlay.click({ position: { x: 420, y: 310 } });
+  await page.keyboard.press('Enter');
+  await page.locator('.drawing-node').dblclick();
+  await expect(page.locator('.vector-anchor')).toHaveCount(3);
+});
+
+test('marquee selects anchors inside the drag rectangle', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  const box = (await page.locator('.drawing-node').boundingBox())!;
+  await page.mouse.move(box.x + 8, box.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 8, box.y + box.height - 8, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByTestId('vector-toolbar')).toContainText('4 选中');
+  await expect(page.locator('.vector-anchor[data-selected="true"]')).toHaveCount(4);
+});
+
+test('keyboard tab and arrow keys navigate and nudge anchors', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await page.locator('.vector-anchor').first().click();
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => page.locator('.vector-anchor[data-selected="true"]').getAttribute('data-index')).toBe('1');
+  const path = page.locator('.drawing-node svg g[opacity] path').first();
+  const before = await path.getAttribute('d');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => path.getAttribute('d')).not.toBe(before);
+});
+
+test('anchors stay selectable at 25% zoom', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  for (let index = 0; index < 8; index += 1) await page.getByRole('button', { name: '缩小' }).click();
+  const path = page.locator('.drawing-node svg g[opacity] path').first();
+  const before = await path.getAttribute('d');
+  const anchor = (await page.locator('.vector-anchor').first().boundingBox())!;
+  await page.mouse.move(anchor.x + anchor.width / 2, anchor.y + anchor.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(anchor.x + 20, anchor.y + 20, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => path.getAttribute('d')).not.toBe(before);
+});
+
+test('anchors stay selectable at 400% zoom', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('图形与组件', { exact: true }).click();
+  await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
+  await page.getByLabel('绘图区').click({ position: { x: 426, y: 348 } });
+  await page.locator('.drawing-node').dblclick();
+  for (let index = 0; index < 14; index += 1) await page.getByRole('button', { name: '放大' }).click();
+  const path = page.locator('.drawing-node svg g[opacity] path').first();
+  const before = await path.getAttribute('d');
+  const anchor = (await page.locator('.vector-anchor').first().boundingBox())!;
+  await page.mouse.move(anchor.x + anchor.width / 2, anchor.y + anchor.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(anchor.x + 30, anchor.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => path.getAttribute('d')).not.toBe(before);
+});
+
+test('shift constrains a pen segment to 45 degrees', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('图形与组件', { exact: true }).click();
+  await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
+  const overlay = page.getByLabel('绘图区');
+  await overlay.click({ position: { x: 280, y: 340 } });
+  await page.keyboard.down('Shift');
+  await overlay.click({ position: { x: 420, y: 480 } });
+  await page.keyboard.up('Shift');
+  await page.keyboard.press('Enter');
+  await page.locator('.drawing-node').dblclick();
+  const d = (await page.locator('.drawing-node svg g[opacity] path').first().getAttribute('d'))!;
+  const end = [...d.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)(?=\s|$)/g)];
+  const startX = Number(end[0][1]), startY = Number(end[0][2]);
+  const endX = Number(end.at(-1)![1]), endY = Number(end.at(-1)![2]);
+  expect(Math.abs(Math.abs(endX - startX) - Math.abs(endY - startY))).toBeLessThan(3);
+});
