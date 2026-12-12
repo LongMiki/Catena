@@ -1,3 +1,4 @@
+import polygonClipping from 'polygon-clipping';
 import { newDrawing, type Anchor, type Drawing, type Point } from './drawings';
 
 interface SubPath { points: Anchor[]; closed: boolean }
@@ -144,7 +145,8 @@ function gradientMap(doc: Document): Map<string, Gradient> {
     map.set(node.id, {
       type: node.tagName === 'radialGradient' ? 'radial' : 'linear',
       from: stops[0], to: stops.at(-1) ?? stops[0],
-      angle: Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI
+      angle: Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI +
+        (Number(/rotate\(\s*([-+]?\d*\.?\d+)/.exec(node.getAttribute('gradientTransform') ?? '')?.[1]) || 0)
     });
   }
   return map;
@@ -218,7 +220,7 @@ function styleSheet(doc: Document) {
 }
 function resolveStyle(element: Element, css: Map<string, Record<string, string>>, inherited: Record<string, string> = {}): Record<string, string> {
   const output = { ...inherited };
-  for (const name of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity']) {
+  for (const name of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'clip-path']) {
     const value = element.getAttribute(name);
     if (value !== null) output[name] = value;
   }
@@ -247,10 +249,87 @@ function shapePath(x: number, y: number, w: number, h: number): SubPath {
 
 export interface SvgImportOptions { origin: Point; maxWidth?: number }
 
+type Ring = Array<[number, number]>;
+function closedRing(points: Array<[number, number]>): Ring {
+  return points.length > 2 && (points[0][0] !== points.at(-1)![0] || points[0][1] !== points.at(-1)![1])
+    ? [...points, [...points[0]] as [number, number]] : points;
+}
+function elementRings(element: Element, matrix: Matrix): Ring[] {
+  const tag = element.tagName;
+  if (tag === 'path') {
+    return parsePathData(element.getAttribute('d') ?? '').map((subpath) => {
+      const points = subpath.points.map((point) => applyPoint(matrix, point.x, point.y));
+      return closedRing(points);
+    });
+  }
+  if (tag === 'rect') {
+    const x = parseNumber(element.getAttribute('x')), y = parseNumber(element.getAttribute('y'));
+    const w = parseNumber(element.getAttribute('width'), 1), h = parseNumber(element.getAttribute('height'), 1);
+    return [closedRing([[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => applyPoint(matrix, px, py)))];
+  }
+  const cx = parseNumber(element.getAttribute('cx')), cy = parseNumber(element.getAttribute('cy'));
+  const rx = parseNumber(element.getAttribute('rx'), parseNumber(element.getAttribute('r'), 1));
+  const ry = parseNumber(element.getAttribute('ry'), parseNumber(element.getAttribute('r'), 1));
+  return [closedRing(Array.from({ length: 24 }, (_, index) => {
+    const angle = index / 24 * Math.PI * 2;
+    return applyPoint(matrix, cx + rx * Math.cos(angle), cy + ry * Math.sin(angle));
+  }))];
+}
+function clipMap(doc: Document): Map<string, Ring[]> {
+  const map = new Map<string, Ring[]>();
+  for (const clip of Array.from(doc.querySelectorAll('clipPath'))) {
+    const rings = Array.from(clip.querySelectorAll('path,rect,circle,ellipse')).flatMap((element) =>
+      elementRings(element, elementMatrix(element)));
+    if (rings.length) map.set(clip.id, rings);
+  }
+  return map;
+}
+function rawRing(item: { kind: Drawing['kind']; x: number; y: number; w: number; h: number; points?: Anchor[]; subpaths?: Anchor[][] }): Ring[] {
+  if (item.points) {
+    return [item.points, ...(item.subpaths ?? [])].map((loop) => closedRing(loop.map((point) => [point.x, point.y] as [number, number])));
+  }
+  if (item.kind === 'ellipse') {
+    return [closedRing(Array.from({ length: 24 }, (_, index) => {
+      const angle = index / 24 * Math.PI * 2;
+      return [item.x + item.w / 2 + item.w / 2 * Math.cos(angle), item.y + item.h / 2 + item.h / 2 * Math.sin(angle)] as [number, number];
+    }))];
+  }
+  return [closedRing([[item.x, item.y], [item.x + item.w, item.y], [item.x + item.w, item.y + item.h], [item.x, item.y + item.h]])];
+}
+
+function expandUses(doc: Document) {
+  const byId = new Map(Array.from(doc.querySelectorAll('[id]')).map((node) => [node.id, node]));
+  for (const use of Array.from(doc.querySelectorAll('use'))) {
+    if (use.closest('defs')) continue;
+    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+    const referenced = href.startsWith('#') ? byId.get(href.slice(1)) : undefined;
+    if (!referenced) continue;
+    const clone = referenced.cloneNode(true) as Element;
+    if (clone.tagName === 'symbol') {
+      const group = doc.createElementNS(clone.namespaceURI, 'g');
+      while (clone.firstChild) group.appendChild(clone.firstChild);
+      clone.replaceWith(group);
+      use.replaceWith(group);
+      continue;
+    }
+    clone.removeAttribute('id');
+    const x = parseNumber(use.getAttribute('x')), y = parseNumber(use.getAttribute('y'));
+    const transforms = [x || y ? `translate(${x} ${y})` : '', use.getAttribute('transform') ?? '', clone.getAttribute('transform') ?? ''].filter(Boolean).join(' ');
+    if (transforms) clone.setAttribute('transform', transforms);
+    for (const name of ['fill', 'stroke', 'stroke-width', 'class', 'style', 'opacity']) {
+      const value = use.getAttribute(name);
+      if (value !== null) clone.setAttribute(name, value);
+    }
+    use.replaceWith(clone);
+  }
+}
+
 export function parseSvgDrawings(source: string, options: SvgImportOptions): Drawing[] {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   if (doc.querySelector('parsererror')) throw new Error('SVG 解析失败');
+  expandUses(doc);
   const gradients = gradientMap(doc);
+  const clips = clipMap(doc);
   const css = styleSheet(doc);
   const styleCache = new WeakMap<Element, Record<string, string>>();
   const styleFor = (element: Element): Record<string, string> => {
@@ -261,7 +340,7 @@ export function parseSvgDrawings(source: string, options: SvgImportOptions): Dra
     styleCache.set(element, style);
     return style;
   };
-  interface Raw { kind: Drawing['kind']; x: number; y: number; w: number; h: number; points?: Anchor[]; subpaths?: Anchor[][]; closed?: boolean; radii?: [number, number, number, number]; fill: string; fillType?: Drawing['fillType']; from?: string; to?: string; angle?: number; stroke: string; weight: number; dashed: boolean; opacity: number }
+  interface Raw { kind: Drawing['kind']; x: number; y: number; w: number; h: number; points?: Anchor[]; subpaths?: Anchor[][]; closed?: boolean; radii?: [number, number, number, number]; fill: string; fillType?: Drawing['fillType']; from?: string; to?: string; angle?: number; stroke: string; weight: number; dashed: boolean; opacity: number; clip?: string }
   const raw: Raw[] = [];
   const pushPath = (subpaths: SubPath[], base: Omit<Raw, 'kind' | 'x' | 'y' | 'w' | 'h' | 'points' | 'subpaths' | 'closed'>) => {
     if (!subpaths.length) return;
@@ -285,7 +364,8 @@ export function parseSvgDrawings(source: string, options: SvgImportOptions): Dra
       fill, stroke, weight: strokeValue ? Math.max(0, weight) : 0,
       dashed: Boolean(read('stroke-dasharray')),
       opacity: Math.max(0, Math.min(1, parseNumber(read('opacity'), 1))),
-      fillType: gradient?.type, from: gradient?.from, to: gradient?.to, angle: gradient?.angle ?? 0
+      fillType: gradient?.type, from: gradient?.from, to: gradient?.to, angle: gradient?.angle ?? 0,
+      clip: /url\(#([\w-]+)\)/.exec(read('clip-path') ?? '')?.[1]
     };
     const matrix = elementMatrix(element);
     const transformed = !identity(matrix);
@@ -314,6 +394,30 @@ export function parseSvgDrawings(source: string, options: SvgImportOptions): Dra
       } else raw.push({ ...base, kind: 'ellipse', x: cx - rx, y: cy - ry, w: Math.max(1, rx * 2), h: Math.max(1, ry * 2) });
     }
   }
+  const clipped: Raw[] = [];
+  for (const item of raw) {
+    const clipRings = item.clip ? clips.get(item.clip) : undefined;
+    if (!clipRings?.length) { clipped.push(item); continue; }
+    try {
+      const result = polygonClipping.intersection(
+        rawRing(item)[0] as never,
+        ...clipRings.map((ring) => [ring] as never)
+      ) as unknown as number[][][][];
+      if (!result.length) continue;
+      const rings = result.flatMap((polygon) => polygon);
+      const outer = rings[0];
+      const all = rings.flat();
+      const xs = all.map(([x]) => x), ys = all.map(([, y]) => y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const toAnchors = (ring: number[][]) => closedRing(ring.map(([x, y]) => [x, y] as [number, number]))
+        .slice(0, -1).map(([x, y]) => ({ x, y, dx: 0, dy: 0 }));
+      clipped.push({ ...item, kind: 'path', x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY),
+        points: toAnchors(outer), subpaths: rings.slice(1).map(toAnchors), closed: true, radii: undefined });
+    } catch {
+      clipped.push(item);
+    }
+  }
+  raw.splice(0, raw.length, ...clipped);
   if (!raw.length) throw new Error('SVG 里没有可编辑的 path/rect/ellipse');
   const minX = Math.min(...raw.map((item) => item.x)), minY = Math.min(...raw.map((item) => item.y));
   const maxX = Math.max(...raw.map((item) => item.x + item.w));

@@ -2,6 +2,14 @@
 
 所有值得注意的变更都记在这里。版本号遵循 SemVer。
 
+## 1.6.0 — 2026-12-12
+
+- SVG 导入支持 <use>/symbol、gradientTransform 旋转、clipPath 多边形裁剪。
+- 布尔 2000+ 基准：2000+2000 81ms、4000+4000 97ms；确认保留为保护。
+- 发布 E2E：导入 SVG 路径 → 混合选区 → 研究图批准 → 冻结 V1 → HTML 含 PNG 研究图。
+- 真机清单 docs/32；模拟 iPad/Android 仅覆盖 24px + pen，仍无真机、双指、压感。
+- 54 条单测、113 条 E2E。
+
 ## 1.5.0 — 2026-12-12
 
 - SVG 可编辑导入支持祖先 translate/scale/rotate/matrix、嵌套 <g>、CSS class 与继承样式。

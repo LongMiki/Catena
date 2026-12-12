@@ -420,3 +420,21 @@ test('imports nested groups, transforms and CSS classes', async ({ page }) => {
   await page.locator('.catena-left-sidebar').getByRole('button', { name: 'nested 1', exact: true }).click();
   await expect(page.getByRole('complementary', { name: '图形属性' }).locator('input[type="color"]').first()).toHaveValue('#ab1234');
 });
+
+test('resolves use, gradientTransform and clipPath on import', async ({ page }) => {
+  await page.goto('/');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+    <defs>
+      <linearGradient id="g" gradientTransform="rotate(90)"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>
+      <rect id="tile" width="24" height="18" fill="#efe4c9" stroke="#45463e"/>
+      <clipPath id="clip"><circle cx="60" cy="40" r="24"/></clipPath>
+    </defs>
+    <use href="#tile" x="8" y="8"/>
+    <rect x="30" y="12" width="60" height="50" fill="url(#g)" clip-path="url(#clip)"/>
+  </svg>`;
+  // @ts-expect-error Node's Buffer exists in the Playwright runner.
+  await page.getByTestId('svg-vector-input').setInputFiles({ name: 'use-clip.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  await expect(page.locator('.drawing-node')).toHaveCount(2);
+  await expect(page.locator('.drawing-node svg linearGradient')).toHaveCount(1);
+  await expect(page.locator('.drawing-node[data-kind="path"]')).toHaveCount(1);
+});

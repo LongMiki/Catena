@@ -161,3 +161,23 @@ test('storage failure offers an emergency private JSON when IndexedDB is unavail
   expect(await downloadText(download)).toContain('PRIVATE-TEST');
   await expect(page.locator('.catena-storage-notice')).toContainText('JSON 不含附件二进制');
 });
+
+test('an imported SVG path can be approved and frozen into the offline HTML figure', async ({ page }) => {
+  await page.goto('/');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><path d="M0 0 H80 V50 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
+  // @ts-expect-error Node's Buffer exists in the Playwright runner.
+  await page.getByTestId('svg-vector-input').setInputFiles({ name: 'imported-figure.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  const layers = page.getByRole('complementary', { name: '画布侧栏' });
+  await layers.getByRole('button', { name: '汇报中的重复整理', exact: true }).click();
+  await layers.getByRole('button', { name: 'imported-figure', exact: true }).click({ modifiers: ['Shift'] });
+  await page.getByRole('complementary', { name: '混合选区' }).getByTestId('projection-add').click();
+  await page.getByRole('button', { name: '预览与发布', exact: true }).click();
+  await page.getByRole('checkbox', { name: /imported-figure/ }).check();
+  await approveRequired(page);
+  await page.getByRole('button', { name: '确认并冻结发布' }).click();
+  await expect(page.getByText('已冻结 V1')).toBeVisible();
+  const [htmlFile] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下载 HTML', exact: true }).click()]);
+  const html = await downloadText(htmlFile);
+  expect(html).toContain('data:image/png;base64,');
+  expect(html).not.toContain('PRIVATE-TEST');
+});
