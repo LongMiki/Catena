@@ -339,10 +339,18 @@ function expandUses(doc: Document) {
         const width = parseNumber(use.getAttribute('width'), parseNumber(referenced.getAttribute('width'), box[2] ?? 0));
         const height = parseNumber(use.getAttribute('height'), parseNumber(referenced.getAttribute('height'), box[3] ?? 0));
         if (box.length === 4 && box[2] > 0 && box[3] > 0 && width > 0 && height > 0) {
-          const scale = Math.min(width / box[2], height / box[3]);
-          const tx = (width - box[2] * scale) / 2 - box[0] * scale;
-          const ty = (height - box[3] * scale) / 2 - box[1] * scale;
-          group.setAttribute('transform', `translate(${x + tx} ${y + ty}) scale(${scale}) ${use.getAttribute('transform') ?? ''}`);
+          const preserve = referenced.getAttribute('preserveAspectRatio') ?? 'xMidYMid meet';
+          const slice = preserve.includes('slice');
+          const none = preserve.includes('none');
+          const scaleX = width / box[2], scaleY = height / box[3];
+          if (none) {
+            group.setAttribute('transform', `translate(${x - box[0] * scaleX} ${y - box[1] * scaleY}) scale(${scaleX} ${scaleY})`);
+          } else {
+            const scale = slice ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+            const tx = (width - box[2] * scale) / 2 - box[0] * scale;
+            const ty = (height - box[3] * scale) / 2 - box[1] * scale;
+            group.setAttribute('transform', `translate(${x + tx} ${y + ty}) scale(${scale}) ${use.getAttribute('transform') ?? ''}`);
+          }
         } else {
           group.setAttribute('transform', `translate(${x} ${y}) ${use.getAttribute('transform') ?? ''}`);
         }

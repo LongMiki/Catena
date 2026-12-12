@@ -39,6 +39,8 @@ jobs:
         run: npx playwright test --workers=2
         env:
           CATENA_NEW_DIST: dist
+      - name: Compare device publish screenshots
+        run: node scripts/compare-publish-screenshots.mjs
       - name: Upload Playwright results on failure
         if: failure()
         uses: actions/upload-artifact@v4

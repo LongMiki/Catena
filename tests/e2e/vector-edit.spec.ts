@@ -441,7 +441,7 @@ test('resolves use, gradientTransform and clipPath on import', async ({ page }) 
 
 test('symbol viewBox scales through use and cyclic use is rejected', async ({ page }) => {
   await page.goto('/');
-  const symbol = `<svg xmlns="http://www.w3.org/2000/svg"><defs><symbol id="s" viewBox="0 0 10 5"><rect width="10" height="5" fill="#efe4c9" stroke="#45463e"/></symbol></defs><use href="#s" width="40" height="20"/></svg>`;
+  const symbol = `<svg xmlns="http://www.w3.org/2000/svg"><defs><symbol id="s" viewBox="0 0 10 5" preserveAspectRatio="xMidYMid slice"><rect width="10" height="5" fill="#efe4c9" stroke="#45463e"/></symbol></defs><use href="#s" width="40" height="10"/></svg>`;
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'symbol.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(symbol) });
   await expect(page.locator('.drawing-node')).toHaveCount(1);

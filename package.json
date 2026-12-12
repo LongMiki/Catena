@@ -1,7 +1,7 @@
 {
   "name": "catena-app",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "type": "module",
   "description": "Catena (纂) — Local-first spatial compilation and single-source publishing tool",
   "engines": {
@@ -21,7 +21,8 @@
     "sim:lowend": "node scripts/simulate-lowend-session.mjs",
     "deploy": "node scripts/deploy-pages.mjs",
     "bench:vector-ui": "node scripts/bench-vector-ui.mjs",
-    "bench:boolean-ui": "node scripts/bench-boolean-ui.mjs"
+    "bench:boolean-ui": "node scripts/bench-boolean-ui.mjs",
+    "compare:device-screens": "node scripts/compare-publish-screenshots.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.4.0",
@@ -44,6 +45,8 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^26.0.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
     "vitest": "^5.1.2"

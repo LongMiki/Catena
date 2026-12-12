@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2.6, browserName: 'chromium' });
+test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, browserName: 'chromium' });
 
 test('Android viewport (simulated): stylus, 24px target and pinch', async ({ page, context }) => {
   await page.goto('/');
@@ -28,8 +28,8 @@ test('Android viewport (simulated): stylus, 24px target and pinch', async ({ pag
   await expect.poll(async () => zoom.innerText()).not.toBe(before);
 });
 
-test('Android publish screenshot regression', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 800, height: 915 });
+test('Android publish screenshot regression', async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 900 });
   await page.goto('/');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="55"><path d="M0 0 H90 V55 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
@@ -51,5 +51,5 @@ test('Android publish screenshot regression', async ({ page }, testInfo) => {
   for await (const chunk of stream!) html += decoder.decode(chunk, { stream: true });
   html += decoder.decode();
   expect(html).toContain('data:image/png;base64,');
-  await page.screenshot({ path: testInfo.outputPath('android-publish.png'), fullPage: true });
+  await page.screenshot({ path: 'test-results/publish-android.png', fullPage: true });
 });

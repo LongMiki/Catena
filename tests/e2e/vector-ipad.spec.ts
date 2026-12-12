@@ -31,7 +31,7 @@ test('Safari/iPad (WebKit simulated): 24px pen + pressure + gesture zoom', async
   await expect.poll(async () => zoom.innerText()).not.toBe(before);
 });
 
-test('iPad WebKit publish screenshot regression', async ({ page }, testInfo) => {
+test('iPad WebKit publish screenshot regression', async ({ page }) => {
   await page.goto('/');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="55"><path d="M0 0 H90 V55 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
@@ -53,5 +53,6 @@ test('iPad WebKit publish screenshot regression', async ({ page }, testInfo) => 
   for await (const chunk of stream!) html += decoder.decode(chunk, { stream: true });
   html += decoder.decode();
   expect(html).toContain('data:image/png;base64,');
-  await page.screenshot({ path: testInfo.outputPath('ipad-publish.png'), fullPage: true });
+  await page.setViewportSize({ width: 834, height: 900 });
+  await page.screenshot({ path: 'test-results/publish-ipad.png', fullPage: true });
 });

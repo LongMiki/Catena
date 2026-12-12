@@ -458,6 +458,7 @@ export function useDrawingStudio() {
   const [modifiers,setModifiers]=useState({shift:false,center:false});
   const [error,setError]=useState('');
   const [booleanPending,setBooleanPending]=useState(false);
+  const [booleanProgress,setBooleanProgress]=useState(0);
   const booleanWorker=useRef<Worker|null>(null);
   const [templateName,setTemplateName]=useState('研究模板');
   const menu=useRef<HTMLDetailsElement>(null), input=useRef<HTMLInputElement>(null), overlay=useRef<SVGSVGElement>(null);
@@ -520,11 +521,12 @@ export function useDrawingStudio() {
       const [a,b]=closed;
       const ids=closed.map(d=>d.id);
       const worker=new Worker(new URL('../../engines/booleanWorker.ts',import.meta.url),{type:'module'});
-      booleanWorker.current?.terminate();booleanWorker.current=worker;setBooleanPending(true);
-      worker.onmessage=(event:MessageEvent<{ok:boolean;contours?:Array<Array<[number,number]>>;box?:{x:number;y:number;w:number;h:number};error?:string}>)=>{
-        worker.terminate();if(booleanWorker.current===worker)booleanWorker.current=null;
-        setBooleanPending(false);
+      booleanWorker.current?.terminate();booleanWorker.current=worker;setBooleanPending(true);setBooleanProgress(0);
+      worker.onmessage=(event:MessageEvent<{type?:'progress';percent?:number;phase?:string;ok?:boolean;contours?:Array<Array<[number,number]>>;box?:{x:number;y:number;w:number;h:number};error?:string}>)=>{
         const reply=event.data;
+        if(reply.type==='progress'){setBooleanProgress(reply.percent??0);return;}
+        worker.terminate();if(booleanWorker.current===worker)booleanWorker.current=null;
+        setBooleanPending(false);setBooleanProgress(0);
         if(!reply.ok||!reply.contours?.length||!reply.box){setError(reply.error??'布尔运算失败');return;}
         const box=reply.box;
         const toAnchors=(ring:Array<[number,number]>)=>ring.map(([x,y])=>({x:(x-box.x)*100/box.w,y:(y-box.y)*100/box.h,dx:0,dy:0}));
@@ -623,7 +625,7 @@ export function useDrawingStudio() {
   }
   const view=flow.getViewport();
   const preview=tool&&tool!=='path'&&down.current&&tip?drawingEndpoints(tool,down.current,tip,modifiers.shift,modifiers.center):null;
-  const layer=<>{booleanPending&&<div className="boolean-progress" role="status">布尔运算中…</div>}{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
+  const layer=<>{booleanPending&&<div className="boolean-progress" role="status">布尔运算中… {booleanProgress}%</div>}{tool&&<svg className="drawing-overlay" ref={overlay} aria-label="绘图区" onPointerDown={e=>{
     if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);down.current=point(e);setTip(down.current);
   }} onPointerMove={e=>{const raw=point(e);setTip(tool==='path'?snapPoint(raw,points.at(-1),e.shiftKey):raw);setModifiers({shift:e.shiftKey,center:e.altKey});}} onPointerCancel={()=>{down.current=null;setTip(null);}} onPointerUp={e=>{
     const a=down.current;if(!a)return;down.current=null;const raw=point(e);
