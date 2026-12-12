@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Drawing } from '../../src/engines/drawings';
 import { staticSvg } from '../../src/engines/drawings';
 import { drawingsToSvg } from '../../src/engines/drawingSvg';
+import { parsePathData } from '../../src/engines/svgImport';
 
 const base = (): Drawing => ({
   id: 'svg-1', kind: 'path', name: 'svg', x: 10, y: 20, w: 100, h: 60, rotation: 0,
@@ -43,5 +44,19 @@ describe('drawing SVG export', () => {
     const source = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="url(https://evil.test/x.svg)"/></svg>';
     const safe = staticSvg(source);
     expect(safe).not.toContain('evil.test');
+  });
+
+  it('parses cubic, quadratic and compound SVG paths into anchors', () => {
+    const cubic = parsePathData('M0 0 L10 0 C 12 0 14 2 14 6 Z');
+    expect(cubic).toHaveLength(1);
+    expect(cubic[0].closed).toBe(true);
+    expect(cubic[0].points).toHaveLength(3);
+    expect(cubic[0].points[1].dx).not.toBe(0);
+    const compound = parsePathData('M0 0 H10 V10 H0 Z M2 2 H4 V4 H2 Z');
+    expect(compound).toHaveLength(2);
+    expect(compound.every((path) => path.closed)).toBe(true);
+    const quad = parsePathData('M0 0 Q 5 10 10 0');
+    expect(quad[0].points).toHaveLength(2);
+    expect(quad[0].points[1].ix).not.toBe(0);
   });
 });

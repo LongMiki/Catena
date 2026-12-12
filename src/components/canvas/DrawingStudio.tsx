@@ -12,6 +12,7 @@ import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
 import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth } from '../../engines/vector';
 import { booleanContours, bounds, flattenDrawing, strokeOutlineContours, type BooleanOperation } from '../../engines/vectorKernel';
 import { drawingsToSvg } from '../../engines/drawingSvg';
+import { parseSvgDrawings } from '../../engines/svgImport';
 import { downloadProjectFile } from '../../engines/projectFiles';
 
 let pendingTextFocus:string|null=null;
@@ -458,6 +459,7 @@ export function useDrawingStudio() {
   const [error,setError]=useState('');
   const [templateName,setTemplateName]=useState('研究模板');
   const menu=useRef<HTMLDetailsElement>(null), input=useRef<HTMLInputElement>(null), overlay=useRef<SVGSVGElement>(null);
+  const vectorInput=useRef<HTMLInputElement>(null);
   const down=useRef<Point|null>(null);
   const cancel=()=>{setTool(null);setPoints([]);setTip(null);setContinueId(null);down.current=null;};
   const finishPath=()=>{
@@ -511,6 +513,8 @@ export function useDrawingStudio() {
       if(!p.operation)return;
       const closed=selected.filter(d=>d.kind==='path'&&d.closed&&!d.source).map(d=>resolvedDrawing(d,all));
       if(closed.length!==2)return;
+      const anchorCount=closed.reduce((total,drawing)=>total+drawing.points.length+(drawing.subpaths?.reduce((sum,loop)=>sum+loop.length,0)??0),0);
+      if(anchorCount>800&&!window.confirm(`布尔运算包含 ${anchorCount} 个锚点，可能耗时超过 200ms。继续？`))return;
       const [a,b]=closed;
       const result=booleanContours(flattenDrawing(a),flattenDrawing(b),p.operation);
       if(!result.length)return;
@@ -578,11 +582,24 @@ export function useDrawingStudio() {
       setError('');
     } catch(e){setError(e instanceof Error?e.message:'导入失败');}
   }
+  async function importVectorFile(file:File,pos:Point) {
+    const projectId=project.id;
+    try {
+      if(file.size>3*1024*1024)throw new Error('SVG 超过 3 MB');
+      const drawings=parseSvgDrawings(await file.text(),{origin:pos});
+      if(useCatenaStore.getState().project.id!==projectId)return;
+      dispatch('edit',{items:drawings.map((drawing,index)=>({...drawing,name:drawings.length===1?file.name.replace(/\.svg$/i,''):`${file.name.replace(/\.svg$/i,'')} ${index+1}`}))});
+      setError('');
+    } catch(e){setError(e instanceof Error?e.message:'SVG 导入失败');}
+  }
+
   const toolbar=<details ref={menu} className="drawing-menu"><summary><Shapes size={14} aria-hidden="true"/>图形与组件</summary><div>
     {Object.entries(drawingLabels).map(([kind,label])=>{const Icon=DRAWING_ICONS[kind as DrawingKind];return <button key={kind} onClick={()=>dispatch('tool',{kind:kind as DrawingKind})}><Icon size={13} aria-hidden="true"/>{label}</button>})}
     {(project.drawingTemplates??[]).map(t=><button key={t.id} onClick={()=>dispatch('insert',{name:t.id})}><LayoutTemplate size={13} aria-hidden="true"/>模板 · {t.name}</button>)}
     {all.filter(d=>d.master && (!d.assembly || all.find(o=>o.assembly===d.assembly)?.id===d.id)).map(d=><button key={d.id} onClick={()=>dispatch('instance',{name:d.id})}><Component size={13} aria-hidden="true"/>实例 · {d.name}{d.assembly?'（组合）':''}</button>)}
+    <button onClick={()=>vectorInput.current?.click()}><PenTool size={13} aria-hidden="true"/>导入 SVG（可编辑）</button>
     <input ref={input} hidden type="file" accept=".svg,image/svg+xml" onChange={e=>{const f=e.target.files?.[0];if(f)void importFile(f,center());e.target.value='';}}/>
+    <input ref={vectorInput} data-testid="svg-vector-input" hidden type="file" accept=".svg,image/svg+xml" onChange={e=>{const f=e.target.files?.[0];if(f)void importVectorFile(f,center());e.target.value='';}}/>
   </div></details>;
   function point(e:ReactPointer) {
     const p=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});

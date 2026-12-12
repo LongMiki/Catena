@@ -76,6 +76,31 @@ for (const count of [500, 1000]) {
     return performance.now() - started;
   }, id);
   console.log(`${count} anchors: solid paint ${solidMs.toFixed(1)}ms (baseline)`);
+  const fillFrames = await page.evaluate(async (drawingId) => {
+    const store = window.__CATENA_STORE__;
+    const drawing = store.getState().project.drawings.find((item) => item.id === drawingId);
+    const frames = [];
+    let last = performance.now();
+    let running = true;
+    const tick = (time) => {
+      frames.push(time - last);
+      last = time;
+      if (running) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    for (let index = 0; index < 20; index += 1) {
+      store.getState().editDrawings('fill-bench', [{
+        ...drawing,
+        fill: index % 2 ? '#336699' : '#efe4c9',
+        fillType: index % 2 ? 'linear' : 'solid'
+      }], []);
+      await new Promise((resolve) => setTimeout(resolve, 45));
+    }
+    running = false;
+    const sorted = frames.slice(2).sort((a, b) => a - b);
+    return sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
+  }, id);
+  console.log(`${count} anchors: fill frame p95 ${fillFrames.toFixed(1)}ms`);
   await page.evaluate(async (drawingId) => {
     window.__CATENA_STORE__.getState().editDrawings('cleanup', [], [drawingId]);
   }, id);

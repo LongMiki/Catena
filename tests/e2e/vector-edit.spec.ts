@@ -385,3 +385,23 @@ test('exports the selected figure as SVG', async ({ page }) => {
   expect(text).toContain('<linearGradient');
   expect(text).toContain('<path');
 });
+
+test('imports an SVG as editable rect, ellipse and compound path', async ({ page }) => {
+  await page.goto('/');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">
+    <defs><linearGradient id="g"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="30" rx="6" fill="url(#g)" stroke="#333333"/>
+    <ellipse cx="80" cy="24" rx="18" ry="12" fill="#efe4c9" stroke="#45463e"/>
+    <path d="M10 50 H50 V70 H10 Z M20 56 H40 V64 H20 Z" fill="#efe4c9" stroke="#45463e"/>
+  </svg>`;
+  // @ts-expect-error Node's Buffer exists in the Playwright runner.
+  await page.getByTestId('svg-vector-input').setInputFiles({ name: 'editable.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  await expect(page.locator('.drawing-node[data-kind="rect"]')).toHaveCount(1);
+  await expect(page.locator('.drawing-node[data-kind="ellipse"]')).toHaveCount(1);
+  await expect(page.locator('.drawing-node[data-kind="path"]')).toHaveCount(1);
+  await expect(page.locator('.drawing-node svg linearGradient')).toHaveCount(1);
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: 'editable 3', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: '图形属性' })).toContainText('复合路径');
+  await page.locator('.drawing-node[data-kind="path"]').dblclick();
+  await expect(page.locator('.vector-anchor').first()).toBeVisible();
+});
