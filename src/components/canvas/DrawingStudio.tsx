@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
 import { Circle, Component, Image, LayoutTemplate, Minus, MoveUpRight, PenTool, Shapes, Square, Type,
   type LucideIcon } from 'lucide-react';
 import { useReactFlow, useViewport, type Node, type NodeProps } from '@xyflow/react';
@@ -10,6 +10,7 @@ import { DraftField } from '../report/DraftField';
 import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
 import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
 import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth } from '../../engines/vector';
+import { booleanContours, bounds, flattenDrawing, type BooleanOperation } from '../../engines/vectorKernel';
 
 let pendingTextFocus:string|null=null;
 
@@ -18,7 +19,7 @@ const DRAWING_ICONS: Record<DrawingKind, LucideIcon> = {
 };
 
 export type ShapeNode = Node<{drawing:Drawing},'drawing'>;
-type Payload = ActionContext & {items?:Drawing[]; ids?:string[]; cardIds?:string[]; kind?:DrawingKind; name?:string};
+type Payload = ActionContext & {items?:Drawing[]; ids?:string[]; cardIds?:string[]; kind?:DrawingKind; name?:string; operation?:BooleanOperation};
 const dispatch = (id:string,details:Payload={})=>ACTION_REGISTRY.execute('drawing.'+id,useCatenaStore.getState(),details);
 const anchor=(p:Point):Anchor=>({...p,dx:0,dy:0});
 function fitted(kind:DrawingKind,points:Anchor[]) {
@@ -27,17 +28,48 @@ function fitted(kind:DrawingKind,points:Anchor[]) {
   return {...newDrawing(kind,{x,y}),w,h,points:points.map(p=>({...p,x:(p.x-x)*100/w,y:(p.y-y)*100/h,dx:p.dx*100/w,dy:p.dy*100/h,
     ix:p.ix===undefined?undefined:p.ix*100/w,iy:p.iy===undefined?undefined:p.iy*100/h}))};
 }
-function Graphic({d}:{d:Drawing}) {
-  const props={stroke:d.stroke,strokeWidth:d.weight,fill:d.fill,strokeDasharray:d.dashed?'6 4':undefined};
-  if(d.kind==='rect') return <rect width={d.w} height={d.h} rx={d.radius} {...props}/>;
-  if(d.kind==='ellipse') return <ellipse cx={d.w/2} cy={d.h/2} rx={d.w/2} ry={d.h/2} {...props}/>;
+function roundedRectPath(w:number,h:number,radii:[number,number,number,number]) {
+  const [tl,tr,br,bl]=radii.map(r=>Math.max(0,Math.min(r,Math.min(w,h)/2))) as [number,number,number,number];
+  return `M ${tl} 0 H ${w-tr} A ${tr} ${tr} 0 0 1 ${w} ${tr} V ${h-br} A ${br} ${br} 0 0 1 ${w-br} ${h} H ${bl} A ${bl} ${bl} 0 0 1 0 ${h-bl} V ${tl} A ${tl} ${tl} 0 0 1 ${tl} 0 Z`;
+}
+function ellipseArc(d:Drawing,start:number,end:number) {
+  const rx=d.w/2,ry=d.h/2,cx=rx,cy=ry;
+  const a1=start*Math.PI/180,a2=end*Math.PI/180;
+  const sx=cx+rx*Math.cos(a1),sy=cy+ry*Math.sin(a1);
+  const ex=cx+rx*Math.cos(a2),ey=cy+ry*Math.sin(a2);
+  const large=Math.abs(end-start)>180?1:0,sweep=end>start?1:0;
+  return {
+    arc:`M ${sx} ${sy} A ${rx} ${ry} 0 ${large} ${sweep} ${ex} ${ey}`,
+    pie:`M ${cx} ${cy} L ${sx} ${sy} A ${rx} ${ry} 0 ${large} ${sweep} ${ex} ${ey} Z`
+  };
+}
+function Graphic({d,gradientId}:{d:Drawing;gradientId?:string}) {
+  const fill=d.fillType&&d.fillType!=='solid'&&gradientId?`url(#${gradientId})`:d.fill;
+  const props={stroke:d.stroke,strokeWidth:d.weight,fill,strokeDasharray:d.dashed?'6 4':undefined};
+  const lineProps={stroke:d.stroke,strokeWidth:d.weight,fill:'none',strokeDasharray:d.dashed?'6 4':undefined};
+  if(d.kind==='rect') {
+    const radii=d.radii;
+    if(radii&&radii.some(radius=>radius>0))return <path {...props} d={roundedRectPath(d.w,d.h,radii)}/>;
+    return <rect width={d.w} height={d.h} rx={d.radius} {...props}/>;
+  }
+  if(d.kind==='ellipse') {
+    const start=d.arcStart??0,end=d.arcEnd??360;
+    if(end-start>0.1&&Math.abs(end-start)<359.9){
+      const arc=ellipseArc(d,start,end);
+      return <g><path d={arc.pie} fill={fill} stroke="none"/><path d={arc.arc} {...lineProps}/></g>;
+    }
+    return <ellipse cx={d.w/2} cy={d.h/2} rx={d.w/2} ry={d.h/2} {...props}/>;
+  }
   if(d.kind==='svg') return <image width={d.w} height={d.h} href={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(d.svg)}/>;
   if(d.kind==='text') return <foreignObject width={d.w} height={d.h}>
     <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',color:d.stroke,fontWeight:d.bold?700:400,fontSize:d.fontSize,
       lineHeight:1.2,textAlign:d.align==='middle'?'center':d.align==='end'?'right':'left'}}>{d.text}</div></foreignObject>;
-  const points=d.points.map(p=>({x:p.x*d.w/100,y:p.y*d.h/100,dx:p.dx*d.w/100,dy:p.dy*d.h/100}));
+  const local=(loop:Anchor[])=>loop.map(p=>({x:p.x*d.w/100,y:p.y*d.h/100,dx:p.dx*d.w/100,dy:p.dy*d.h/100,
+    ix:p.ix===undefined?undefined:p.ix*d.w/100,iy:p.iy===undefined?undefined:p.iy*d.h/100}));
+  const points=local(d.points);
+  const loops=[d.points,...(d.subpaths??[])].map(local);
   const last=points.at(-1), previous=points.at(-2);
-  return <><path {...props} fill={d.closed?d.fill:'none'} d={pathData(points,d.closed)}/>
+  return <><path {...props} fillRule="evenodd" fill={d.closed?fill:'none'} d={loops.map((loop,index)=>pathData(loop,index===0?d.closed:true)).join(' ')}/>
     {d.kind==='arrow' && last && previous && <path transform={'translate('+last.x+' '+last.y+') rotate('+Math.atan2(last.y-previous.y,last.x-previous.x)*180/Math.PI+')'} d="M 0 0 L -12 -5 L -12 5 Z" fill={d.stroke}/>}</>;
 }
 export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
@@ -96,6 +128,8 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   },[selected,editing,d]);
   const svg=useRef<SVGSVGElement>(null);
   const {zoom}=useViewport();
+  const uid=useId().replace(/:/g,'');
+  const gradientId=`grad-${d.id}-${uid}`;
   const [nodeEdit,setNodeEdit]=useState(false);
   const [selectedNodes,setSelectedNodes]=useState<number[]>([]);
   const current=draft??d;
@@ -163,7 +197,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     if(!start||!point)return;
     const left=Math.min(start.x,point.px),right=Math.max(start.x,point.px);
     const top=Math.min(start.y,point.py),bottom=Math.max(start.y,point.py);
-    const pad=10/zoom;
+    const pad=32/zoom;
     const hits=current.points.flatMap((anchorPoint,index)=>{
       const x=anchorPoint.x*current.w/100,y=anchorPoint.y*current.h/100;
       return x>=left-pad&&x<=right+pad&&y>=top-pad&&y<=bottom+pad?[index]:[];
@@ -239,7 +273,16 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
       onPointerMove={ev=>{if(nodeDrag.current)updateNode(ev);}}
       onPointerUp={ev=>{if(nodeDrag.current)finishNode(ev);}}
       onPointerCancel={()=>{nodeDrag.current=null;setDraft(null);}}>
-      <g opacity={d.opacity}><Graphic d={current}/></g>
+      <g opacity={d.opacity}><defs>
+        {current.fillType==='linear'&&<linearGradient id={gradientId} gradientTransform={`rotate(${current.gradientAngle??0} .5 .5)`}>
+          <stop offset="0" stopColor={current.gradientFrom??current.fill}/>
+          <stop offset="1" stopColor={current.gradientTo??current.stroke}/>
+        </linearGradient>}
+        {current.fillType==='radial'&&<radialGradient id={gradientId}>
+          <stop offset="0" stopColor={current.gradientFrom??current.fill}/>
+          <stop offset="1" stopColor={current.gradientTo??current.stroke}/>
+        </radialGradient>}
+      </defs><Graphic d={current} gradientId={gradientId}/></g>
       {nodeEdit&&<rect className="vector-marquee-hit nodrag nopan" x={0} y={0} width={current.w} height={current.h} fill="transparent"
         onPointerDown={marqueeDown} onPointerMove={marqueeMove} onPointerUp={marqueeEnd}
         onPointerCancel={()=>{setMarquee(null);marqueeStart.current=null;}}/>}
@@ -257,6 +300,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
             <circle className="vector-handle" data-handle="in" cx={ix} cy={iy} r={3.5/zoom} fill="#527363" onPointerDown={ev=>startNode(ev,i,'in')}/>
             <circle className="vector-handle" data-handle="out" cx={ox} cy={oy} r={3.5/zoom} fill="#527363" onPointerDown={ev=>startNode(ev,i,'out')}/>
           </>}
+          <circle className="vector-anchor-hit" cx={x} cy={y} r={12/zoom} fill="transparent" onPointerDown={ev=>startNode(ev,i)}/>
           <circle className="vector-anchor" data-index={i} data-smooth={isSmooth(p)} data-selected={active}
             cx={x} cy={y} r={(active?5.5:4.5)/zoom} fill={active?'#7a3b2e':'white'} stroke="#7a3b2e" strokeWidth={1.5/zoom}
             onPointerDown={ev=>startNode(ev,i)}/>
@@ -279,6 +323,12 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
       onLostPointerCapture={stopTransform} onPointerCancel={stopTransform}/>)}
     {nodeEdit&&<div className="vector-toolbar nodrag nopan" data-testid="vector-toolbar" onPointerDown={ev=>ev.stopPropagation()}>
       <span>{current.points.length} 节点 · {selectedNodes.length} 选中</span>
+      {selectedNodes.length===1&&current.points[selectedNodes[0]]&&<>
+        <VecNumber label="锚点 X" value={current.points[selectedNodes[0]].x}
+          onCommit={value=>dispatch('edit',{items:[{...current,points:current.points.map((anchorItem,index)=>index===selectedNodes[0]?{...anchorItem,x:value}:anchorItem)}]})}/>
+        <VecNumber label="锚点 Y" value={current.points[selectedNodes[0]].y}
+          onCommit={value=>dispatch('edit',{items:[{...current,points:current.points.map((anchorItem,index)=>index===selectedNodes[0]?{...anchorItem,y:value}:anchorItem)}]})}/>
+      </>}
       <button data-testid="vector-smooth" disabled={!selectedNodes.length} onClick={()=>applyToSelected(smoothAnchor)}>平滑</button>
       <button data-testid="vector-corner" disabled={!selectedNodes.length} onClick={()=>applyToSelected(cornerAnchor)}>角点</button>
       <button data-testid="vector-close" aria-pressed={current.closed} onClick={()=>dispatch('edit',{items:[{...current,closed:!current.closed}]})}>{current.closed?'断开':'闭合'}</button>
@@ -289,6 +339,20 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
       <button data-testid="vector-done" onClick={exitNodes}>完成</button>
     </div>}
   </div></>;
+}
+
+function VecNumber({label,value,onCommit}:{label:string;value:number;onCommit:(value:number)=>void}) {
+  const [draft,setDraft]=useState(value.toFixed(1));
+  useEffect(()=>setDraft(value.toFixed(1)),[value]);
+  const commit=()=>{
+    const next=Number(draft);
+    if(Number.isFinite(next)&&next!==value)onCommit(Math.max(-1000,Math.min(1000,next)));
+    else setDraft(value.toFixed(1));
+  };
+  return <label className="vector-xy">{label.endsWith('X')?'X':'Y'}
+    <input aria-label={label} value={draft} onChange={event=>setDraft(event.target.value)} onBlur={commit}
+      onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setDraft(value.toFixed(1));event.currentTarget.blur();}}}/>
+  </label>;
 }
 
 export function useDrawingStudio() {
@@ -354,6 +418,20 @@ export function useDrawingStudio() {
     command('remove','移除图形',(s)=>s.editDrawings('移除图形',[],s.selection.drawingIds)),
     command('finish','完成路径',finishPath),command('cancel','取消绘制',cancel),
     command('continue','继续路径',()=>startContinue()),
+    command('boolean','布尔运算',(s,p)=>{
+      if(!p.operation)return;
+      const closed=selected.filter(d=>d.kind==='path'&&d.closed&&!d.source).map(d=>resolvedDrawing(d,all));
+      if(closed.length!==2)return;
+      const [a,b]=closed;
+      const result=booleanContours(flattenDrawing(a),flattenDrawing(b),p.operation);
+      if(!result.length)return;
+      const box=bounds(result);
+      const toAnchors=(ring:Array<[number,number]>)=>ring.map(([x,y])=>({x:(x-box.x)*100/box.w,y:(y-box.y)*100/box.h,dx:0,dy:0}));
+      const shape={...newDrawing('path',{x:box.x,y:box.y}),w:box.w,h:box.h,closed:true,
+        fill:a.fill,stroke:a.stroke,weight:a.weight,dashed:a.dashed,opacity:a.opacity,fillType:a.fillType,
+        gradientFrom:a.gradientFrom,gradientTo:a.gradientTo,gradientAngle:a.gradientAngle};
+      s.editDrawings('布尔运算',[{...shape,points:toAnchors(result[0]),subpaths:result.slice(1).map(toAnchors)}],closed.map(d=>d.id));
+    }),
     command('template','保存图形模板',(s,p)=>{if(selected.length && p.name?.trim())s.editDrawings('保存图形模板',[],[],{id:crypto.randomUUID(),name:p.name.trim(),items:selected.map(d=>({...resolvedDrawing(d,all),master:false,source:undefined,assembly:undefined,instanceSet:undefined}))});}),
     command('insert','插入模板',(s,p)=>{const t=s.project.drawingTemplates?.find(t=>t.id===p.name);if(!t)return;
       const pos=center(),x=Math.min(...t.items.map(d=>d.x)),y=Math.min(...t.items.map(d=>d.y));
@@ -456,14 +534,42 @@ export function useDrawingStudio() {
       {item.source?<><button onClick={()=>dispatch('select',{ids:[item.source!]})}>编辑主组件</button><button onClick={()=>dispatch('detach')}>解除实例联动</button></>:<>
         {numeric('w','宽度',1)}{numeric('h','高度',1)}{numeric('rotation','旋转角度')}{numeric('opacity','不透明度',0,1)}
         {(item.kind==='rect'||item.kind==='ellipse'||(item.kind==='path'&&item.closed))&&<label>填充<input type="color" value={item.fill} onChange={e=>update({fill:e.target.value})}/></label>}
+        {(item.kind==='rect'||item.kind==='ellipse'||(item.kind==='path'&&item.closed))&&<>
+          <label>填充类型<select aria-label="填充类型" value={item.fillType??'solid'} onChange={e=>update({fillType:e.target.value as Drawing['fillType']})}>
+            <option value="solid">纯色</option><option value="linear">线性渐变</option><option value="radial">径向渐变</option>
+          </select></label>
+          {item.fillType&&item.fillType!=='solid'&&<>
+            <label>渐变起点<input type="color" aria-label="渐变起点" value={item.gradientFrom??item.fill} onChange={e=>update({gradientFrom:e.target.value})}/></label>
+            <label>渐变终点<input type="color" aria-label="渐变终点" value={item.gradientTo??item.stroke} onChange={e=>update({gradientTo:e.target.value})}/></label>
+            {item.fillType==='linear'&&<DraftField label="渐变角度" value={String(item.gradientAngle??0)} onCommit={value=>{
+              const n=Number(value);if(Number.isFinite(n))update({gradientAngle:n});
+            }}/>}
+          </>}
+        </>}
         {item.kind!=='svg'&&<label>{item.kind==='text'?'文字颜色':'描边颜色'}<input type="color" value={item.stroke} onChange={e=>update({stroke:e.target.value})}/></label>}
         {item.kind!=='svg'&&item.kind!=='text'&&<>{numeric('weight','线宽',0,100)}<label><input type="checkbox" checked={item.dashed} onChange={e=>update({dashed:e.target.checked})}/>虚线</label></>}
-        {item.kind==='rect'&&numeric('radius','圆角',0)}
+        {item.kind==='rect'&&<div className="vector-corners">{[0,1,2,3].map(index=>
+          <DraftField key={index} label={`圆角 ${index+1}`} value={String(item.radii?.[index]??0)} onCommit={value=>{
+            const n=Number(value);if(!Number.isFinite(n))return;
+            const radii=[...(item.radii??[0,0,0,0])] as [number,number,number,number];
+            radii[index]=Math.max(0,n);update({radii});
+          }}/>
+        )}</div>}
+        {item.kind==='ellipse'&&<>
+          <DraftField label="弧起点" value={String(item.arcStart??0)} onCommit={value=>{
+            const n=Number(value);if(Number.isFinite(n))update({arcStart:Math.max(0,Math.min(360,n))});
+          }}/>
+          <DraftField label="弧终点" value={String(item.arcEnd??360)} onCommit={value=>{
+            const n=Number(value);if(Number.isFinite(n))update({arcEnd:Math.max(0,Math.min(360,n))});
+          }}/>
+        </>}
         {item.kind==='text'&&<><DraftField label="文字内容" multiline value={item.text} onCommit={text=>update({text})}/>{numeric('fontSize','字号',1,500)}
           <label><input type="checkbox" checked={item.bold} onChange={e=>update({bold:e.target.checked})}/>粗体</label>
           <select aria-label="文字对齐" value={item.align} onChange={e=>update({align:e.target.value as Drawing['align']})}><option value="start">左对齐</option><option value="middle">居中</option><option value="end">右对齐</option></select></>}
         {(item.kind==='line'||item.kind==='arrow')&&<button onClick={()=>update({kind:item.kind==='line'?'arrow':'line'})}>{item.kind==='line'?'添加箭头':'移除箭头'}</button>}
-        {item.kind==='path'&&<>{!item.closed&&<button onClick={()=>dispatch('continue')}>继续路径</button>}<label><input type="checkbox" checked={item.closed} onChange={e=>update({closed:e.target.checked})}/>闭合路径</label><p>拖动节点调整位置，Alt 拖动节点调整曲线手柄。</p>
+        {item.kind==='path'&&<>{!item.closed&&<button onClick={()=>dispatch('continue')}>继续路径</button>}<label><input type="checkbox" checked={item.closed} onChange={e=>update({closed:e.target.checked})}/>闭合路径</label>
+          {item.subpaths?.length?<p>复合路径 · {item.subpaths.length+1} 个轮廓（子轮廓暂不可单独编辑）</p>:null}
+          <p>拖动节点调整位置，Alt 拖动节点调整曲线手柄。</p>
           {item.points.map((p,i)=><div key={i}>节点 {i+1}
             <button disabled={!item.closed&&i===item.points.length-1} onClick={()=>{
               const next=item.points[(i+1)%item.points.length];
@@ -473,7 +579,12 @@ export function useDrawingStudio() {
             }}>插入节点</button>
             <button disabled={item.points.length<=2} onClick={()=>update({points:item.points.filter((_,j)=>j!==i)})}>删除节点</button></div>)}</>}
         <button onClick={()=>item.master?dispatch('instance',{name:item.id}):dispatch('master')}>{item.master?'创建实例':'设为主组件'}</button>
-      </>}</>:<><p>已选 {selected.length} 个图形</p>{selected.every(d=>!d.master&&!d.source)&&<button onClick={()=>dispatch('master')}>创建组合主组件</button>}
+      </>}</>:<><p>已选 {selected.length} 个图形</p>
+        {selected.length===2&&selected.every(d=>d.kind==='path'&&d.closed&&!d.source)&&<div className="boolean-actions">
+          {([['union','并'],['intersection','交'],['difference','差'],['xor','异或']] as const).map(([operation,label])=>
+            <button key={operation} onClick={()=>dispatch('boolean',{operation})}>{label}</button>)}
+        </div>}
+        {selected.every(d=>!d.master&&!d.source)&&<button onClick={()=>dispatch('master')}>创建组合主组件</button>}
         {selected[0]?.assembly&&selected.every(d=>d.assembly===selected[0].assembly)&&<button onClick={()=>dispatch('instance',{name:selected[0].id})}>创建组合实例</button>}</>}
     <label>模板名称<input value={templateName} onChange={e=>setTemplateName(e.target.value)}/></label><button onClick={()=>dispatch('template',{name:templateName})}>保存为模板</button>
     <button onClick={()=>dispatch('remove')}>删除所选图形</button>

@@ -117,9 +117,9 @@ test('marquee selects anchors inside the drag rectangle', async ({ page }) => {
   await rectTool(page);
   await enterNodes(page);
   const box = (await page.locator('.drawing-node').boundingBox())!;
-  await page.mouse.move(box.x + 8, box.y + 8);
+  await page.mouse.move(box.x + 30, box.y + 30);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width - 8, box.y + box.height - 8, { steps: 8 });
+  await page.mouse.move(box.x + box.width - 30, box.y + box.height - 30, { steps: 8 });
   await page.mouse.up();
   await expect(page.getByTestId('vector-toolbar')).toContainText('4 选中');
   await expect(page.locator('.vector-anchor[data-selected="true"]')).toHaveCount(4);
@@ -201,4 +201,108 @@ test('shift constrains a pen segment to 45 degrees', async ({ page }) => {
   const startX = Number(end[0][1]), startY = Number(end[0][2]);
   const endX = Number(end.at(-1)![1]), endY = Number(end.at(-1)![2]);
   expect(Math.abs(Math.abs(endX - startX) - Math.abs(endY - startY))).toBeLessThan(3);
+});
+
+test('anchor X/Y can be typed in the node toolbar', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await page.locator('.vector-anchor').first().click();
+  const x = page.getByLabel('锚点 X');
+  const path = page.locator('.drawing-node svg g[opacity] path').first();
+  const before = await path.getAttribute('d');
+  await x.fill('20');
+  await x.press('Enter');
+  await expect.poll(async () => path.getAttribute('d')).not.toBe(before);
+  await expect(x).toHaveValue('20.0');
+});
+
+test('rectangle corners accept four independent radii', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  const corner = page.getByRole('complementary', { name: '图形属性' }).getByLabel('圆角 1');
+  await corner.fill('24');
+  await corner.press('Tab');
+  const rounded = page.locator('.drawing-node svg g[opacity] path').first();
+  await expect(rounded).toHaveAttribute('d', /A 24 24/);
+});
+
+test('ellipse arc start and end render a pie slice', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('图形与组件', { exact: true }).click();
+  await page.locator('.drawing-menu').getByRole('button', { name: '椭圆', exact: true }).click();
+  await page.getByLabel('绘图区').click({ position: { x: 320, y: 300 } });
+  const panel = page.getByRole('complementary', { name: '图形属性' });
+  const start = panel.getByLabel('弧起点');
+  await start.fill('0');
+  await start.press('Tab');
+  const end = panel.getByLabel('弧终点');
+  await end.fill('180');
+  await end.press('Tab');
+  await expect(page.locator('.drawing-node svg g[opacity] path')).toHaveCount(2);
+});
+
+test('two closed paths can be unioned and a difference keeps a hole', async ({ page }) => {
+  await page.goto('/');
+  const make = async (x: number) => {
+    await page.getByText('图形与组件', { exact: true }).click();
+    await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
+    await page.getByLabel('绘图区').click({ position: { x, y: 300 } });
+    await page.locator('.drawing-node').last().dblclick();
+    await page.keyboard.press('Escape');
+  };
+  await make(260);
+  await make(320);
+  const side = page.locator('.catena-left-sidebar');
+  await side.getByRole('button', { name: '矩形', exact: true }).first().click();
+  await side.getByRole('button', { name: '矩形', exact: true }).nth(1).click({ modifiers: ['Shift'] });
+  await page.getByRole('button', { name: '并', exact: true }).click();
+  await expect(page.locator('.drawing-node')).toHaveCount(1);
+  await expect(page.locator('.drawing-node svg g[opacity] path').first()).toHaveAttribute('d', /Z/);
+});
+
+test('fill can switch to a linear gradient', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  const panel = page.getByRole('complementary', { name: '图形属性' });
+  await panel.getByLabel('填充类型').selectOption('linear');
+  await expect(panel.getByLabel('渐变角度')).toBeVisible();
+  await expect(page.locator('.drawing-node svg linearGradient')).toHaveCount(1);
+  await expect(page.locator('.drawing-node svg g[opacity] path, .drawing-node svg g[opacity] rect').first()).toHaveAttribute('fill', /url\(#grad-/);
+});
+
+test('touch anchors expose a 24px hit area', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await expect(page.locator('.vector-anchor-hit')).toHaveCount(4);
+  const hit = (await page.locator('.vector-anchor-hit').first().boundingBox())!;
+  expect(hit.width).toBeGreaterThanOrEqual(20);
+});
+
+test('difference creates a compound path with an even-odd hole', async ({ page }) => {
+  await page.goto('/');
+  const rectAt = async (x: number, y: number) => {
+    await page.getByText('图形与组件', { exact: true }).click();
+    await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
+    await page.getByLabel('绘图区').click({ position: { x, y } });
+    await page.locator('.drawing-node').last().dblclick();
+    await page.keyboard.press('Escape');
+  };
+  await rectAt(250, 300);
+  await rectAt(290, 330);
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: '矩形', exact: true }).last().click();
+  const panel = page.getByRole('complementary', { name: '图形属性' });
+  await panel.getByLabel('宽度', { exact: true }).fill('60');
+  await panel.getByLabel('宽度', { exact: true }).press('Tab');
+  await panel.getByLabel('高度', { exact: true }).fill('40');
+  await panel.getByLabel('高度', { exact: true }).press('Tab');
+  const side = page.locator('.catena-left-sidebar');
+  await side.getByRole('button', { name: '矩形', exact: true }).first().click();
+  await side.getByRole('button', { name: '矩形', exact: true }).nth(1).click({ modifiers: ['Shift'] });
+  await page.getByRole('button', { name: '差', exact: true }).click();
+  await expect(page.locator('.drawing-node')).toHaveCount(1);
+  const d = (await page.locator('.drawing-node svg g[opacity] path').first().getAttribute('d'))!;
+  expect((d.match(/M /g) ?? []).length).toBeGreaterThanOrEqual(2);
+  await expect(page.getByRole('complementary', { name: '图形属性' })).toContainText('复合路径');
 });

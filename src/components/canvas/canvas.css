@@ -365,7 +365,14 @@
 .vector-toolbar button:hover:not(:disabled) { background:var(--surface-sunk); }
 .vector-toolbar button[aria-pressed="true"] { background:var(--soft); color:var(--accent); }
 .vector-toolbar button:disabled { color:var(--line-strong); }
+.vector-xy { display:inline-flex; align-items:center; gap:2px; padding:0 3px; color:var(--muted); font:9px/1 var(--font-mono); }
+.vector-xy input {
+  width:40px; height:20px; padding:0 3px; border:1px solid var(--line); border-radius:4px;
+  background:var(--panel); color:var(--ink); font:9px/1 var(--font-mono);
+}
 .vector-anchor { cursor:move; }
+.vector-anchor-hit { pointer-events:all; cursor:move; }
+.boolean-actions { display:flex; gap:4px; margin:4px 0; }
 .vector-handle { cursor:crosshair; }
 .vector-hit { pointer-events:stroke; cursor:copy; }
 .vector-marquee-hit { cursor:crosshair; }

@@ -9,6 +9,11 @@ export interface Drawing extends Point {
   text:string; fontSize:number; bold:boolean; align:'start'|'middle'|'end';
   points:Anchor[]; closed:boolean; svg:string; master?:boolean; source?:string; layer?:number;
   assembly?:string; instanceSet?:string;
+  radii?:[number,number,number,number];
+  arcStart?:number; arcEnd?:number;
+  subpaths?:Anchor[][];
+  fillType?:'solid'|'linear'|'radial';
+  gradientFrom?:string; gradientTo?:string; gradientAngle?:number;
 }
 export interface DrawingTemplate {id:string; name:string; items:Drawing[]}
 export function newDrawing(kind:DrawingKind, pos:Point):Drawing {
@@ -62,6 +67,11 @@ function validDrawing(d:Drawing) {
     d.w>0 && d.h>0 && d.opacity>=0 && d.opacity<=1 && d.weight>=0 &&
     [d.fill,d.stroke].every(v=>/^#[\da-f]{6}$/i.test(v)) &&
     [d.name,d.text,d.svg].every(v=>typeof v==='string') && ['start','middle','end'].includes(d.align) &&
+    (d.radii===undefined||(Array.isArray(d.radii)&&d.radii.length===4&&d.radii.every(v=>Number.isFinite(v)&&v>=0))) &&
+    [d.arcStart,d.arcEnd,d.gradientAngle].every(v=>v===undefined||Number.isFinite(v)) &&
+    (d.subpaths===undefined||(Array.isArray(d.subpaths)&&d.subpaths.every(loop=>Array.isArray(loop)&&loop.every(p=>p&&[p.x,p.y,p.dx,p.dy].every(Number.isFinite))))) &&
+    (d.fillType===undefined||['solid','linear','radial'].includes(d.fillType)) &&
+    [d.gradientFrom,d.gradientTo].every(v=>v===undefined||/^#[\da-f]{6}$/i.test(v)) &&
     Array.isArray(d.points) && d.points.every(p=>p && [p.x,p.y,p.dx,p.dy].every(Number.isFinite) &&
       [p.ix,p.iy].every(v=>v===undefined||Number.isFinite(v))) &&
     (d.kind!=='svg' || staticSvg(d.svg)===d.svg);
