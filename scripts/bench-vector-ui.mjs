@@ -55,6 +55,27 @@ for (const count of [500, 1000]) {
   const p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
   console.log(`${count} anchors: frames=${sorted.length} p50=${(sorted[Math.floor(sorted.length * 0.5)] ?? 0).toFixed(1)}ms p95=${p95.toFixed(1)}ms`);
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  console.log(`${count} anchors: anchors in DOM after Escape=${await page.locator('.vector-anchor').count()}`);
+  const gradientMs = await page.evaluate(async (drawingId) => {
+    const store = window.__CATENA_STORE__;
+    const drawing = store.getState().project.drawings.find((item) => item.id === drawingId);
+    const started = performance.now();
+    store.getState().editDrawings('gradient-bench', [{ ...drawing, fillType: 'linear', gradientFrom: '#ff0000', gradientTo: '#0000ff', gradientAngle: 45 }], []);
+    const commit = performance.now() - started;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { commit, total: performance.now() - started };
+  }, id);
+  console.log(`${count} anchors: gradient commit ${gradientMs.commit.toFixed(1)}ms, commit+paint ${gradientMs.total.toFixed(1)}ms`);
+  const solidMs = await page.evaluate(async (drawingId) => {
+    const store = window.__CATENA_STORE__;
+    const drawing = store.getState().project.drawings.find((item) => item.id === drawingId);
+    const started = performance.now();
+    store.getState().editDrawings('solid-bench', [{ ...drawing, fill: '#336699' }], []);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return performance.now() - started;
+  }, id);
+  console.log(`${count} anchors: solid paint ${solidMs.toFixed(1)}ms (baseline)`);
   await page.evaluate(async (drawingId) => {
     window.__CATENA_STORE__.getState().editDrawings('cleanup', [], [drawingId]);
   }, id);

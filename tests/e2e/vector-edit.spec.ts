@@ -336,3 +336,52 @@ test('a path converts into a read-only vector network', async ({ page }) => {
   await page.locator('.drawing-node').dblclick();
   await expect(page.getByTestId('vector-toolbar')).toHaveCount(0);
 });
+
+test('network nodes drag and edges split, surviving reload', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await page.getByTestId('vector-done').click();
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: '矩形', exact: true }).click();
+  await page.getByRole('button', { name: '转为网络（只读）', exact: true }).click();
+  await page.locator('.drawing-node').dblclick();
+  await expect(page.getByTestId('network-toolbar')).toContainText('4 节点 · 4 边');
+  const edge = page.locator('.vector-network-edge').first();
+  const before = await edge.getAttribute('x1');
+  const hit = (await page.locator('.vector-network-hit').first().boundingBox())!;
+  await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hit.x + hit.width / 2 + 24, hit.y + hit.height / 2 + 12, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => edge.getAttribute('x1')).not.toBe(before);
+  const edgeBox = (await page.locator('.vector-network-edge-hit').first().boundingBox())!;
+  await page.mouse.dblclick(edgeBox.x + edgeBox.width / 2, edgeBox.y + edgeBox.height / 2);
+  await expect(page.getByTestId('network-toolbar')).toContainText('5 节点 · 5 边');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.vector-network-node')).toHaveCount(5);
+});
+
+test('exports the selected figure as SVG', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await page.getByTestId('vector-done').click();
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: '矩形', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: '图形属性' });
+  await panel.getByLabel('填充类型').selectOption('linear');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('button', { name: '导出 SVG', exact: true }).click()
+  ]);
+  const stream = await download.createReadStream();
+  const decoder = new TextDecoder();
+  let text = '';
+  for await (const chunk of stream!) text += decoder.decode(chunk, { stream: true });
+  text += decoder.decode();
+  expect(download.suggestedFilename()).toMatch(/\.svg$/);
+  expect(text).toContain('<svg');
+  expect(text).toContain('<linearGradient');
+  expect(text).toContain('<path');
+});

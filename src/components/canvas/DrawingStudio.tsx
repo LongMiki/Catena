@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
 import { Circle, Component, Image, LayoutTemplate, Minus, MoveUpRight, PenTool, Shapes, Square, Type,
   type LucideIcon } from 'lucide-react';
 import { useReactFlow, useViewport, type Node, type NodeProps } from '@xyflow/react';
@@ -11,6 +11,8 @@ import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
 import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
 import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth } from '../../engines/vector';
 import { booleanContours, bounds, flattenDrawing, strokeOutlineContours, type BooleanOperation } from '../../engines/vectorKernel';
+import { drawingsToSvg } from '../../engines/drawingSvg';
+import { downloadProjectFile } from '../../engines/projectFiles';
 
 let pendingTextFocus:string|null=null;
 
@@ -67,9 +69,12 @@ function Graphic({d,gradientId}:{d:Drawing;gradientId?:string}) {
   const local=(loop:Anchor[])=>loop.map(p=>({x:p.x*d.w/100,y:p.y*d.h/100,dx:p.dx*d.w/100,dy:p.dy*d.h/100,
     ix:p.ix===undefined?undefined:p.ix*d.w/100,iy:p.iy===undefined?undefined:p.iy*d.h/100}));
   const points=local(d.points);
-  const loops=[d.points,...(d.subpaths??[])].map(local);
+  const pathText=useMemo(()=>{
+    const loops=[d.points,...(d.subpaths??[])].map(local);
+    return loops.map((loop,index)=>pathData(loop,index===0?d.closed:true)).join(' ');
+  },[d.points,d.subpaths,d.w,d.h,d.closed]);
   const last=points.at(-1), previous=points.at(-2);
-  return <><path {...props} fillRule="evenodd" fill={d.closed?fill:'none'} d={loops.map((loop,index)=>pathData(loop,index===0?d.closed:true)).join(' ')}/>
+  return <><path {...props} fillRule="evenodd" fill={d.closed?fill:'none'} d={pathText}/>
     {d.kind==='arrow' && last && previous && <path transform={'translate('+last.x+' '+last.y+') rotate('+Math.atan2(last.y-previous.y,last.x-previous.x)*180/Math.PI+')'} d="M 0 0 L -12 -5 L -12 5 Z" fill={d.stroke}/>}</>;
 }
 export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
@@ -131,6 +136,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   const uid=useId().replace(/:/g,'');
   const gradientId=`grad-${d.id}-${uid}`;
   const [nodeEdit,setNodeEdit]=useState(false);
+  const [networkEdit,setNetworkEdit]=useState(false);
   const [selectedNodes,setSelectedNodes]=useState<number[]>([]);
   const [activeLoop,setActiveLoop]=useState(0);
   const current=draft??d;
@@ -141,6 +147,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   const [marquee,setMarquee]=useState<{x1:number;y1:number;x2:number;y2:number}|null>(null);
   const marqueeStart=useRef<Point|null>(null);
   const nodeDrag=useRef<{start:{x:number;y:number};origin:Drawing;indexes:number[];handle:'in'|'out'|null}|null>(null);
+  const networkDrag=useRef<{id:string;start:{x:number;y:number};origin:Drawing}|null>(null);
   const localPercent=(ev:{clientX:number;clientY:number})=>{
     const matrix=svg.current?.getScreenCTM();
     if(!matrix)return null;
@@ -185,8 +192,36 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     for(const index of selectedNodes)next=fn(next,index);
     dispatch('edit',{items:[replaceLoop(current,next.points)]});
   };
-  const marqueeDown=(ev:ReactPointer<Element>)=>{
-    if(ev.button!==0)return;
+  const computeNetwork=(ev:ReactPointer<Element>)=>{
+    const drag=networkDrag.current;if(!drag)return null;
+    const p=localPercent(ev);if(!p)return null;
+    const dx=p.x-drag.start.x,dy=p.y-drag.start.y;
+    return {...drag.origin,network:{...drag.origin.network!,nodes:drag.origin.network!.nodes.map(node=>
+      node.id===drag.id?{...node,x:Math.max(-50,Math.min(150,node.x+dx)),y:Math.max(-50,Math.min(150,node.y+dy))}:node)}};
+  };
+  const startNetworkNode=(ev:ReactPointer<Element>,id:string)=>{
+    ev.stopPropagation();ev.currentTarget.setPointerCapture(ev.pointerId);
+    const start=localPercent(ev);if(!start)return;
+    networkDrag.current={id,start:{x:start.x,y:start.y},origin:current};setDraft(current);
+  };
+  const finishNetwork=(ev:ReactPointer<Element>)=>{
+    const next=computeNetwork(ev);networkDrag.current=null;setDraft(null);
+    if(next)dispatch('edit',{items:[next]});
+  };
+  const splitNetworkEdge=(ev:ReactMouse<SVGLineElement>,index:number)=>{
+    ev.stopPropagation();
+    const network=current.network;if(!network)return;
+    const edge=network.edges[index];if(!edge)return;
+    const from=network.nodes.find(node=>node.id===edge.from);
+    const to=network.nodes.find(node=>node.id===edge.to);
+    if(!from||!to)return;
+    const id=`n-${crypto.randomUUID()}`;
+    dispatch('edit',{items:[{...current,network:{
+      nodes:[...network.nodes,{id,x:(from.x+to.x)/2,y:(from.y+to.y)/2}],
+      edges:[...network.edges.slice(0,index),{from:edge.from,to:id},{from:id,to:edge.to},...network.edges.slice(index+1)]
+    }}]});
+  };
+  const marqueeDown=(ev:ReactPointer<Element>)=>{    if(ev.button!==0)return;
     const point=localPercent(ev);if(!point)return;
     ev.stopPropagation();ev.currentTarget.setPointerCapture(ev.pointerId);
     marqueeStart.current={x:point.px,y:point.py};
@@ -250,9 +285,17 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     document.addEventListener('dblclick',onDouble,true);
     return()=>document.removeEventListener('dblclick',onDouble,true);
   },[nodeEdit]);
-  useEffect(()=>{if(!selected){setNodeEdit(false);setSelectedNodes([]);}},[selected]);
+  useEffect(()=>{if(!selected){setNodeEdit(false);setSelectedNodes([]);setNetworkEdit(false);}},[selected]);
+  useEffect(()=>{
+    if(!networkEdit)return;
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();setNetworkEdit(false);}
+    };
+    document.addEventListener('keydown',onKey,true);
+    return()=>document.removeEventListener('keydown',onKey,true);
+  },[networkEdit]);
   const single=useCatenaStore(s=>s.selection.cardIds.length+(s.selection.drawingIds?.length??0)===1);
-  const canResize=single&&selected&&!editing&&!nodeEdit&&!d.source&&!d.points.some(p=>p.binding);
+  const canResize=single&&selected&&!editing&&!nodeEdit&&!networkEdit&&!d.source&&!d.points.some(p=>p.binding);
   const localAnchors=loopPoints.map(p=>({...p,
     x:p.x*current.w/100,y:p.y*current.h/100,
     dx:p.dx*current.w/100,dy:p.dy*current.h/100,
@@ -268,27 +311,40 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   return <><div data-kind={d.kind} data-node-edit={nodeEdit?'true':undefined} className={'drawing-node'+(selected?' selected':'')+(nodeEdit?' node-editing':'')} style={{position:'relative',width:shown.w,height:shown.h,transform:'translate('+(shown.x-d.x)+'px,'+(shown.y-d.y)+'px) rotate('+shown.rotation+'deg)'}} onDoubleClick={ev=>{
     ev.stopPropagation();
     if(d.kind==='text'&&!d.source){setText(d.text);setEditing(true);return;}
-    if(d.source||d.kind==='svg'||d.network)return;
+    if(d.network){setNetworkEdit(value=>!value);setNodeEdit(false);setSelectedNodes([]);return;}
+    if(d.source||d.kind==='svg')return;
     if(nodeEdit)exitNodes();else beginNodes();
   }}>
     {editing ? <textarea ref={editor} aria-label="编辑图形文字" className="nodrag nopan" value={text} onChange={e=>setText(e.target.value)}
       onKeyDown={e=>{if(e.key==='Escape'&&!isCompositionKey(e.nativeEvent)){e.preventDefault();e.stopPropagation();e.currentTarget.closest<HTMLElement>('.canvas-surface')?.focus();}}}
       onBlur={()=>{if(text!==d.text)dispatch('edit',{items:[{...d,text}]});setEditing(false);}}/> :
     <svg ref={svg} width="100%" height="100%" viewBox={'0 0 '+d.w+' '+d.h} preserveAspectRatio="none" overflow="visible"
-      onPointerMove={ev=>{if(nodeDrag.current)updateNode(ev);}}
-      onPointerUp={ev=>{if(nodeDrag.current)finishNode(ev);}}
-      onPointerCancel={()=>{nodeDrag.current=null;setDraft(null);}}>
+      onPointerMove={ev=>{if(nodeDrag.current)updateNode(ev);if(networkDrag.current)setDraft(computeNetwork(ev));}}
+      onPointerUp={ev=>{if(nodeDrag.current)finishNode(ev);else if(networkDrag.current)finishNetwork(ev);}}
+      onPointerCancel={()=>{nodeDrag.current=null;networkDrag.current=null;setDraft(null);}}>
       <g opacity={d.opacity}>
-        {d.network ? <>
-          {d.network.edges.map((edge,index)=>{
-            const from=d.network!.nodes.find(node=>node.id===edge.from);
-            const to=d.network!.nodes.find(node=>node.id===edge.to);
+        {current.network ? <>
+          {current.network.edges.map((edge,index)=>{
+            const from=current.network!.nodes.find(node=>node.id===edge.from);
+            const to=current.network!.nodes.find(node=>node.id===edge.to);
             if(!from||!to)return null;
-            return <line key={index} className="vector-network-edge" x1={from.x*d.w/100} y1={from.y*d.h/100}
-              x2={to.x*d.w/100} y2={to.y*d.h/100} stroke={d.stroke} strokeWidth={d.weight} strokeDasharray={d.dashed?'6 4':undefined}/>;
+            return <g key={index}>
+              <line className="vector-network-edge-hit" x1={from.x*d.w/100} y1={from.y*d.h/100}
+                x2={to.x*d.w/100} y2={to.y*d.h/100} stroke="transparent" strokeWidth={14/zoom}
+                onDoubleClick={networkEdit?ev=>splitNetworkEdge(ev,index):undefined}/>
+              <line className="vector-network-edge" x1={from.x*d.w/100} y1={from.y*d.h/100}
+                x2={to.x*d.w/100} y2={to.y*d.h/100} stroke={d.stroke} strokeWidth={d.weight} strokeDasharray={d.dashed?'6 4':undefined}
+                pointerEvents="none"/>;
+            </g>;
           })}
-          {d.network.nodes.map(node=><circle key={node.id} className="vector-network-node" cx={node.x*d.w/100} cy={node.y*d.h/100}
-            r={4/zoom} fill={d.fill} stroke={d.stroke} strokeWidth={1.5/zoom}/>)}
+          {current.network.nodes.map(node=><g key={node.id}>
+            {networkEdit&&<circle className="vector-network-hit nodrag nopan" cx={node.x*d.w/100} cy={node.y*d.h/100} r={12/zoom} fill="transparent"
+              onPointerDown={ev=>startNetworkNode(ev,node.id)} onPointerMove={ev=>{if(networkDrag.current)setDraft(computeNetwork(ev));}}
+              onPointerUp={ev=>{if(networkDrag.current)finishNetwork(ev);}}/>}
+            <circle className="vector-network-node" cx={node.x*d.w/100} cy={node.y*d.h/100}
+              r={4/zoom} fill={d.fill} stroke={d.stroke} strokeWidth={1.5/zoom}
+              pointerEvents={networkEdit?'none':undefined}/>
+          </g>)}
         </> : <>
           <defs>
             {current.fillType==='linear'&&<linearGradient id={gradientId} gradientTransform={`rotate(${current.gradientAngle??0} .5 .5)`}>
@@ -334,7 +390,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
         width={Math.abs(marquee.x2-marquee.x1)} height={Math.abs(marquee.y2-marquee.y1)}
         fill="rgba(122, 59, 46, .08)" stroke="#7a3b2e" strokeWidth={1/zoom}/>}
     </svg>}
-    {d.network&&<div className="vector-network-badge">网络 · 只读</div>}
+    {d.network&&<div className="vector-network-badge">网络 · {networkEdit?'编辑':'只读'}</div>}
     {canResize&&[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1]].map(([sx,sy])=><button type="button" key={sx+':'+sy}
       aria-label={sx===0?'旋转图形':'缩放图形 '+sx+' '+sy} className="drawing-transform nodrag nopan"
       style={{left:sx===0?'50%':sx<0?'0%':'100%',top:sx===0?'calc(-20px / var(--canvas-zoom,1))':sy<0?'0%':'100%',
@@ -345,6 +401,11 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
       }} onPointerMove={ev=>{const next=transform(ev);if(next)setBox(next);}}
       onPointerUp={ev=>{const next=transform(ev);if(next)dispatch('edit',{items:[next]});stopTransform();}}
       onLostPointerCapture={stopTransform} onPointerCancel={stopTransform}/>)}
+    {networkEdit&&d.network&&<div className="vector-toolbar nodrag nopan" data-testid="network-toolbar" onPointerDown={ev=>ev.stopPropagation()}>
+      <span>{current.network?.nodes.length ?? 0} 节点 · {current.network?.edges.length ?? 0} 边</span>
+      <span>拖动节点 · 双击边拆边</span>
+      <button data-testid="network-done" onClick={()=>setNetworkEdit(false)}>完成</button>
+    </div>}
     {nodeEdit&&<div className="vector-toolbar nodrag nopan" data-testid="vector-toolbar" onPointerDown={ev=>ev.stopPropagation()}>
       <span>{loopPoints.length} 节点 · {selectedNodes.length} 选中</span>
       {current.subpaths?.length?<>{[0,...current.subpaths.map((_,index)=>index+1)].slice(0,6).map(index=>
@@ -474,6 +535,11 @@ export function useDrawingStudio() {
       const nodes=item.points.map((point,index)=>({id:`n${index}`,x:point.x,y:point.y}));
       const edges=nodes.map((node,index)=>({from:node.id,to:nodes[(index+1)%nodes.length].id}));
       s.editDrawings('转为网络',[{...item,network:{nodes,edges}}],[]);
+    }),
+    command('exportSvg','导出 SVG',()=>{
+      const items=selected.length?selected.map(d=>resolvedDrawing(d,all)):all;
+      if(!items.length)return;
+      downloadProjectFile('Catena-研究图.svg',new Blob([drawingsToSvg(items)],{type:'image/svg+xml;charset=utf-8'}));
     }),
     command('template','保存图形模板',(s,p)=>{if(selected.length && p.name?.trim())s.editDrawings('保存图形模板',[],[],{id:crypto.randomUUID(),name:p.name.trim(),items:selected.map(d=>({...resolvedDrawing(d,all),master:false,source:undefined,assembly:undefined,instanceSet:undefined}))});}),
     command('insert','插入模板',(s,p)=>{const t=s.project.drawingTemplates?.find(t=>t.id===p.name);if(!t)return;
@@ -631,9 +697,11 @@ export function useDrawingStudio() {
           {([['union','并'],['intersection','交'],['difference','差'],['xor','异或']] as const).map(([operation,label])=>
             <button key={operation} onClick={()=>dispatch('boolean',{operation})}>{label}</button>)}
         </div>}
+        <button onClick={()=>dispatch('exportSvg')}>导出 SVG</button>
         {selected.every(d=>!d.master&&!d.source)&&<button onClick={()=>dispatch('master')}>创建组合主组件</button>}
         {selected[0]?.assembly&&selected.every(d=>d.assembly===selected[0].assembly)&&<button onClick={()=>dispatch('instance',{name:selected[0].id})}>创建组合实例</button>}</>}
     <label>模板名称<input value={templateName} onChange={e=>setTemplateName(e.target.value)}/></label><button onClick={()=>dispatch('template',{name:templateName})}>保存为模板</button>
+    <button onClick={()=>dispatch('exportSvg')}>导出 SVG</button>
     <button onClick={()=>dispatch('remove')}>删除所选图形</button>
   </aside>;
   return {toolbar,layer,inspector,importFile};

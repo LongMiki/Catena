@@ -45,13 +45,15 @@ export function staticSvg(input:string) {
   if (input.length>3*1024*1024 || /<!DOCTYPE/i.test(input)) throw new Error('SVG 超过限制或包含不支持的文档声明');
   const root=new DOMParser().parseFromString(input,'image/svg+xml').documentElement;
   if (root.localName!=='svg') throw new Error('无法解析 SVG 图形');
-  const tags=new Set('svg g rect circle ellipse line polyline polygon path title desc'.split(' '));
-  const attrs=new Set('viewBox width height x y x1 x2 y1 y2 cx cy r rx ry d points fill stroke stroke-width fill-rule stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity transform'.split(' '));
+  const tags=new Set('svg g defs linearGradient radialGradient stop rect circle ellipse line polyline polygon path title desc'.split(' '));
+  const attrs=new Set('viewBox width height x y x1 x2 y1 y2 cx cy r rx ry d points fill stroke stroke-width fill-rule stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity transform id offset stop-color stop-opacity gradientUnits gradientTransform'.split(' '));
   const doc=document.implementation.createDocument('http://www.w3.org/2000/svg','svg',null);
   function copy(from:Element,to:Element) {
     for(const attr of Array.from(from.attributes)) {
       if(attr.name==='xmlns') continue;
-      if(!attrs.has(attr.name) || /url\s*\(|[<>\\]/i.test(attr.value)) continue;
+      if(!attrs.has(attr.name)) continue;
+      if(/[<>\\]/i.test(attr.value)) continue;
+      if(/url\s*\(/i.test(attr.value) && !/^url\(\s*#[A-Za-z0-9_-]+\s*\)$/i.test(attr.value.trim())) continue;
       to.setAttribute(attr.name,attr.value);
     }
     for(const child of Array.from(from.children)) {

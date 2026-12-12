@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import type { Drawing } from '../../src/engines/drawings';
+import { staticSvg } from '../../src/engines/drawings';
+import { drawingsToSvg } from '../../src/engines/drawingSvg';
+
+const base = (): Drawing => ({
+  id: 'svg-1', kind: 'path', name: 'svg', x: 10, y: 20, w: 100, h: 60, rotation: 0,
+  fill: '#efe4c9', stroke: '#45463e', weight: 2, opacity: 1, radius: 0, dashed: false,
+  text: '', fontSize: 12, bold: false, align: 'start', closed: true, svg: '',
+  points: [{ x: 0, y: 0, dx: 0, dy: 0 }, { x: 100, y: 0, dx: 0, dy: 0 },
+    { x: 100, y: 100, dx: 0, dy: 0 }, { x: 0, y: 100, dx: 0, dy: 0 }],
+  subpaths: [[{ x: 25, y: 25, dx: 0, dy: 0 }, { x: 75, y: 25, dx: 0, dy: 0 },
+    { x: 75, y: 75, dx: 0, dy: 0 }, { x: 25, y: 75, dx: 0, dy: 0 }]],
+  fillType: 'linear', gradientFrom: '#ff0000', gradientTo: '#0000ff', gradientAngle: 45
+});
+
+describe('drawing SVG export', () => {
+  it('keeps gradients, compound rings and transforms', () => {
+    const svg = drawingsToSvg([base()]);
+    expect(svg).toContain('<linearGradient');
+    expect(svg).toContain('url(#grad-svg-1)');
+    expect(svg).toContain('fill-rule="evenodd"');
+    expect((svg.match(/M /g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(svg).toContain('translate(10 20)');
+  });
+
+  it('renders per-corner radii and ellipse arcs as paths', () => {
+    const rect = { ...base(), kind: 'rect' as const, points: [], subpaths: [], radii: [8, 0, 4, 0] as [number, number, number, number] };
+    const ellipse = { ...base(), id: 'e1', kind: 'ellipse' as const, points: [], subpaths: [], arcStart: 30, arcEnd: 200 };
+    const svg = drawingsToSvg([rect, ellipse]);
+    expect(svg).toContain('A 8 8');
+    expect((svg.match(/ A /g) ?? []).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('accepts local gradient references when importing an SVG', () => {
+    const source = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/></svg>';
+    const safe = staticSvg(source);
+    expect(safe).toContain('linearGradient');
+    expect(safe).toContain('url(#g)');
+  });
+
+  it('rejects external url references', () => {
+    const source = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="url(https://evil.test/x.svg)"/></svg>';
+    const safe = staticSvg(source);
+    expect(safe).not.toContain('evil.test');
+  });
+});
