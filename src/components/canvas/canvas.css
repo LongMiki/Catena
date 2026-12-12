@@ -355,7 +355,7 @@
 .drawing-node.selected { outline:calc(2px / var(--canvas-zoom, 1)) solid var(--accent); }
 .drawing-node.node-editing { outline:calc(1px / var(--canvas-zoom, 1)) dashed var(--accent); outline-offset:calc(3px / var(--canvas-zoom, 1)); }
 .vector-toolbar {
-  position:absolute; left:50%; top:-40px; transform:translateX(-50%); z-index:6;
+  position:absolute; left:50%; top:-56px; transform:translateX(-50%); z-index:6;
   display:flex; align-items:center; gap:1px; padding:3px 4px;
   background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:var(--elev-1);
   font:10px/1 var(--font-sans); white-space:nowrap;

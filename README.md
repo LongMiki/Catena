@@ -6,14 +6,14 @@
 
 **在线体验**：<https://longmiki.github.io/Catena/>（GitHub Pages，`/<repo>/` 子路径部署，PWA 可离线重开）
 
-## 下载与安装（v1.1.1）
+## 下载与安装（v1.1.2）
 
 | 平台 | 方式 |
 | --- | --- |
 | Windows / macOS / Linux | Chrome / Edge 打开在线地址 → 地址栏「安装」图标或菜单 →「安装 Catena」 |
 | Android | Chrome 菜单 →「安装应用」/「添加到主屏幕」 |
 | iOS / iPadOS | Safari 分享 →「添加到主屏幕」 |
-| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v1.1.1-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
+| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v1.1.2-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
 | 任意平台（源码） | `git clone` → `npm ci` → `npm run build` → 部署 `dist/` |
 
 每个 Release 附带 `SHA256SUMS.txt`。为什么不能直接双击 `index.html`、如何校验、如何从 0.7 升级：见 [docs/22_v1发布.md](./docs/22_v1发布.md)。变更记录：[CHANGELOG.md](./CHANGELOG.md)。

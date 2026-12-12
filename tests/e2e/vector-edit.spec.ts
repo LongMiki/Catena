@@ -140,9 +140,17 @@ test('keyboard tab and arrow keys navigate and nudge anchors', async ({ page }) 
 
 test('anchors stay selectable at 25% zoom', async ({ page }) => {
   await page.goto('/');
-  await rectTool(page);
-  await enterNodes(page);
-  for (let index = 0; index < 8; index += 1) await page.getByRole('button', { name: '缩小' }).click();
+  await page.getByText('图形与组件', { exact: true }).click();
+  await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
+  await page.getByLabel('绘图区').click({ position: { x: 426, y: 348 } });
+  await page.locator('.drawing-node').dblclick();
+  const zoomLabel = page.locator('.canvas-toolbar button[aria-label="实际大小"]');
+  for (let index = 0; index < 24; index += 1) {
+    if ((await zoomLabel.innerText()).startsWith('2')) break;
+    await page.getByRole('button', { name: '缩小' }).click();
+    await page.waitForTimeout(60);
+  }
+  await expect(zoomLabel).toContainText('2');
   const path = page.locator('.drawing-node svg g[opacity] path').first();
   const before = await path.getAttribute('d');
   const anchor = (await page.locator('.vector-anchor').first().boundingBox())!;
@@ -159,7 +167,14 @@ test('anchors stay selectable at 400% zoom', async ({ page }) => {
   await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
   await page.getByLabel('绘图区').click({ position: { x: 426, y: 348 } });
   await page.locator('.drawing-node').dblclick();
-  for (let index = 0; index < 14; index += 1) await page.getByRole('button', { name: '放大' }).click();
+  const zoomLabel = page.locator('.canvas-toolbar button[aria-label="实际大小"]');
+  for (let index = 0; index < 30; index += 1) {
+    if ((await zoomLabel.innerText()).includes('400%')) break;
+    await page.getByRole('button', { name: '放大' }).click();
+    await page.waitForTimeout(60);
+  }
+  await expect(zoomLabel).toContainText('400%');
+  await page.waitForTimeout(250);
   const path = page.locator('.drawing-node svg g[opacity] path').first();
   const before = await path.getAttribute('d');
   const anchor = (await page.locator('.vector-anchor').first().boundingBox())!;
