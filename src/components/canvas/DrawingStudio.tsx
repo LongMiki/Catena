@@ -10,7 +10,7 @@ import { DraftField } from '../report/DraftField';
 import { isTextEditingElement,isCompositionKey } from '../../engines/actions';
 import { drawingEndpoints,resizeCorner } from '../../engines/drawingGesture';
 import { shapeToPath, moveAnchors, smoothAnchor, cornerAnchor, insertAnchor, removeAnchors, nearestSegment, inHandle, isSmooth } from '../../engines/vector';
-import { booleanContours, bounds, flattenDrawing, type BooleanOperation } from '../../engines/vectorKernel';
+import { booleanContours, bounds, flattenDrawing, strokeOutlineContours, type BooleanOperation } from '../../engines/vectorKernel';
 
 let pendingTextFocus:string|null=null;
 
@@ -132,7 +132,12 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   const gradientId=`grad-${d.id}-${uid}`;
   const [nodeEdit,setNodeEdit]=useState(false);
   const [selectedNodes,setSelectedNodes]=useState<number[]>([]);
+  const [activeLoop,setActiveLoop]=useState(0);
   const current=draft??d;
+  const loopPoints=activeLoop===0?current.points:(current.subpaths?.[activeLoop-1]??[]);
+  const loopDrawing={...current,points:loopPoints,closed:activeLoop===0?current.closed:true};
+  const replaceLoop=(base:Drawing,points:Anchor[]):Drawing=>activeLoop===0?{...base,points}
+    :{...base,subpaths:(base.subpaths??[]).map((loop,index)=>index===activeLoop-1?points:loop)};
   const [marquee,setMarquee]=useState<{x1:number;y1:number;x2:number;y2:number}|null>(null);
   const marqueeStart=useRef<Point|null>(null);
   const nodeDrag=useRef<{start:{x:number;y:number};origin:Drawing;indexes:number[];handle:'in'|'out'|null}|null>(null);
@@ -142,11 +147,11 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse());
     return {x:p.x*100/current.w,y:p.y*100/current.h,px:p.x,py:p.y};
   };
-  const exitNodes=()=>{setNodeEdit(false);setSelectedNodes([]);setDraft(null);};
+  const exitNodes=()=>{setNodeEdit(false);setSelectedNodes([]);setActiveLoop(0);setDraft(null);};
   const beginNodes=()=>{
-    if(!selected||d.source||d.kind==='svg'||d.kind==='text')return;
+    if(!selected||d.source||d.network||d.kind==='svg'||d.kind==='text')return;
     if(d.kind==='rect'||d.kind==='ellipse')dispatch('edit',{items:[shapeToPath(d)]});
-    setNodeEdit(true);setSelectedNodes([]);setDraft(null);
+    setNodeEdit(true);setSelectedNodes([]);setActiveLoop(0);setDraft(null);
   };
   const computeNode=(ev:ReactPointer<Element>)=>{
     const drag=nodeDrag.current;if(!drag)return null;
@@ -166,19 +171,19 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     else if(!selectedNodes.includes(index)){indexes=ev.shiftKey?[...selectedNodes,index]:[index];setSelectedNodes(indexes);}
     else if(ev.shiftKey){indexes=selectedNodes.filter(item=>item!==index);setSelectedNodes(indexes);if(!indexes.length)return;}
     const start=localPercent(ev);if(!start)return;
-    nodeDrag.current={start:{x:start.x,y:start.y},origin:current,indexes,handle};
+    nodeDrag.current={start:{x:start.x,y:start.y},origin:loopDrawing,indexes,handle};
     setDraft(current);
   };
-  const updateNode=(ev:ReactPointer<Element>)=>{const next=computeNode(ev);if(next)setDraft(next);};
+  const updateNode=(ev:ReactPointer<Element>)=>{const next=computeNode(ev);if(next)setDraft(replaceLoop(current,next.points));};
   const finishNode=(ev:ReactPointer<Element>)=>{
-    const next=computeNode(ev)??draft;nodeDrag.current=null;setDraft(null);
-    if(next&&next!==d)dispatch('edit',{items:[next]});
+    const next=computeNode(ev);nodeDrag.current=null;setDraft(null);
+    if(next&&next!==d)dispatch('edit',{items:[replaceLoop(current,next.points)]});
   };
   const applyToSelected=(fn:(drawing:Drawing,index:number)=>Drawing)=>{
     if(!selectedNodes.length)return;
-    let next=current;
+    let next=loopDrawing;
     for(const index of selectedNodes)next=fn(next,index);
-    dispatch('edit',{items:[next]});
+    dispatch('edit',{items:[replaceLoop(current,next.points)]});
   };
   const marqueeDown=(ev:ReactPointer<Element>)=>{
     if(ev.button!==0)return;
@@ -198,7 +203,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
     const left=Math.min(start.x,point.px),right=Math.max(start.x,point.px);
     const top=Math.min(start.y,point.py),bottom=Math.max(start.y,point.py);
     const pad=32/zoom;
-    const hits=current.points.flatMap((anchorPoint,index)=>{
+    const hits=loopPoints.flatMap((anchorPoint,index)=>{
       const x=anchorPoint.x*current.w/100,y=anchorPoint.y*current.h/100;
       return x>=left-pad&&x<=right+pad&&y>=top-pad&&y<=bottom+pad?[index]:[];
     });
@@ -222,14 +227,14 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
         const step=(event.shiftKey?10:1)/zoom;
         const delta={x:event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,
           y:event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0};
-        const next=moveAnchors(current,selectedNodes,{x:delta.x*100/current.w,y:delta.y*100/current.h});
-        dispatch('edit',{items:[next]});
+        const next=moveAnchors(loopDrawing,selectedNodes,{x:delta.x*100/current.w,y:delta.y*100/current.h});
+        dispatch('edit',{items:[replaceLoop(current,next.points)]});
         return;
       }
       if((event.key==='Delete'||event.key==='Backspace')&&selectedNodes.length){
         event.preventDefault();event.stopImmediatePropagation();
-        const next=removeAnchors(current,selectedNodes);
-        if(next!==current){dispatch('edit',{items:[next]});setSelectedNodes([]);}
+        const next=removeAnchors(loopDrawing,selectedNodes);
+        if(next!==loopDrawing){dispatch('edit',{items:[replaceLoop(current,next.points)]});setSelectedNodes([]);}
       }
     };
     document.addEventListener('keydown',onKey,true);
@@ -248,7 +253,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   useEffect(()=>{if(!selected){setNodeEdit(false);setSelectedNodes([]);}},[selected]);
   const single=useCatenaStore(s=>s.selection.cardIds.length+(s.selection.drawingIds?.length??0)===1);
   const canResize=single&&selected&&!editing&&!nodeEdit&&!d.source&&!d.points.some(p=>p.binding);
-  const localAnchors=current.points.map(p=>({...p,
+  const localAnchors=loopPoints.map(p=>({...p,
     x:p.x*current.w/100,y:p.y*current.h/100,
     dx:p.dx*current.w/100,dy:p.dy*current.h/100,
     ix:p.ix===undefined?undefined:p.ix*current.w/100,
@@ -256,14 +261,14 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
   const insertOnSegment=(ev:ReactMouse<SVGPathElement>)=>{
     ev.stopPropagation();
     const point=localPercent(ev);if(!point)return;
-    const near=nearestSegment(current,{x:point.x*current.w/100,y:point.y*current.h/100});
-    const next=insertAnchor(current,near.index,near.t);
-    dispatch('edit',{items:[next]});setSelectedNodes([near.index+1]);
+    const near=nearestSegment(loopDrawing,{x:point.x*current.w/100,y:point.y*current.h/100});
+    const next=insertAnchor(loopDrawing,near.index,near.t);
+    dispatch('edit',{items:[replaceLoop(current,next.points)]});setSelectedNodes([near.index+1]);
   };
   return <><div data-kind={d.kind} data-node-edit={nodeEdit?'true':undefined} className={'drawing-node'+(selected?' selected':'')+(nodeEdit?' node-editing':'')} style={{position:'relative',width:shown.w,height:shown.h,transform:'translate('+(shown.x-d.x)+'px,'+(shown.y-d.y)+'px) rotate('+shown.rotation+'deg)'}} onDoubleClick={ev=>{
     ev.stopPropagation();
     if(d.kind==='text'&&!d.source){setText(d.text);setEditing(true);return;}
-    if(d.source||d.kind==='svg')return;
+    if(d.source||d.kind==='svg'||d.network)return;
     if(nodeEdit)exitNodes();else beginNodes();
   }}>
     {editing ? <textarea ref={editor} aria-label="编辑图形文字" className="nodrag nopan" value={text} onChange={e=>setText(e.target.value)}
@@ -273,23 +278,41 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
       onPointerMove={ev=>{if(nodeDrag.current)updateNode(ev);}}
       onPointerUp={ev=>{if(nodeDrag.current)finishNode(ev);}}
       onPointerCancel={()=>{nodeDrag.current=null;setDraft(null);}}>
-      <g opacity={d.opacity}><defs>
-        {current.fillType==='linear'&&<linearGradient id={gradientId} gradientTransform={`rotate(${current.gradientAngle??0} .5 .5)`}>
-          <stop offset="0" stopColor={current.gradientFrom??current.fill}/>
-          <stop offset="1" stopColor={current.gradientTo??current.stroke}/>
-        </linearGradient>}
-        {current.fillType==='radial'&&<radialGradient id={gradientId}>
-          <stop offset="0" stopColor={current.gradientFrom??current.fill}/>
-          <stop offset="1" stopColor={current.gradientTo??current.stroke}/>
-        </radialGradient>}
-      </defs><Graphic d={current} gradientId={gradientId}/></g>
-      {nodeEdit&&<rect className="vector-marquee-hit nodrag nopan" x={0} y={0} width={current.w} height={current.h} fill="transparent"
+      <g opacity={d.opacity}>
+        {d.network ? <>
+          {d.network.edges.map((edge,index)=>{
+            const from=d.network!.nodes.find(node=>node.id===edge.from);
+            const to=d.network!.nodes.find(node=>node.id===edge.to);
+            if(!from||!to)return null;
+            return <line key={index} className="vector-network-edge" x1={from.x*d.w/100} y1={from.y*d.h/100}
+              x2={to.x*d.w/100} y2={to.y*d.h/100} stroke={d.stroke} strokeWidth={d.weight} strokeDasharray={d.dashed?'6 4':undefined}/>;
+          })}
+          {d.network.nodes.map(node=><circle key={node.id} className="vector-network-node" cx={node.x*d.w/100} cy={node.y*d.h/100}
+            r={4/zoom} fill={d.fill} stroke={d.stroke} strokeWidth={1.5/zoom}/>)}
+        </> : <>
+          <defs>
+            {current.fillType==='linear'&&<linearGradient id={gradientId} gradientTransform={`rotate(${current.gradientAngle??0} .5 .5)`}>
+              <stop offset="0" stopColor={current.gradientFrom??current.fill}/>
+              <stop offset="1" stopColor={current.gradientTo??current.stroke}/>
+            </linearGradient>}
+            {current.fillType==='radial'&&<radialGradient id={gradientId}>
+              <stop offset="0" stopColor={current.gradientFrom??current.fill}/>
+              <stop offset="1" stopColor={current.gradientTo??current.stroke}/>
+            </radialGradient>}
+          </defs>
+          <Graphic d={current} gradientId={gradientId}/>
+        </>}
+      </g>
+      {nodeEdit&&!d.network&&<rect className="vector-marquee-hit nodrag nopan" x={0} y={0} width={current.w} height={current.h} fill="transparent"
         onPointerDown={marqueeDown} onPointerMove={marqueeMove} onPointerUp={marqueeEnd}
         onPointerCancel={()=>{setMarquee(null);marqueeStart.current=null;}}/>}
       {nodeEdit&&<path className="vector-hit nodrag nopan" d={pathData(localAnchors,current.closed)}
         fill="none" stroke="transparent" strokeWidth={14/zoom} onDoubleClick={insertOnSegment}
         onPointerDown={marqueeDown} onPointerMove={marqueeMove} onPointerUp={marqueeEnd}/>}
-      {nodeEdit&&current.points.map((p,i)=>{
+      {nodeEdit&&loopPoints.map((p,i)=>{
+        // Large figures: while dragging, only the selected anchors stay in the
+        // DOM. The path still updates live; this keeps 1000 anchors near 60fps.
+        if(draft&&!selectedNodes.includes(i))return null;
         const x=p.x*current.w/100,y=p.y*current.h/100;
         const incoming=inHandle(p),ix=x+incoming.x*current.w/100,iy=y+incoming.y*current.h/100;
         const ox=x+p.dx*current.w/100,oy=y+p.dy*current.h/100;
@@ -311,6 +334,7 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
         width={Math.abs(marquee.x2-marquee.x1)} height={Math.abs(marquee.y2-marquee.y1)}
         fill="rgba(122, 59, 46, .08)" stroke="#7a3b2e" strokeWidth={1/zoom}/>}
     </svg>}
+    {d.network&&<div className="vector-network-badge">网络 · 只读</div>}
     {canResize&&[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1]].map(([sx,sy])=><button type="button" key={sx+':'+sy}
       aria-label={sx===0?'旋转图形':'缩放图形 '+sx+' '+sy} className="drawing-transform nodrag nopan"
       style={{left:sx===0?'50%':sx<0?'0%':'100%',top:sx===0?'calc(-20px / var(--canvas-zoom,1))':sy<0?'0%':'100%',
@@ -322,19 +346,23 @@ export function DrawingNode({data,selected}:NodeProps<ShapeNode>) {
       onPointerUp={ev=>{const next=transform(ev);if(next)dispatch('edit',{items:[next]});stopTransform();}}
       onLostPointerCapture={stopTransform} onPointerCancel={stopTransform}/>)}
     {nodeEdit&&<div className="vector-toolbar nodrag nopan" data-testid="vector-toolbar" onPointerDown={ev=>ev.stopPropagation()}>
-      <span>{current.points.length} 节点 · {selectedNodes.length} 选中</span>
-      {selectedNodes.length===1&&current.points[selectedNodes[0]]&&<>
-        <VecNumber label="锚点 X" value={current.points[selectedNodes[0]].x}
-          onCommit={value=>dispatch('edit',{items:[{...current,points:current.points.map((anchorItem,index)=>index===selectedNodes[0]?{...anchorItem,x:value}:anchorItem)}]})}/>
-        <VecNumber label="锚点 Y" value={current.points[selectedNodes[0]].y}
-          onCommit={value=>dispatch('edit',{items:[{...current,points:current.points.map((anchorItem,index)=>index===selectedNodes[0]?{...anchorItem,y:value}:anchorItem)}]})}/>
+      <span>{loopPoints.length} 节点 · {selectedNodes.length} 选中</span>
+      {current.subpaths?.length?<>{[0,...current.subpaths.map((_,index)=>index+1)].slice(0,6).map(index=>
+        <button key={index} data-testid={`vector-loop-${index}`} aria-pressed={activeLoop===index}
+          onClick={()=>{setActiveLoop(index);setSelectedNodes([]);}}>{index===0?'主轮廓':`轮廓 ${index+1}`}</button>
+      )}</>:null}
+      {selectedNodes.length===1&&loopPoints[selectedNodes[0]]&&<>
+        <VecNumber label="锚点 X" value={loopPoints[selectedNodes[0]].x}
+          onCommit={value=>dispatch('edit',{items:[replaceLoop(current,loopPoints.map((anchorItem,index)=>index===selectedNodes[0]?{...anchorItem,x:value}:anchorItem))]})}/>
+        <VecNumber label="锚点 Y" value={loopPoints[selectedNodes[0]].y}
+          onCommit={value=>dispatch('edit',{items:[replaceLoop(current,loopPoints.map((anchorItem,index)=>index===selectedNodes[0]?{...anchorItem,y:value}:anchorItem))]})}/>
       </>}
       <button data-testid="vector-smooth" disabled={!selectedNodes.length} onClick={()=>applyToSelected(smoothAnchor)}>平滑</button>
       <button data-testid="vector-corner" disabled={!selectedNodes.length} onClick={()=>applyToSelected(cornerAnchor)}>角点</button>
       <button data-testid="vector-close" aria-pressed={current.closed} onClick={()=>dispatch('edit',{items:[{...current,closed:!current.closed}]})}>{current.closed?'断开':'闭合'}</button>
       <button data-testid="vector-delete" disabled={!selectedNodes.length} onClick={()=>{
-        const next=removeAnchors(current,selectedNodes);
-        if(next!==current){dispatch('edit',{items:[next]});setSelectedNodes([]);}
+        const next=removeAnchors(loopDrawing,selectedNodes);
+        if(next!==loopDrawing){dispatch('edit',{items:[replaceLoop(current,next.points)]});setSelectedNodes([]);}
       }}>删除节点</button>
       <button data-testid="vector-done" onClick={exitNodes}>完成</button>
     </div>}
@@ -431,6 +459,21 @@ export function useDrawingStudio() {
         fill:a.fill,stroke:a.stroke,weight:a.weight,dashed:a.dashed,opacity:a.opacity,fillType:a.fillType,
         gradientFrom:a.gradientFrom,gradientTo:a.gradientTo,gradientAngle:a.gradientAngle};
       s.editDrawings('布尔运算',[{...shape,points:toAnchors(result[0]),subpaths:result.slice(1).map(toAnchors)}],closed.map(d=>d.id));
+    }),
+    command('outline','描边转填充',(s)=>{      if(!item||item.kind!=='path'||!item.closed||item.weight<=0||item.subpaths?.length)return;
+      const contours=strokeOutlineContours(flattenDrawing(item)[0],item.weight);
+      if(contours.length!==2)return;
+      const box=bounds(contours);
+      const toAnchors=(ring:Array<[number,number]>)=>ring.map(([x,y])=>({x:(x-box.x)*100/box.w,y:(y-box.y)*100/box.h,dx:0,dy:0}));
+      s.editDrawings('描边转填充',[{...newDrawing('path',{x:box.x,y:box.y}),w:box.w,h:box.h,closed:true,
+        points:toAnchors(contours[0]),subpaths:[toAnchors(contours[1])],
+        fill:item.stroke,stroke:item.stroke,weight:0,opacity:item.opacity,name:`描边 · ${item.name}`}],[item.id]);
+    }),
+    command('network','转为网络',(s)=>{
+      if(!item||item.kind!=='path'||item.network)return;
+      const nodes=item.points.map((point,index)=>({id:`n${index}`,x:point.x,y:point.y}));
+      const edges=nodes.map((node,index)=>({from:node.id,to:nodes[(index+1)%nodes.length].id}));
+      s.editDrawings('转为网络',[{...item,network:{nodes,edges}}],[]);
     }),
     command('template','保存图形模板',(s,p)=>{if(selected.length && p.name?.trim())s.editDrawings('保存图形模板',[],[],{id:crypto.randomUUID(),name:p.name.trim(),items:selected.map(d=>({...resolvedDrawing(d,all),master:false,source:undefined,assembly:undefined,instanceSet:undefined}))});}),
     command('insert','插入模板',(s,p)=>{const t=s.project.drawingTemplates?.find(t=>t.id===p.name);if(!t)return;
@@ -567,8 +610,12 @@ export function useDrawingStudio() {
           <label><input type="checkbox" checked={item.bold} onChange={e=>update({bold:e.target.checked})}/>粗体</label>
           <select aria-label="文字对齐" value={item.align} onChange={e=>update({align:e.target.value as Drawing['align']})}><option value="start">左对齐</option><option value="middle">居中</option><option value="end">右对齐</option></select></>}
         {(item.kind==='line'||item.kind==='arrow')&&<button onClick={()=>update({kind:item.kind==='line'?'arrow':'line'})}>{item.kind==='line'?'添加箭头':'移除箭头'}</button>}
-        {item.kind==='path'&&<>{!item.closed&&<button onClick={()=>dispatch('continue')}>继续路径</button>}<label><input type="checkbox" checked={item.closed} onChange={e=>update({closed:e.target.checked})}/>闭合路径</label>
+        {item.kind==='path'&&<>{!item.closed&&<button onClick={()=>dispatch('continue')}>继续路径</button>}
+          {item.closed&&item.weight>0&&!item.subpaths?.length&&<button onClick={()=>dispatch('outline')}>描边转填充</button>}
+          <label><input type="checkbox" checked={item.closed} onChange={e=>update({closed:e.target.checked})}/>闭合路径</label>
           {item.subpaths?.length?<p>复合路径 · {item.subpaths.length+1} 个轮廓（子轮廓暂不可单独编辑）</p>:null}
+          {!item.network&&<button onClick={()=>dispatch('network')}>转为网络（只读）</button>}
+          {item.network&&<p>网络只读：{item.network.nodes.length} 个节点 · {item.network.edges.length} 条边。共享节点编辑将在下一版开放。</p>}
           <p>拖动节点调整位置，Alt 拖动节点调整曲线手柄。</p>
           {item.points.map((p,i)=><div key={i}>节点 {i+1}
             <button disabled={!item.closed&&i===item.points.length-1} onClick={()=>{

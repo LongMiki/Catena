@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Drawing } from '../../src/engines/drawings';
-import { booleanContours, evenOddContains, flattenDrawing, ringArea } from '../../src/engines/vectorKernel';
+import { booleanContours, evenOddContains, flattenDrawing, ringArea, offsetRing, strokeOutlineContours } from '../../src/engines/vectorKernel';
 
 function rect(x: number, y: number, w: number, h: number): Drawing {
   return {
@@ -38,6 +38,18 @@ describe('vector kernel', () => {
 
   it('handles an empty clip without crashing', () => {
     expect(booleanContours(flattenDrawing(rect(0, 0, 10, 10)), [], 'union')).toEqual([]);
+  });
+
+  it('offsets a closed contour inside and outside for a stroke fill', () => {
+    const ring = flattenDrawing(rect(0, 0, 10, 10))[0];
+    const outer = Math.abs(ringArea(offsetRing(ring, 1)));
+    const inner = Math.abs(ringArea(offsetRing(ring, -1)));
+    console.log('offset areas', outer, inner);
+    expect([outer, inner].sort((a, b) => a - b)[0]).toBeCloseTo(64, 3);
+    expect([outer, inner].sort((a, b) => a - b)[1]).toBeCloseTo(144, 3);
+    const outline = strokeOutlineContours(ring, 2);
+    expect(outline).toHaveLength(2);
+    expect(Math.abs(Math.abs(ringArea(outline[0])) - Math.abs(ringArea(outline[1])))).toBeCloseTo(80, 3);
   });
 
   it('flattens and clips a 1000-anchor path', () => {

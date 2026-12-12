@@ -306,3 +306,33 @@ test('difference creates a compound path with an even-odd hole', async ({ page }
   expect((d.match(/M /g) ?? []).length).toBeGreaterThanOrEqual(2);
   await expect(page.getByRole('complementary', { name: '图形属性' })).toContainText('复合路径');
 });
+
+test('stroke is converted into a filled outline', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await page.getByTestId('vector-done').click();
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: '矩形', exact: true }).click();
+  await page.getByRole('button', { name: '描边转填充', exact: true }).click();
+  const path = page.locator('.drawing-node svg g[opacity] path').first();
+  const d = (await path.getAttribute('d'))!;
+  expect((d.match(/M /g) ?? []).length).toBeGreaterThanOrEqual(2);
+  await expect(page.getByRole('complementary', { name: '图形属性' })).toContainText('复合路径');
+});
+
+test('a path converts into a read-only vector network', async ({ page }) => {
+  await page.goto('/');
+  await rectTool(page);
+  await enterNodes(page);
+  await page.getByTestId('vector-done').click();
+  await page.locator('.catena-left-sidebar').getByRole('button', { name: '矩形', exact: true }).click();
+  await page.getByRole('button', { name: '转为网络（只读）', exact: true }).click();
+  await expect(page.locator('.vector-network-node')).toHaveCount(4);
+  await expect(page.locator('.vector-network-edge')).toHaveCount(4);
+  await expect(page.getByText('网络 · 只读', { exact: true })).toBeVisible();
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.vector-network-node')).toHaveCount(4);
+  await page.locator('.drawing-node').dblclick();
+  await expect(page.getByTestId('vector-toolbar')).toHaveCount(0);
+});

@@ -14,8 +14,11 @@ export interface Drawing extends Point {
   subpaths?:Anchor[][];
   fillType?:'solid'|'linear'|'radial';
   gradientFrom?:string; gradientTo?:string; gradientAngle?:number;
+  network?:VectorNetwork;
 }
 export interface DrawingTemplate {id:string; name:string; items:Drawing[]}
+export interface NetworkNode {id:string;x:number;y:number}
+export interface VectorNetwork {nodes:NetworkNode[];edges:{from:string;to:string}[]}
 export function newDrawing(kind:DrawingKind, pos:Point):Drawing {
   return {id:crypto.randomUUID(),kind,name:drawingLabels[kind],...pos,w:160,h:90,rotation:0,
     stroke:'#45463e',fill:'#efe4c9',weight:2,opacity:1,radius:4,dashed:false,text:'文本',
@@ -72,6 +75,8 @@ function validDrawing(d:Drawing) {
     (d.subpaths===undefined||(Array.isArray(d.subpaths)&&d.subpaths.every(loop=>Array.isArray(loop)&&loop.every(p=>p&&[p.x,p.y,p.dx,p.dy].every(Number.isFinite))))) &&
     (d.fillType===undefined||['solid','linear','radial'].includes(d.fillType)) &&
     [d.gradientFrom,d.gradientTo].every(v=>v===undefined||/^#[\da-f]{6}$/i.test(v)) &&
+    (d.network===undefined||(d.network.nodes.every(n=>typeof n.id==='string'&&Number.isFinite(n.x)&&Number.isFinite(n.y))&&
+      d.network.edges.every(e=>typeof e.from==='string'&&typeof e.to==='string'))) &&
     Array.isArray(d.points) && d.points.every(p=>p && [p.x,p.y,p.dx,p.dy].every(Number.isFinite) &&
       [p.ix,p.iy].every(v=>v===undefined||Number.isFinite(v))) &&
     (d.kind!=='svg' || staticSvg(d.svg)===d.svg);

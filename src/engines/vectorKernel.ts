@@ -89,3 +89,69 @@ export function bounds(contours: MultiContour) {
   }
   return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
 }
+
+const unit = (a: [number, number], b: [number, number]): [number, number] => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy) || 1;
+  return [dx / length, dy / length];
+};
+const leftNormal = (a: [number, number], b: [number, number]): [number, number] => {
+  const [dx, dy] = unit(a, b);
+  return [-dy, dx];
+};
+
+/**
+ * True polygon offset for a closed contour. Miter joins are clamped; when the
+ * miter exceeds the limit the vertex falls back to a bevel. `round` samples the
+ * join arc. This is an outline kernel, not a boolean workaround.
+ */
+export function offsetRing(ring: Contour, distance: number, join: 'miter' | 'round' = 'miter', miterLimit = 4): Contour {
+  const points = ring.slice(0, -1);
+  const count = points.length;
+  if (count < 3 || !distance) return ring;
+  const output: Contour = [];
+  for (let index = 0; index < count; index += 1) {
+    const previous = points[(index - 1 + count) % count];
+    const point = points[index];
+    const next = points[(index + 1) % count];
+    const n1 = leftNormal(previous, point);
+    const n2 = leftNormal(point, next);
+    const a: [number, number] = [point[0] + n1[0] * distance, point[1] + n1[1] * distance];
+    const b: [number, number] = [point[0] + n2[0] * distance, point[1] + n2[1] * distance];
+    if (join === 'round') {
+      const start = Math.atan2(n1[1], n1[0]);
+      let end = Math.atan2(n2[1], n2[0]);
+      while (end - start > Math.PI) end -= Math.PI * 2;
+      while (end - start < -Math.PI) end += Math.PI * 2;
+      const steps = 8;
+      for (let step = 0; step <= steps; step += 1) {
+        const angle = start + (end - start) * step / steps;
+        output.push([point[0] + Math.cos(angle) * distance, point[1] + Math.sin(angle) * distance]);
+      }
+      continue;
+    }
+    const t1 = unit(previous, point);
+    const t2 = unit(point, next);
+    const denominator = t1[0] * t2[1] - t1[1] * t2[0];
+    if (Math.abs(denominator) < 1e-6) {
+      output.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      continue;
+    }
+    const s = ((b[0] - a[0]) * t2[1] - (b[1] - a[1]) * t2[0]) / denominator;
+    const miter: [number, number] = [a[0] + t1[0] * s, a[1] + t1[1] * s];
+    const length = Math.hypot(miter[0] - point[0], miter[1] - point[1]);
+    if (length > Math.abs(distance) * miterLimit) {
+      output.push(a, b);
+    } else {
+      output.push(miter);
+    }
+  }
+  output.push([...output[0]] as [number, number]);
+  return output;
+}
+
+/** Outer + inner offset of a closed contour, ready to be filled with even-odd. */
+export function strokeOutlineContours(contour: Contour, weight: number): MultiContour {
+  if (weight <= 0 || contour.length < 4) return [];
+  const half = weight / 2;
+  return [offsetRing(contour, half, 'miter'), offsetRing(contour, -half, 'miter')];
+}
