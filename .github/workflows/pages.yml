@@ -41,6 +41,13 @@ jobs:
           CATENA_NEW_DIST: dist
       - name: Compare device publish screenshots
         run: node scripts/compare-publish-screenshots.mjs
+      - name: Keep the device publish diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-publish-diff
+          path: test-results/publish-*.png
+          retention-days: 7
       - name: Upload Playwright results on failure
         if: failure()
         uses: actions/upload-artifact@v4

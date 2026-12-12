@@ -350,6 +350,22 @@ function expandUses(doc: Document) {
             const tx = (width - box[2] * scale) / 2 - box[0] * scale;
             const ty = (height - box[3] * scale) / 2 - box[1] * scale;
             group.setAttribute('transform', `translate(${x + tx} ${y + ty}) scale(${scale}) ${use.getAttribute('transform') ?? ''}`);
+            if (slice) {
+              const clipId = `symbol-clip-${Math.random().toString(36).slice(2)}`;
+              const clip = doc.createElementNS(referenced.namespaceURI, 'clipPath');
+              clip.setAttribute('id', clipId);
+              const rect = doc.createElementNS(referenced.namespaceURI, 'rect');
+              rect.setAttribute('x', String(x)); rect.setAttribute('y', String(y));
+              rect.setAttribute('width', String(width)); rect.setAttribute('height', String(height));
+              clip.appendChild(rect);
+              const existingDefs = doc.querySelector('defs');
+              const defs = existingDefs ?? doc.createElementNS(referenced.namespaceURI, 'defs');
+              if (!existingDefs) doc.documentElement.prepend(defs);
+              defs.appendChild(clip);
+              for (const child of Array.from(group.querySelectorAll('path,rect,circle,ellipse'))) {
+                child.setAttribute('clip-path', `url(#${clipId})`);
+              }
+            }
           }
         } else {
           group.setAttribute('transform', `translate(${x} ${y}) ${use.getAttribute('transform') ?? ''}`);
