@@ -556,13 +556,11 @@ dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transpar
 .version-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .version-pair p {padding:12px;background:var(--panel);overflow-wrap:anywhere;white-space:pre-wrap}
 .version-pair b {display:block;margin-bottom:8px;color:var(--accent)}
-@media(min-width:1000px){
-  .canvas-workspace .canvas-context-toolbar[data-above=true]{bottom:auto;top:68px}
-}
+
 @media(pointer:coarse){
   .canvas-column .canvas-toolbar button,.canvas-column .canvas-context-toolbar button,.canvas-column .canvas-toolbar .zoom-presets{min-height:38px;min-width:38px}
 }
-html[data-chrome=night] :is(.home,.catena-header,.catena-left-sidebar,.catena-right-inspector,.canvas-chainbar,.canvas-toolbar,.canvas-context-toolbar,.canvas-composer,.canvas-menu,.catena-report-toolbar) {
+html[data-chrome=night] :is(dialog,.home,.catena-header,.catena-left-sidebar,.catena-right-inspector,.canvas-chainbar,.canvas-toolbar,.canvas-context-toolbar,.canvas-composer,.canvas-menu,.catena-report-toolbar) {
   --paper:#202327;--canvas:#1a1d20;--panel:#292d31;--surface-0:#202327;--surface-1:#292d31;
   --surface-2:#303437;--surface-sunk:#383b3e;--soft:#493730;--ink:#faf3e7;--accent:#ffb69f;
   --muted:#c3bcb3;--line:#494b4e;--line-strong:#717070;--line-soft:#424448;
@@ -583,3 +581,16 @@ html[data-chrome=night] .catena-left-sidebar input::placeholder {color:var(--mut
 .evidence-check p {color:var(--muted);margin:7px 0}
 .evidence-check button {display:block;width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;margin-top:4px}
 .evidence-check b {color:var(--accent);margin-right:6px}
+.canvas-workspace .catena-layer-group > .layer-branch{display:flex;align-items:center;padding:0;gap:3px}
+.layer-branch button:first-child{display:flex;align-items:center;flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.layer-branch button:last-child{font-size:11px;color:var(--accent);padding-inline:4px}
+.catena-layer-group .catena-layer-group{border-left:1px solid var(--line)}
+.canvas-column .canvas-context-toolbar {max-width:calc(100% - 24px);width:max-content}
+html[data-chrome=night] dialog :is(input,textarea,select,pre,details,section,button){
+  background:var(--panel);color:var(--ink);border-color:var(--line-strong)
+}
+html[data-chrome=night] dialog button:hover:not(:disabled),html[data-chrome=night] dialog button[aria-selected=true]{
+  background:var(--soft);color:var(--accent)
+}
+html[data-chrome=night] dialog :is(.catena-private-warning,.projection-warning,[role=alert]) {background:#523429;color:#ffe3c4}
+html[data-chrome=night] dialog :is(small,kbd) {color:var(--muted);background:var(--panel)}

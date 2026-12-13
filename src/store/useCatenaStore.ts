@@ -1,3 +1,4 @@
+import {groupPath,regroup} from '../engines/groups';
 import { create } from 'zustand';
 import { resolvedDrawing, type Drawing, type DrawingTemplate } from '../engines/drawings';
 import { freeze, produce } from 'immer';
@@ -705,12 +706,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       if (!ids.length&&!get().selection.drawingIds?.length) return;
       const groupId = ungroup ? null : uid();
       commit(ungroup ? '解除分组' : '创建分组', (draft) => {
-        if (groupId) draft.groups.push({ id: groupId, title: '未命名分组' });
-        for (const card of draft.cards) {
-          if (ids.includes(card.id) && !card.archived) card.group = groupId;
-        }
-        for(const d of draft.drawings??[]) if(get().selection.drawingIds?.includes(d.id))d.group=groupId;
-        draft.groups = draft.groups.filter((group) => draft.cards.some((card) => card.group === group.id)||draft.drawings?.some(d=>d.group===group.id));
+        regroup(draft,ids,get().selection.drawingIds??[],groupId);
       });
     },
 
@@ -838,7 +834,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       if(!objects.length)return [];
       const dx = pos ? pos.x - Math.min(...objects.map(c=>c.x)) : 24;
       const dy = pos ? pos.y - Math.min(...objects.map(c=>c.y)) : 24;
-      const groups=project.groups.filter(g=>objects.filter(o=>o.group===g.id).length>1);
+      const groups=project.groups.filter(g=>objects.filter(o=>groupPath(project.groups,o.group).includes(g.id)).length>1);
       const groupMap=new Map(groups.map(g=>[g.id,uid()]));
       const cardMap = new Map<string,string>(), revisions = new Map<string,string>();
       const copies = [...new Set(ids)].flatMap((id) => {
@@ -869,7 +865,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
           return {...p,binding:{...p.binding,id:target}};
         })}));
       if (cardIds.length||clones.length) commit('创建独立副本', (draft) => {
-        draft.groups.push(...groups.map(g=>({...g,id:groupMap.get(g.id)!})));
+        draft.groups.push(...groups.map(g=>({...g,parentId:g.parentId?groupMap.get(g.parentId):undefined,id:groupMap.get(g.id)!})));
         if(clones.length)(draft.drawings??=[]).push(...clones);
         draft.cards.push(...copies);
         for (const r of project.relations) if (cardMap.has(r.from) && cardMap.has(r.to)) {

@@ -1,4 +1,6 @@
-import {selectionBuffer,transferSelection} from '../../engines/transfer';
+import {getCurrentRevision as latestBody} from '../../types/schema';
+import {groupPath} from '../../engines/groups';
+import {selectionBuffer,transferSelection,offerSelection,requestSelection} from '../../engines/transfer';
 import {
   applyNodeChanges, Background, BackgroundVariant, MarkerType, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStoreApi,
   useViewport,
@@ -106,8 +108,9 @@ function makeNodes(project: Project, editing: string | null, selected: string[],
   const groups: GroupNode[] = [];
   const parents = new Map<string, GroupNode>();
   for (const group of project.groups) {
-    const members = cards.filter((card) => card.group === group.id);
-    const objects=[...members,...(visible?[]:(project.drawings??[]).filter(d=>d.group===group.id).map(d=>resolvedDrawing(d,project.drawings!)))];
+    if(group.parentId)continue;
+    const members = cards.filter((card) => groupPath(project.groups,card.group).at(-1) === group.id);
+    const objects=[...members,...(visible?[]:(project.drawings??[]).filter(d=>groupPath(project.groups,d.group).at(-1)===group.id).map(d=>resolvedDrawing(d,project.drawings!)))];
     if (!objects.length) continue;
     const x = Math.min(...objects.map(obj => obj.x)) - 20;
     const y = Math.min(...objects.map(obj => obj.y)) - 35;
@@ -122,7 +125,7 @@ function makeNodes(project: Project, editing: string | null, selected: string[],
     parents.set(group.id, node);
   }
   return [...groups, ...cards.map((card): CardNode => {
-    const parent = card.group ? parents.get(card.group) : undefined;
+    const parent = card.group ? parents.get(groupPath(project.groups,card.group).at(-1)!) : undefined;
     return {
       id: card.id, type: 'card', data: { card, editing: editing === card.id, drifted: hasDriftedOrigins(project, card.id) },
       parentId: parent?.id, position: { x: card.x - (parent?.position.x ?? 0), y: card.y - (parent?.position.y ?? 0) },
@@ -287,11 +290,38 @@ function CanvasSurface() {
    * Proportional scaling for a multi-card selection (Figma's corner handles).
    * The store is written once on release, so the history keeps one entry.
    */
-  const avoidSelection=selection.kind==='cards'&&nodes.some(node=>{
-    if(!node.selected||node.parentId)return false;
-    const bottom=(node.position.y+(node.measured?.height??Number(node.style?.minHeight??0)))*viewport.zoom+viewport.y;
-    return bottom>(root.current?.clientHeight??Infinity)-145;
-  });
+  const contextual=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const surface=root.current,bar=contextual.current;
+    if(!surface||!bar||draggingRef.current)return;
+    const place=()=>{
+      if(draggingRef.current)return;
+      const items=frameItems(nodes);
+      if(!items.length)return;
+      const rect=surface.getBoundingClientRect(),w=bar.offsetWidth,h=bar.offsetHeight;
+      const left=12,right=Math.max(left,rect.width-w-12);
+      const top=(surface.querySelector('.canvas-toolbar')?.getBoundingClientRect().bottom??rect.top+50)-rect.top+10;
+      const bottom=Math.max(top,(surface.querySelector('.canvas-composer')?.getBoundingClientRect().top??rect.bottom)-rect.top-h-12);
+      const boxes=items.map(item=>{
+        const b=bounds([item]),x=viewport.x+b.x*viewport.zoom,y=viewport.y+b.y*viewport.zoom;
+        return {x:x-12,y:y-12,right:x+b.w*viewport.zoom+12,bottom:y+b.h*viewport.zoom+12};
+      });
+      let best=Infinity;
+      for(const [x,y] of [[left,bottom],[right,bottom],[left,top],[right,top],[left,(top+bottom)/2],[right,(top+bottom)/2]]){
+        const overlap=boxes.reduce((sum,b)=>sum+
+          Math.max(0,Math.min(b.right,x+w)-Math.max(x,b.x))*Math.max(0,Math.min(b.bottom,y+h)-Math.max(y,b.y)),0);
+        if(overlap<best){
+          best=overlap;
+          Object.assign(bar.style,{left:x+'px',top:y+'px',bottom:'auto'});
+        }
+        if(!best)break;
+      }
+    };
+    place();
+    const observer=new ResizeObserver(place);
+    observer.observe(surface);observer.observe(bar);
+    return ()=>observer.disconnect();
+  },[nodes,viewport.x,viewport.y,viewport.zoom,editing,selection.kind]);
   const scaleBox = useMemo(() => {
     if (selection.kind !== 'cards' || selection.cardIds.length < 2) return null;
     const cards = project.cards.filter((card) => selection.cardIds.includes(card.id) && !card.archived && !card.hidden);
@@ -507,9 +537,25 @@ function CanvasSurface() {
   }),
     action('selection.scale','等比缩放选区',(state,{boxes})=>{if(boxes)state.scaleSelection(boxes);}),
     action('card.copySelection', '复制选区', state => {
-      copied.current = {token:crypto.randomUUID(),project:state.project,ids:[...state.selection.cardIds],drawings:state.selection.drawingIds??[]};
+      offerSelection({token:crypto.randomUUID(),project:state.project,ids:[...state.selection.cardIds],drawings:state.selection.drawingIds??[]});
     },hasObjects),
-    action('card.pasteSelection','粘贴卡片副本',(state) => {
+    action('card.copyText','复制正文为文本',state=>{
+      const text=state.project.cards.filter(c=>state.selection.cardIds.includes(c.id)&&!c.archived&&!c.private&&!c.aiDraft)
+        .map(c=>[c.title,latestBody(c)?.body].filter(Boolean).join('\n')).join('\n\n');
+      if(!text||!navigator.clipboard){setPasteError('没有可复制的公开正文或剪贴板不可用');return;}
+      void navigator.clipboard.writeText(text).then(()=>setMessage('已复制正文')).catch(()=>setPasteError('请允许剪贴板写入'));
+    },state=>hasCards(state)&&!state.project.cards.some(c=>state.selection.cardIds.includes(c.id)&&(c.private||c.aiDraft)), '',undefined,true),
+    action('card.pasteSelection','粘贴卡片副本',(state,{value}) => {
+      if(value&&copied.current?.token!==value){
+        const target=state.project.id;
+        void requestSelection(value).then(data=>{
+          const current=useCatenaStore.getState();
+          if(current.project.id!==target||current.switchingProject)return;
+          copied.current=data;
+          ACTION_REGISTRY.execute('card.pasteSelection',current);
+        }).catch(()=>setPasteError('请保持原窗口打开，确认已保存后重新复制。'));
+        return;
+      }
       const data = copied.current, rect = root.current?.getBoundingClientRect();
       if(!data||!rect)return;
       const pos=flow.screenToFlowPosition(pointer.current ?? {x:rect.left+rect.width/2,y:rect.top+rect.height/2});
@@ -588,6 +634,12 @@ function CanvasSurface() {
       const id = details.edgeId ?? state.selection.edgeId;
       if (id) state.updateRelation(id, { flip: true });
     }, (state) => state.selection.kind === 'edge', '', undefined, true),
+    action('group.select','选择整组',(state,{groupId})=>{
+      if(!groupId)return;
+      const belongs=(o:{group?:string|null})=>groupPath(state.project.groups,o.group).includes(groupId);
+      state.selectDrawings((state.project.drawings??[]).filter(belongs).map(o=>o.id),
+        state.project.cards.filter(c=>!c.archived&&!c.hidden&&belongs(c)).map(c=>c.id));
+    }),
     action('group.create', '分组', (state) => state.groupCards(state.selection.cardIds), hasObjects, 'G / Ctrl/⌘ G',
       event=>!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='g'),
     action('group.ungroup', '解除分组', (state) => state.groupCards(state.selection.cardIds, true),
@@ -675,7 +727,8 @@ function CanvasSurface() {
     action('canvas.exportSvg', '导出画布为 SVG', () => { void exportCanvasImage('svg'); }),
     ...(['left','right','top','bottom','centerX','centerY','spaceX','spaceY'] as const).map((mode,i) => action('arrange.' + mode,
       ['左对齐','右对齐','顶对齐','底对齐','水平居中','垂直居中','横向等距','纵向等距'][i], state => {
-        const cards = state.project.cards.filter(card => state.selection.cardIds.includes(card.id)).map(card=>({...card,h:heights[card.id] ?? card.h}));
+        const cards = [...state.project.cards.filter(card=>state.selection.cardIds.includes(card.id)).map(card=>({...card,h:heights[card.id]??card.h})),
+          ...(state.project.drawings??[]).filter(d=>state.selection.drawingIds?.includes(d.id)).map(d=>({...d,id:'drawing:'+d.id}))];
         const horizontal = ['left','right','centerX','spaceX'].includes(mode);
         const axis = horizontal ? 'x' : 'y', size = horizontal ? 'w' : 'h';
         cards.sort((a,b) => a[axis] - b[axis]);
@@ -689,7 +742,7 @@ function CanvasSurface() {
           cursor += gap + card[size];
           return [card.id, {x:card.x, y:card.y, [axis]:pos}];
         })));
-      }, state => state.selection.cardIds.length >= (mode.startsWith('space') ? 3 : 2) && !state.project.cards.some(c => c.locked && state.selection.cardIds.includes(c.id)))),
+      }, state => state.selection.cardIds.length+(state.selection.drawingIds?.length??0) >= (mode.startsWith('space') ? 3 : 2) && !state.project.cards.some(c => c.locked && state.selection.cardIds.includes(c.id)))),
     ...(['horizontal', 'vertical'] as const).map((axis) => action(`align.${axis}`,
       axis === 'horizontal' ? '水平对齐' : '垂直对齐', (state) => {
         const cards = state.selection.cardIds.map((id) => getLiveCard(state.project, id)).filter((card) => card !== null);
@@ -780,8 +833,9 @@ function CanvasSurface() {
         isTextEditingElement(target) || isTextEditingElement(active) ||
         (target && target !== document.body && !root.current?.contains(target))) return;
       const { clipboardData } = event;
-      if (copied.current && clipboardData.getData('application/x-catena-selection')===copied.current.token) {
-        ACTION_REGISTRY.execute('card.pasteSelection',useCatenaStore.getState()); event.preventDefault(); return;
+      const token=clipboardData.getData('application/x-catena-selection');
+      if (token) {
+        ACTION_REGISTRY.execute('card.pasteSelection',useCatenaStore.getState(),{value:token} as Command); event.preventDefault(); return;
       }
       const files = Array.from(clipboardData.files);
       if (!files.length) {
@@ -950,10 +1004,10 @@ function CanvasSurface() {
       if (item.type === 'group') {
         const initial = base.get(item.id)?.position;
         if (!initial) continue;
-        for (const card of project.cards.filter((card) => `group:${card.group}` === item.id)) {
+        for (const card of project.cards.filter((card) => 'group:'+groupPath(project.groups,card.group).at(-1) === item.id)) {
           next[card.id] = { x: card.x + item.position.x - initial.x, y: card.y + item.position.y - initial.y };
         }
-        for(const d of project.drawings??[]) if('group:'+d.group===item.id)
+        for(const d of project.drawings??[]) if('group:'+groupPath(project.groups,d.group).at(-1)===item.id)
           next['drawing:'+d.id]={x:d.x+item.position.x-initial.x,y:d.y+item.position.y-initial.y};
       } else if (!item.parentId && delta && origin?.positions.has(item.id)) {
         const start = origin.positions.get(item.id)!;
@@ -1213,7 +1267,7 @@ function CanvasSurface() {
             {[25,50,75,100,150,200,400].map(n=><option value={n} key={n}>{n}%</option>)}
           </select>{iconButton('view.zoomOut')}{iconButton('view.zoomIn')}{iconButton('view.fitAll')}
         </div>
-        {selection.kind === 'cards' && !editing && <div className="canvas-context-toolbar" data-above={avoidSelection} aria-label="选区操作">
+        {selection.kind === 'cards' && !editing && <div className="canvas-context-toolbar" ref={contextual} aria-label="选区操作">
           <span>已选 {selection.cardIds.length} 张</span>
           {button('card.edit')}{button('projection.open')}{button('group.create')}{button('group.ungroup')}{button('view.fitSelection')}{button('view.focus')}
         </div>}
@@ -1276,7 +1330,7 @@ function CanvasSurface() {
             {button('card.used', { cardId: menu.cardId })}
             <div className="canvas-menu-label">组织</div>
             {button('group.create')}{button('group.ungroup')}
-            {button('card.duplicate')}{button('card.copySelection')}{button('card.pasteSelection')}
+            {button('card.duplicate')}{button('card.copySelection')}{button('card.copyText')}{button('card.pasteSelection')}
             <div className="canvas-menu-label">层级</div>
             <div className="canvas-menu-grid">
               {['layer.front', 'layer.up', 'layer.down', 'layer.back'].map((id) => button(id))}

@@ -1,3 +1,4 @@
+import {groupPath} from '../../engines/groups';
 import { useState, type DragEvent } from 'react';
 import { ArchiveRestore, Boxes, Check, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Files, HelpCircle, Image,
   Layers, Link2, ListTree, Lock, Unlock, Quote, Search, Sparkles, StickyNote, Type, type LucideIcon } from 'lucide-react';
@@ -26,10 +27,10 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
   const matches = (card: Card) =>
     [getCardDisplayTitle(card), CARD_KINDS[card.kind].label, getCurrentRevision(card)?.body]
       .some((text) => text?.toLocaleLowerCase().includes(term));
-  const cards = project.cards.filter((card) => card.archived === archive && matches(card) && (!kind || card.kind === kind) && (!group || card.group === group) && (!privacy || card.private === (privacy==='private')))
+  const cards = project.cards.filter((card) => card.archived === archive && matches(card) && (!kind || card.kind === kind) && (!group || groupPath(project.groups,card.group).includes(group)) && (!privacy || card.private === (privacy==='private')))
     .sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0));
   const drawings=archive||kind||privacy?[]:(project.drawings??[]).filter(d=>
-    (!group||d.group===group)&&d.name.toLocaleLowerCase().includes(term)).sort((a,b)=>(b.layer??0)-(a.layer??0));
+    (!group||groupPath(project.groups,d.group).includes(group))&&d.name.toLocaleLowerCase().includes(term)).sort((a,b)=>(b.layer??0)-(a.layer??0));
   const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
 
   const layers=[...cards,...drawings].sort((a,b)=>(b.layer??0)-(a.layer??0));
@@ -104,15 +105,18 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       </details>
       {(kind || group || privacy || query) && <button onClick={()=>{setKind('');setGroup('');setPrivacy('');setQuery('');}}>清除筛选</button>}
       <button className="catena-archive-switch" aria-pressed={archive} onClick={() => run('sidebar.archive')}>{archive ? '返回现用图层' : '查看归档'}</button>
-      {!archive && project.groups.map((group) => {
-        const members = layers.filter((card) => card.group === group.id);
-        if (!members.length) return null;
-        const open = term !== '' || !collapsedGroupIds.includes(group.id);
-        return <section key={group.id} className="catena-layer-group">
-          <button aria-expanded={open} onClick={() => run('sidebar.group', { groupId: group.id })}>
-            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{group.title}
-          </button>
-          {open && <div>{members.map(renderLayer)}</div>}
+      {!archive&&project.groups.filter(g=>!g.parentId).map(function branch(g):React.ReactNode{
+        if(!layers.some(item=>groupPath(project.groups,item.group).includes(g.id)))return null;
+        const open=!!term||!collapsedGroupIds.includes(g.id);
+        return <section key={g.id} className="catena-layer-group">
+          <div className="layer-branch">
+            <button aria-expanded={open} onClick={()=>run('sidebar.group',{groupId:g.id})}>
+              {open?<ChevronDown size={14}/>:<ChevronRight size={14}/>}{g.title}
+            </button>
+            <button aria-label={'选择整组 '+g.title} onClick={()=>run('group.select',{groupId:g.id})}>选组</button>
+          </div>
+          {open&&<div>{project.groups.filter(child=>child.parentId===g.id).map(branch)}
+            {layers.filter(item=>item.group===g.id).map(renderLayer)}</div>}
         </section>;
       })}
       {layers.filter(item=>archive||!project.groups.some(group=>group.id===item.group)).map(renderLayer)}

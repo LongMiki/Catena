@@ -105,7 +105,7 @@ test('Shift box selection groups cards, and a group drag is one undoable move', 
   await expect.poll(async () => Math.abs(((await first.boundingBox())?.x ?? 0) - a.x)).toBeLessThan(2);
   await expect(handle).toBeVisible();
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
-  const folder = sidebar.getByRole('button', { name: '未命名分组' });
+  const folder = sidebar.getByRole('button', { name: '未命名分组', exact: true });
   await folder.click();
   await expect(folder).toHaveAttribute('aria-expanded', 'false');
   await expect(sidebar.getByRole('button', { name: '汇报中的重复整理' })).toHaveCount(0);

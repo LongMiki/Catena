@@ -73,6 +73,7 @@ export interface Relation {
 }
 
 export interface Group {
+  parentId?: string;
   id: string;
   title: string;
 }
@@ -284,6 +285,14 @@ export function validateProject(raw: unknown): raw is Project {
       return false;
     }
     groupIds.add(g.id);
+  }
+  const parents=new Map(d.groups.map(g=>[g.id,g.parentId]));
+  for(const g of d.groups){
+    const visited=new Set([g.id]);
+    for(let parent=g.parentId;parent!==undefined;parent=parents.get(parent)){
+      if(!groupIds.has(parent)||visited.has(parent))return false;
+      visited.add(parent);
+    }
   }
 
   const cardIds = new Set<string>();

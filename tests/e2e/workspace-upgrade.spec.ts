@@ -74,3 +74,53 @@ test('edge auto-pan keeps pointer and card together at release',async({page})=>{
   await page.mouse.up();
   await expect.poll(async()=>{const b=(await card.boundingBox())!;return Math.abs(b.x+b.width/2-x)}).toBeLessThan(16);
 });
+
+test('nested groups persist, select at either level and ungroup one level at a time',async({page})=>{
+  await page.goto('/');
+  await page.locator('[data-lesson] .home-open').click();
+  const layers=page.locator('[data-testid^="layer-card-"]');
+  await layers.nth(0).click();
+  await layers.nth(1).click({modifiers:['Shift']});
+  await page.keyboard.press('Control+g');
+  const groups=page.locator('.layer-branch');
+  await expect(groups).toHaveCount(1);
+  await layers.nth(2).click({modifiers:['Shift']});
+  await page.keyboard.press('Control+g');
+  await expect(groups).toHaveCount(2);
+  await expect(page.getByText('已保存',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(groups).toHaveCount(2);
+  await groups.last().getByText('选组').click();
+  await expect(page.locator('[data-testid^="layer-card-"][aria-pressed=true]')).toHaveCount(2);
+  await groups.first().getByText('选组').click();
+  await expect(page.locator('[data-testid^="layer-card-"][aria-pressed=true]')).toHaveCount(3);
+  await page.keyboard.press('Control+Shift+g');
+  await expect(groups).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(groups).toHaveCount(2);
+});
+
+test('cross-tab paste uses an opaque token and reads a saved selection',async({page,context})=>{
+  await page.goto('/');
+  await page.locator('[data-lesson] .home-open').click();
+  await page.getByTestId('canvas-card-lesson-observation').click();
+  await page.getByTestId('canvas-surface').focus();
+  const token=await page.evaluate(()=>{
+    const data=new DataTransfer();
+    document.activeElement!.dispatchEvent(new ClipboardEvent('copy',{clipboardData:data,bubbles:true,cancelable:true}));
+    return data.getData('application/x-catena-selection');
+  });
+  expect(token).toMatch(/^[a-f0-9-]{36}$/);
+  const other=await context.newPage();
+  await other.goto('/');
+  await other.getByText('新建项目',{exact:true}).click();
+  await other.getByTestId('canvas-surface').focus();
+  await other.evaluate(value=>{
+    const data=new DataTransfer();
+    data.setData('application/x-catena-selection',value);
+    document.activeElement!.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+  },token);
+  await expect(other.getByRole('article',{name:'窗边座位'})).toContainText('六个空位');
+  await expect(other.getByRole('article')).toHaveCount(1);
+  await other.close();
+});
