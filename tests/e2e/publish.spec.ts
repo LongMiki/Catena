@@ -28,7 +28,7 @@ async function setImage(page: Page) {
 }
 
 test('approval gates required, private and historical content and freezes an offline image release', async ({ page, context }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const layers = page.getByRole('complementary', { name: '画布侧栏' });
   await layers.getByRole('button', { name: '汇报中的重复整理', exact: true }).click();
   const evidenceBody = page.getByRole('complementary', { name: '卡片属性' }).getByRole('textbox', { name: '正文', exact: true });
@@ -90,7 +90,7 @@ test('approval gates required, private and historical content and freezes an off
 });
 
 test('private and archived direct references are disabled and block publication', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const layers = page.getByRole('complementary', { name: '画布侧栏' });
   const inspector = page.getByRole('complementary', { name: '卡片属性' });
   await layers.getByRole('button', { name: '减少机械重复，不替代思考', exact: true }).click();
@@ -108,7 +108,7 @@ test('private and archived direct references are disabled and block publication'
 });
 
 test('private ZIP restores images, private workspace and published bytes as a separate local project', async ({ page }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('complementary', { name: '画布侧栏' }).getByRole('button', { name: '减少机械重复，不替代思考', exact: true }).click();
   const revisionCount=page.getByText(/· \d+ 个修订/).first();
   const revisions=await revisionCount.innerText();
@@ -154,7 +154,7 @@ test('storage failure offers an emergency private JSON when IndexedDB is unavail
   await page.addInitScript(() => {
     indexedDB.open = () => { throw new DOMException('测试：存储不可用', 'InvalidStateError'); };
   });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await expect(page.getByText('存储异常', { exact: true })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '应急导出私有数据' }).click()]);
   expect(download.suggestedFilename()).toContain('.json');
@@ -163,7 +163,7 @@ test('storage failure offers an emergency private JSON when IndexedDB is unavail
 });
 
 test('an imported SVG path can be approved and frozen into the offline HTML figure', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><path d="M0 0 H80 V50 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'imported-figure.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });

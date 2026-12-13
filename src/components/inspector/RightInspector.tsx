@@ -1,3 +1,4 @@
+import {ResearchAssistant} from './ResearchAssistant';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Archive, ArrowLeftRight, ArrowRightLeft, ArrowUpRight, CornerUpLeft, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { getProjectableCardIds } from '../../engines/selection';
@@ -90,8 +91,10 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
   const settings = project.canvas ?? DEFAULT_CANVAS_SETTINGS;
   const edge = selection.kind === 'edge' ? project.relations.find((item) => item.id === selection.edgeId) : undefined;
   const block = selection.kind === 'block' ? getAllBlocks(project).find((item) => item.id === selection.blockId) : undefined;
+  const [assistant,openAssistant]=useState(false);
   const cards = selection.kind === 'cards' ? selection.cardIds.map((id) => getLiveCard(project, id)).filter((card) => card !== null) : [];
   const card = cards.length === 1 ? cards[0] : undefined;
+  const uses=card?getAllBlocks(project).filter(b=>b.refs.includes(card.id)).length:0;
   const projectable = getProjectableCardIds(project, selection);
   const activePeek = peek && cards.length && (peek.kind === 'projection' || cards.some((item) => item.id === peek.id)) ? peek : null;
   const title = activePeek?.kind === 'trace' ? '出处回查' : activePeek?.kind === 'used' ? '引用去向'
@@ -119,6 +122,8 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
       <div>
         <h2>{title}</h2>
         {meta && <p className="inspector-meta">{meta}</p>}
+        {card&&card.kind!=='heading'&&<button className="impact-link" onClick={()=>run('card.used',{cardId:card.id})}>
+          {uses?'正文同步至 '+uses+' 个表达块':'尚未加入成果'} ↗</button>}
       </div>
       {edge && <button className="canvas-close" aria-label="关闭属性栏" onClick={() => run('ui.escape')}>×</button>}
     </header>
@@ -160,6 +165,9 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
             <button onClick={() => run('card.trace', { cardId: card.id })}><CornerUpLeft size={13} aria-hidden="true" />出处回查</button>
             <button onClick={() => run('card.used', { cardId: card.id })}><ArrowUpRight size={13} aria-hidden="true" />引用去向</button>
           </>}
+          {card?.aiDraft&&card.aiReviewedRevision!==card.current&&<button onClick={()=>run('ai.review',{cardId:card.id})}>已核对本次 AI 修订</button>}
+          {cards.length>0&&<button disabled={cards.some(c=>c.private||c.archived||c.kind==='heading')} title="仅可选择非私人材料" onClick={()=>run('ai.open',{homeAction:()=>openAssistant(true)})}>研究助手</button>}
+          {assistant&&<ResearchAssistant cards={cards} close={()=>openAssistant(false)}/>}
           {projectable.length > 0 && <button data-testid="projection-open" onClick={() => run('projection.open')}><ArrowRightLeft size={13} aria-hidden="true" />转换表达</button>}
           <button data-testid="card-toggle-private" onClick={() => run('card.togglePrivate')}>
             {cards.every((item) => item.private) ? <><LockOpen size={13} aria-hidden="true" />取消私人</> : <><Lock size={13} aria-hidden="true" />标为私人</>}

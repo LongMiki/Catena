@@ -99,6 +99,7 @@ self.addEventListener('fetch', (event) => {
 
   if (event.request.mode === 'navigate') {
     url.search = '';
+    url.hash = '';
     // `scope`, `scope/` and `scope/index.html` all resolve to the same shell.
     const entry = url.href.endsWith('/') ? url.href + 'index.html' : url.href;
     if (entry !== appEntry) return;

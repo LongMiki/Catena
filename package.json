@@ -1,7 +1,7 @@
 {
   "name": "catena-app",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "description": "Catena (纂) — Local-first spatial compilation and single-source publishing tool",
   "engines": {
@@ -44,6 +44,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^26.0.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",

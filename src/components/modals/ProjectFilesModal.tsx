@@ -7,7 +7,7 @@ import { useCatenaStore } from '../../store/useCatenaStore';
 import { runWorkspaceAction as run, type WorkspaceCommand } from '../workspace/workspaceActions';
 import { FileButton } from '../workspace/FileButton';
 
-export function ProjectFilesModal() {
+export function ProjectFilesModal({initial=[]}:{initial?:LocalProjectSummary[]}) {
   const { project, publishing, projectLoading, switchingProject, storageStatus, storageError, storageConflict } = useCatenaStore();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -28,7 +28,7 @@ export function ProjectFilesModal() {
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
-  const [projects, setProjects] = useState<LocalProjectSummary[]>([]);
+  const [projects, setProjects] = useState<LocalProjectSummary[]>(initial);
   const [listError, setListError] = useState(false);
   const [discard, setDiscard] = useState(false);
   useModalFocus(dialog, closeButton);

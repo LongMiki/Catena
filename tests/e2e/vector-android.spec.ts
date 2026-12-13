@@ -4,7 +4,7 @@ test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true
 
 test('Android viewport (simulated): stylus, 24px target and pinch', async ({ page, context }) => {
   await page.setViewportSize({ width: 834, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><rect x="0" y="0" width="100" height="60" fill="#efe4c9" stroke="#45463e"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'phone.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
@@ -32,7 +32,7 @@ test('Android viewport (simulated): stylus, 24px target and pinch', async ({ pag
 });
 
 test('Android publish screenshot regression', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="55"><path d="M0 0 H90 V55 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'android-figure.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });

@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import type {Node,Viewport} from '@xyflow/react';
+import {useStore,type Node,type Viewport} from '@xyflow/react';
 
 export type Box={x:number;y:number;w:number;h:number};
 type Item=Box & {stored?:Box;id:string;rotation:number;card:boolean};
@@ -22,6 +22,14 @@ export function bounds(items:Item[]):Box{
   return {x,y,w:Math.max(...edges.map(i=>i.x+i.w))-x,h:Math.max(...edges.map(i=>i.y+i.h))-y};
 }
 export function SelectionFrame({items,view,disabled,apply}:{items:Item[];view:Viewport;disabled:boolean;apply:(boxes:Record<string,Box>)=>void}){
+  const width=useStore(s=>s.width);
+  const height=useStore(s=>s.height);
+  // Keep resize controls reachable when the selection crosses a viewport edge.
+  // The outline and transform still use the full, unclipped world bounds.
+  function grip(start:number,size:number,limit:number,dir:number){
+    const corner=start+(dir<0?0:size);
+    return Math.max(13,Math.min(limit-13,corner))-start;
+  }
   const [drag,set]=useState<null|{x:number;y:number;dx:number;dy:number;box:Box;items:Item[];scale:number;center:boolean}>(null);
   useEffect(()=>{
     const cancel=()=>set(null);
@@ -69,7 +77,7 @@ export function SelectionFrame({items,view,disabled,apply}:{items:Item[];view:Vi
   return <div ref={frame} className="selection-frame" data-testid="selection-frame" style={{left:view.x+current.x*z,top:view.y+current.y*z,width:current.w*z,height:current.h*z}}>
     {disabled?<span>含锁定对象或实例，无法整体缩放</span>:[[-1,-1],[1,-1],[-1,1],[1,1]].map(([dx,dy])=>
       <button key={dx+','+dy} aria-label={'等比缩放选区 '+dx+' '+dy} title="等比缩放 · Alt 从中心缩放 · Esc 取消"
-        style={{left:dx<0?0:'100%',top:dy<0?0:'100%',cursor:dx===dy?'nwse-resize':'nesw-resize'}}
+        style={{left:grip(view.x+current.x*z,current.w*z,width,dx),top:grip(view.y+current.y*z,current.h*z,height,dy),cursor:dx===dy?'nwse-resize':'nesw-resize'}}
         onPointerDown={e=>{if(e.button!==0)return;e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);
           set({x:e.clientX,y:e.clientY,dx,dy,box:b,items,scale:1,center:e.altKey});}}
         onPointerMove={e=>update(e,false)} onPointerUp={e=>update(e,true)} onLostPointerCapture={()=>set(null)}/>)}

@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 
 test('touch: tapping a card selects it and opens the projection sheet', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await expect(page.getByTestId('canvas-surface')).toBeVisible();
   await page.getByRole('button', { name: '适应画布' }).tap();
   await page.waitForTimeout(200);

@@ -26,7 +26,7 @@ export interface PublishCandidates {
 
 export function canPublishCard(project: Project, id: string): boolean {
   const card = getLiveCard(project, id);
-  return Boolean(card && !card.private && card.kind !== 'heading' && getCurrentRevision(card));
+  return Boolean(card && !card.private && (!card.aiDraft||card.aiReviewedRevision===card.current) && card.kind !== 'heading' && getCurrentRevision(card));
 }
 
 export function getReferencingBlocks(project: Project, cardId: string): ReportBlock[] {
@@ -85,7 +85,7 @@ export function getPublicationScope(project: Project, approvedIds: Set<string>, 
   const allowed = new Set([...candidates.direct, ...candidates.sources]
     .filter((id) => approvedIds.has(id) && canPublishCard(project, id)));
   const historical = new Set(candidates.drifted.filter((edge) => allowed.has(edge.from) && allowed.has(edge.to) &&
-    approvedHistoryEdgeIds.has(edge.id) && getLiveCard(project, edge.to)?.rev.some((revision) => revision.id === edge.based))
+    approvedHistoryEdgeIds.has(edge.id) && !getLiveCard(project,edge.to)?.aiDraft && getLiveCard(project, edge.to)?.rev.some((revision) => revision.id === edge.based))
     .map((edge) => edge.id));
   return { candidates, allowed, historical };
 }

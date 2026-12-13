@@ -75,7 +75,7 @@ test('production PWA upgrades in place and preserves the project, image and orig
   }
 
   try {
-    await page.goto(url);
+    await page.goto(url+'#/resume');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     await page.getByTestId('project-files-open').click();
     await page.getByTestId('project-new').click();
@@ -101,7 +101,7 @@ test('production PWA upgrades in place and preserves the project, image and orig
 
     await upgrade(next);
     await context.setOffline(true);
-    await page.goto(url);
+    await page.goto(url+'#/resume');
     await expect(card).toContainText('旧构建保存的原文');
     await expect(image).toHaveAttribute('src', imageBytes);
     await page.getByTestId('mode-report').click();
@@ -109,10 +109,11 @@ test('production PWA upgrades in place and preserves the project, image and orig
     await page.getByTestId('project-files-open').click();
     expect(await htmlDownload(page, 'release-1-download-html')).toEqual(before);
     await page.getByTestId('project-files-close').click();
+    await page.getByTestId('mode-canvas').click();
     await context.setOffline(false);
 
     const otherClient = await context.newPage();
-    await otherClient.goto(url);
+    await otherClient.goto(url+'#/resume');
     try {
       await upgrade(following, async () => {
         await page.reload();
@@ -124,7 +125,7 @@ test('production PWA upgrades in place and preserves the project, image and orig
       if (!otherClient.isClosed()) await otherClient.close();
     }
     await context.setOffline(true);
-    await page.goto(url);
+    await page.goto(url+'#/resume');
     await expect(page.locator('meta[name="release-probe"]')).toHaveAttribute('content', 'following');
     await expect(image).toHaveAttribute('src', imageBytes);
   } finally {

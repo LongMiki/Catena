@@ -6,7 +6,7 @@ async function edit(field: Locator, value: string) {
 }
 
 test('Aurea edits paper and inspector fields in both directions, then centers an original card and refreshes both live references', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const paper = page.locator('.catena-report-paper');
   const document = page.getByRole('complementary', { name: 'Aurea 文档属性' });
@@ -42,7 +42,7 @@ test('Aurea edits paper and inspector fields in both directions, then centers an
 });
 
 test('Aurea reorders and moves blocks, searches replacement references, and removal preserves the cards', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const s1 = page.locator('#section-S1');
   const s2 = page.locator('#section-S2');
@@ -68,7 +68,7 @@ test('Aurea reorders and moves blocks, searches replacement references, and remo
 });
 
 test('comparison choice and per-option evaluations render, provenance flags drift, and image layouts resolve source images', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const compare = page.locator('.catena-report-block').filter({ has: page.locator('.block-compare') });
   await compare.getByRole('button', { name: /选择.*比较/ }).click();
@@ -114,7 +114,7 @@ test('comparison choice and per-option evaluations render, provenance flags drif
 });
 
 test('hovering a reference title previews its source card', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const heading = page.locator('#section-S1 .catena-reference-heading strong').first();
   await heading.hover();

@@ -50,6 +50,8 @@ body main{max-width:860px;margin:0 auto;background:transparent;border:0;padding:
 .chapter-no{flex:none;color:#7a3b2e;font:10px/1 "Courier New",monospace;letter-spacing:.14em}
 h2.sectiontitle{margin:0;font:500 25px/1.35 "Songti SC",Georgia,serif}
 .colophon{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid #d9c3b7;margin-top:54px;padding:12px 0 0;color:#6b5d4a;font:10px/1.6 "Courier New",monospace;letter-spacing:.06em}
+.back-toc{margin-left:auto;white-space:nowrap;font-size:13px;padding:8px 0}.chapter,.toc{scroll-margin-top:24px}
+@media print{.back-toc{display:none}}
 @media(max-width:740px){body main{padding:0 14px 8px}.cover{margin-top:16px}.chapter{margin-top:30px}}
 @media print{
   @page{margin:18mm 16mm}
@@ -265,6 +267,8 @@ export function compileFrozenRelease(project: Project, options: CompileOptions):
     !candidates.direct.length ||
     candidates.direct.some((id) => !allowed.has(id))
   ) {
+    if(candidates.direct.some(id=>{const c=getLiveCard(project,id);return c?.aiDraft&&c.current!==c.aiReviewedRevision;}))
+      throw new Error('请先在画布核对 AI 洞察的当前修订。');
     throw new Error('正文未全部批准，或包含私人/已归档对象，禁止发布');
   }
   for (const { asset } of getPublicationRevisions(project, scope)) {
@@ -368,14 +372,14 @@ function renderPublicationHtml(project: Project, allowed: Set<string>, historica
   imageMap: Record<string, string> | undefined, approvedDrawings:Set<string>,release?: { version: number; at: string }): string {
   const sections = project.report.sections;
   const toc = sections.length > 1
-    ? `<nav class="toc" aria-label="章节目录"><ol>${sections
+    ? `<nav id="contents" class="toc" aria-label="章节目录"><ol>${sections
       .map((s, index) => `<li>${/^\s*\d{1,2}\s*[\/·]/.test(s.title) ? '' : `<span class="toc-no">${String(index + 1).padStart(2, '0')}</span>`}<a href="#sec-${index + 1}">${escapeHtml(s.title)}</a></li>`)
       .join('')}</ol></nav>`
     : '';
   const sectionsHtml = sections
     .map(
       (s, sectionIndex) =>
-        `<section class="chapter" id="sec-${sectionIndex + 1}"><header class="chapter-head">${/^\s*\d{1,2}\s*[\/·]/.test(s.title) ? '' : `<span class="chapter-no">${String(sectionIndex + 1).padStart(2, '0')}</span>`}<h2 class="sectiontitle">${escapeHtml(s.title)}</h2></header>${
+        `<section class="chapter" id="sec-${sectionIndex + 1}"><header class="chapter-head">${/^\s*\d{1,2}\s*[\/·]/.test(s.title) ? '' : `<span class="chapter-no">${String(sectionIndex + 1).padStart(2, '0')}</span>`}<h2 class="sectiontitle">${escapeHtml(s.title)}</h2>${sections.length>1?'<a class="back-toc" href="#contents">返回目录 ↑</a>':''}</header>${
           s.blocks
             .map(
               (b, blockIndex) =>

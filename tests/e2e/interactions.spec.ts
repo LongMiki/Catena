@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the composer captures a note from the canvas', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   const cards = page.locator('.react-flow__node');
   const before = await cards.count();
@@ -12,7 +12,7 @@ test('the composer captures a note from the canvas', async ({ page }) => {
 });
 
 test('the reader preview toggles next to the paper', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const toggle = page.getByTestId('reader-preview-toggle');
   await toggle.click();
@@ -25,7 +25,7 @@ test('the reader preview toggles next to the paper', async ({ page }) => {
 });
 
 test('focus mode hides the side panels and restores them', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await expect(sidebar).toBeVisible();
@@ -36,7 +36,7 @@ test('focus mode hides the side panels and restores them', async ({ page }) => {
 });
 
 test('archiving shows an undo toast that restores the card', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-card-C01"]');
   await page.getByTestId('canvas-card-C01').click();
   await page.keyboard.press('Control+k');
@@ -53,7 +53,7 @@ test('archiving shows an undo toast that restores the card', async ({ page }) =>
 });
 
 test('the inline edit action focuses the caption and saves text', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const block = page.locator('[data-testid^="report-block-"]').first();
   await block.hover();
@@ -66,7 +66,7 @@ test('the inline edit action focuses the caption and saves text', async ({ page 
 });
 
 test('the reader preview flags unapproved material and jumps to approval', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   await page.getByTestId('reader-preview-toggle').click();
   const preview = page.getByTestId('reader-preview');
@@ -78,7 +78,7 @@ test('the reader preview flags unapproved material and jumps to approval', async
 });
 
 test('the composer accepts text dropped onto it', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   const input = page.getByTestId('composer-input');
   await input.evaluate((element, text) => {

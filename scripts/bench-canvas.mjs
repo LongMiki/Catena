@@ -127,7 +127,7 @@ async function measure(browser, dpr) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.goto(new URL('#/resume',url).href, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="canvas-surface"]');
   await seed(page);
 

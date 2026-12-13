@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('ctrl+wheel zooms the canvas and plain wheel does not', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const zoom = page.locator('.canvas-toolbar button[aria-label="实际大小"]');
   const before = await zoom.innerText();
   await page.mouse.move(520, 420);

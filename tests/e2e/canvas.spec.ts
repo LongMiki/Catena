@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test('card width, position lock, keyboard nudge and viewport survive normal workspace actions', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByTestId('layer-card-U07').click();
   const inspector = page.getByTestId('workspace-inspector');
   await inspector.getByText('布局与分组').click();
@@ -40,7 +40,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
 }
 
 test('double-click captures a note and Alt+E anchors an excerpt to the saved revision', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const pane = page.locator('.react-flow__pane');
   await pane.dblclick({ position: { x: 110, y: 210 } });
   const body = page.getByRole('textbox', { name: '卡片正文' });
@@ -56,7 +56,7 @@ test('double-click captures a note and Alt+E anchors an excerpt to the saved rev
 });
 
 test('dragging a reverse provenance edge rejects a cycle and edges open the inspector', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByLabel('新建连线类型').selectOption('derived_from');
   const from = page.locator('.react-flow__node[data-id="U07"] .react-flow__handle.source');
   const to = page.locator('.react-flow__node[data-id="C01"] .react-flow__handle.target');
@@ -76,7 +76,7 @@ test('dragging a reverse provenance edge rejects a cycle and edges open the insp
 });
 
 test('Shift box selection groups cards, and a group drag is one undoable move', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const first = page.locator('.react-flow__node[data-id="U07"]');
   const second = page.locator('.react-flow__node[data-id="Q01"]');
   await expect(first).toBeVisible();
@@ -114,7 +114,7 @@ test('Shift box selection groups cards, and a group drag is one undoable move', 
 });
 
 test('F filters to related cards and the toolbar restores and zooms the canvas', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const origin = page.locator('.react-flow__node[data-id="U07"]');
   const related = page.locator('.react-flow__node[data-id="C01"]');
   const unrelated = page.locator('.react-flow__node[data-id="Q01"]');
@@ -130,7 +130,7 @@ test('F filters to related cards and the toolbar restores and zooms the canvas',
 });
 
 test('multi-selection reports mixed values and applies a change to every card', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await sidebar.getByRole('button', { name: '汇报中的重复整理', exact: true }).click();
   await sidebar.getByRole('button', { name: '现有模板已经足够', exact: true }).click({ modifiers: ['Shift'] });
@@ -148,7 +148,7 @@ test('multi-selection reports mixed values and applies a change to every card', 
 });
 
 test('low-performance mode drops heavy paint and survives reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: '打开命令面板' }).click();
   const search = page.getByRole('combobox', { name: '搜索命令' });
   await search.fill('低性能');

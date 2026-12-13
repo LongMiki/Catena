@@ -39,6 +39,7 @@ export type WorkspaceCommand = ActionContext & {
   releaseId?: string;
   projectKind?: 'blank' | 'demo';
   projectId?: string;
+  homeAction?:()=>void;
 };
 export type WorkspaceDispatch = (id: string, details?: WorkspaceCommand) => boolean;
 
@@ -68,6 +69,23 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     run: (state, details) => run(state, details ?? {})
   });
   return [
+    action('home.open','打开项目',(_s,{projectId})=>{if(projectId)location.hash='/p/'+encodeURIComponent(projectId)+'/canvas';}),
+    action('home.import','选择备份',(_s,p)=>p.homeAction?.()),
+    action('home.return','返回首页',()=>{location.hash='/';}),
+    action('ai.review','已核对本次 AI 修订',(s,p)=>{if(p.cardId)s.reviewSuggestion(p.cardId);}),
+    action('ai.open','研究助手',(_s,p)=>p.homeAction?.()),
+    action('ai.profileSave','保存模型配置',(_s,p)=>p.homeAction?.()),
+    action('ai.profileDelete','删除模型配置',(_s,p)=>p.homeAction?.()),
+    action('ai.configure','切换助手模式',(_s,p)=>p.homeAction?.()),
+    action('ai.extract','离线摘录',(_s,p)=>p.homeAction?.()),
+    action('ai.source','核对建议来源',(_s,p)=>p.homeAction?.()),
+    action('ai.test','测试模型连接',(_s,p)=>p.homeAction?.()),
+    action('ai.send','发送所选材料',(_s,p)=>p.homeAction?.()),
+    action('ai.close','关闭研究助手',(_s,p)=>p.homeAction?.()),
+    action('ai.accept','保存为私人洞察',(s,p)=>{if(p.body?.trim())s.deriveFromSelection(p.body.trim(),p.value==='local');}),
+    action('home.tour','新手教程',(_s,p)=>p.homeAction?.()),
+    action('home.filter','筛选项目',(_s,p)=>p.homeAction?.()),
+    ...['favorite','archive','duplicate','delete','rename','export','tags','cover'].map((op,i)=>action('home.'+op,['收藏','归档','复制','删除','重命名','导出','编辑标签','切换封面色'][i],(_s,p)=>p.homeAction?.())),
     action('ui.commandPalette', '命令面板', (state) => state.setOverlay('commands'),
       (state) => !state.projectFilesOpen && !state.overlay,
       (event) => isModifier(event) && !event.altKey && !event.shiftKey && ['k', '/'].includes(event.key.toLowerCase())),
@@ -86,6 +104,8 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     action('view.zen', '切换专注模式', (state) => state.setFocusMode(!state.focusMode), undefined,
       (event) => isModifier(event) && !event.shiftKey && event.key === '.'),
     action('view.readerPreview', '切换读者预览', (state) => state.setReaderPreview(!state.readerPreview)),
+    action('publish.filter','筛选审批项',(_s,p)=>p.homeAction?.()),
+    action('publish.jump','定位发布区域',(_s,p)=>p.homeAction?.()),
     action('publish.approve', '批准公开卡片', (state, { cardId }) => {
       if (cardId) state.toggleApproval(cardId);
     }),

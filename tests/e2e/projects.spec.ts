@@ -81,7 +81,7 @@ async function changeBody(page: Page, cardId: string, body: string) {
 }
 
 test('local projects reopen with their own attachments and frozen history after pending and failed saves', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const a = await createProject(page, '本地甲', '#49736a');
   const b = await createProject(page, '本地乙', '#943d39');
   await openProject(page, a.title);
@@ -150,7 +150,7 @@ test('local projects reopen with their own attachments and frozen history after 
 });
 
 test('stale tab cannot overwrite another tab and can keep its draft as an independent local copy', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const project = await createProject(page, '冲突项目', '#725986');
   await page.getByTestId('mode-canvas').click();
   const stale = await context.newPage();
@@ -176,7 +176,7 @@ test('stale tab cannot overwrite another tab and can keep its draft as an indepe
 });
 
 test('a legacy project record without a write token opens, accepts edits and retains its release', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const project = await createProject(page, '旧结构项目', '#506771');
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('CatenaLocalDB');
@@ -201,9 +201,48 @@ test('a legacy project record without a write token opens, accepts edits and ret
     localStorage.removeItem('catena.active-project');
   });
   await page.reload();
+  await expect(page.getByTestId('publish-latest')).toBeVisible();
+  await page.getByTestId('mode-canvas').click();
   await verifyProject(page, project, '旧结构项目正文');
   await changeBody(page, project.cardId, '旧结构项目可继续编辑');
   await expect(page.getByText('已保存', { exact: true })).toBeVisible();
   await page.reload();
   await verifyProject(page, project, '旧结构项目可继续编辑');
+});
+
+test('Home duplicates blobs and frozen bytes and deletes only the chosen project',async({page},info)=>{
+  await page.goto('/#/resume');
+  const a=await createProject(page,'独立附件','#506771');
+  const original=page.url().split('/p/')[1].split('/')[0];
+  await page.getByRole('button',{name:'返回首页'}).click();
+  const source=page.locator('.home article').filter({hasText:'独立附件'});
+  await source.locator('summary').click();await source.getByText('复制',{exact:true}).click();
+  const copy=page.locator('.home article').filter({hasText:'副本'});
+  await copy.locator('.home-open').click();
+  await verifyProject(page,a,'独立附件正文');
+  const duplicate=page.url().split('/p/')[1].split('/')[0];
+  expect(duplicate).not.toBe(original);
+  await page.getByRole('button',{name:'返回首页'}).click();
+  await copy.locator('summary').click();
+  page.once('dialog',d=>d.accept());
+  const [download]=await Promise.all([page.waitForEvent('download'),copy.getByText('导出私有 ZIP').click()]);
+  const file=info.outputPath('private.zip');await download.saveAs(file);
+  page.once('dialog',d=>d.dismiss());await copy.getByText('删除').click();await expect(copy).toHaveCount(1);
+  page.once('dialog',d=>d.accept());await copy.getByText('删除').click();await expect(copy).toHaveCount(0);
+  const counts=await page.evaluate(async id=>{
+    const database=await new Promise<IDBDatabase>(resolve=>{
+      const req=indexedDB.open('CatenaLocalDB');req.onsuccess=()=>resolve(req.result);
+    });
+    const results=await Promise.all(['projects','summaries','assets','releases'].map(name=>new Promise<number>(resolve=>{
+      const table=database.transaction(name).objectStore(name);
+      const req=table.indexNames.contains('projectId')?table.index('projectId').count(id):table.count(id);
+      req.onsuccess=()=>resolve(req.result);
+    })));
+    database.close();return results;
+  },duplicate);
+  expect(counts).toEqual([0,0,0,0]);
+  await source.locator('.home-open').click();await verifyProject(page,a,'独立附件正文');
+  await page.getByRole('button',{name:'返回首页'}).click();
+  await page.getByLabel('选择私有备份').setInputFiles(file);
+  await verifyProject(page,a,'独立附件正文');
 });

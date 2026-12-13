@@ -14,7 +14,7 @@ async function enterNodes(page: Page) {
 }
 
 test('double-clicking a rectangle enters node editing with four anchors', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await expect(page.getByRole('complementary', { name: '图形属性' })).toBeVisible();
@@ -23,7 +23,7 @@ test('double-clicking a rectangle enters node editing with four anchors', async 
 });
 
 test('dragging an anchor moves the node and commits one undo', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   const path = page.locator('.drawing-node svg g[opacity] path').first();
@@ -40,7 +40,7 @@ test('dragging an anchor moves the node and commits one undo', async ({ page }) 
 });
 
 test('double-clicking a segment inserts an anchor', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   const node = await page.locator('.drawing-node').boundingBox();
@@ -49,7 +49,7 @@ test('double-clicking a segment inserts an anchor', async ({ page }) => {
 });
 
 test('a selected anchor can be smoothed and turned back into a corner', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.locator('.vector-anchor').first().click();
@@ -61,7 +61,7 @@ test('a selected anchor can be smoothed and turned back into a corner', async ({
 });
 
 test('deleting a selected anchor keeps the path valid', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.locator('.vector-anchor').first().click();
@@ -70,7 +70,7 @@ test('deleting a selected anchor keeps the path valid', async ({ page }) => {
 });
 
 test('the close toggle opens and closes the path', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   const path = page.locator('.drawing-node svg g[opacity] path').first();
@@ -82,7 +82,7 @@ test('the close toggle opens and closes the path', async ({ page }) => {
 });
 
 test('the pen closes a path by clicking back on the first node', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
   const overlay = page.getByLabel('绘图区');
@@ -96,7 +96,7 @@ test('the pen closes a path by clicking back on the first node', async ({ page }
 });
 
 test('continues an open path from its endpoint', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
   const overlay = page.getByLabel('绘图区');
@@ -113,7 +113,7 @@ test('continues an open path from its endpoint', async ({ page }) => {
 });
 
 test('marquee selects anchors inside the drag rectangle', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   const box = (await page.locator('.drawing-node').boundingBox())!;
@@ -126,7 +126,7 @@ test('marquee selects anchors inside the drag rectangle', async ({ page }) => {
 });
 
 test('keyboard tab and arrow keys navigate and nudge anchors', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.locator('.vector-anchor').first().click();
@@ -139,7 +139,7 @@ test('keyboard tab and arrow keys navigate and nudge anchors', async ({ page }) 
 });
 
 test('anchors stay selectable at 25% zoom', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
   await page.getByLabel('绘图区').click({ position: { x: 426, y: 348 } });
@@ -162,7 +162,7 @@ test('anchors stay selectable at 25% zoom', async ({ page }) => {
 });
 
 test('anchors stay selectable at 400% zoom', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
   await page.getByLabel('绘图区').click({ position: { x: 426, y: 348 } });
@@ -186,7 +186,7 @@ test('anchors stay selectable at 400% zoom', async ({ page }) => {
 });
 
 test('shift constrains a pen segment to 45 degrees', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
   const overlay = page.getByLabel('绘图区');
@@ -204,7 +204,7 @@ test('shift constrains a pen segment to 45 degrees', async ({ page }) => {
 });
 
 test('anchor X/Y can be typed in the node toolbar', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.locator('.vector-anchor').first().click();
@@ -218,7 +218,7 @@ test('anchor X/Y can be typed in the node toolbar', async ({ page }) => {
 });
 
 test('rectangle corners accept four independent radii', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   const corner = page.getByRole('complementary', { name: '图形属性' }).getByLabel('圆角 1');
   await corner.fill('24');
@@ -228,7 +228,7 @@ test('rectangle corners accept four independent radii', async ({ page }) => {
 });
 
 test('ellipse arc start and end render a pie slice', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '椭圆', exact: true }).click();
   await page.getByLabel('绘图区').click({ position: { x: 320, y: 300 } });
@@ -243,7 +243,7 @@ test('ellipse arc start and end render a pie slice', async ({ page }) => {
 });
 
 test('two closed paths can be unioned and a difference keeps a hole', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const make = async (x: number) => {
     await page.getByText('图形与组件', { exact: true }).click();
     await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
@@ -262,7 +262,7 @@ test('two closed paths can be unioned and a difference keeps a hole', async ({ p
 });
 
 test('fill can switch to a linear gradient', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   const panel = page.getByRole('complementary', { name: '图形属性' });
   await panel.getByLabel('填充类型').selectOption('linear');
@@ -272,7 +272,7 @@ test('fill can switch to a linear gradient', async ({ page }) => {
 });
 
 test('touch anchors expose a 24px hit area', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await expect(page.locator('.vector-anchor-hit')).toHaveCount(4);
@@ -281,7 +281,7 @@ test('touch anchors expose a 24px hit area', async ({ page }) => {
 });
 
 test('difference creates a compound path with an even-odd hole', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const rectAt = async (x: number, y: number) => {
     await page.getByText('图形与组件', { exact: true }).click();
     await page.locator('.drawing-menu').getByRole('button', { name: '矩形', exact: true }).click();
@@ -308,7 +308,7 @@ test('difference creates a compound path with an even-odd hole', async ({ page }
 });
 
 test('stroke is converted into a filled outline', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.getByTestId('vector-done').click();
@@ -321,7 +321,7 @@ test('stroke is converted into a filled outline', async ({ page }) => {
 });
 
 test('a path converts into a read-only vector network', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.getByTestId('vector-done').click();
@@ -338,7 +338,7 @@ test('a path converts into a read-only vector network', async ({ page }) => {
 });
 
 test('network nodes drag and edges split, surviving reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.getByTestId('vector-done').click();
@@ -364,7 +364,7 @@ test('network nodes drag and edges split, surviving reload', async ({ page }) =>
 });
 
 test('exports the selected figure as SVG', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await rectTool(page);
   await enterNodes(page);
   await page.getByTestId('vector-done').click();
@@ -387,7 +387,7 @@ test('exports the selected figure as SVG', async ({ page }) => {
 });
 
 test('imports an SVG as editable rect, ellipse and compound path', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">
     <defs><linearGradient id="g"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient></defs>
     <rect x="4" y="4" width="40" height="30" rx="6" fill="url(#g)" stroke="#333333"/>
@@ -407,7 +407,7 @@ test('imports an SVG as editable rect, ellipse and compound path', async ({ page
 });
 
 test('imports nested groups, transforms and CSS classes', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
     <style>.paper{fill:#ab1234}.ink{stroke:#333333;stroke-width:2}</style>
     <g transform="translate(8,4)"><rect class="paper ink" x="0" y="0" width="30" height="20"/></g>
@@ -422,7 +422,7 @@ test('imports nested groups, transforms and CSS classes', async ({ page }) => {
 });
 
 test('resolves use, gradientTransform and clipPath on import', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
     <defs>
       <linearGradient id="g" gradientTransform="rotate(90)"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>
@@ -440,7 +440,7 @@ test('resolves use, gradientTransform and clipPath on import', async ({ page }) 
 });
 
 test('symbol viewBox scales through use and cyclic use is rejected', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const symbol = `<svg xmlns="http://www.w3.org/2000/svg"><defs><symbol id="s" viewBox="0 0 10 5" preserveAspectRatio="xMidYMid slice"><rect width="10" height="5" fill="#efe4c9" stroke="#45463e"/></symbol></defs><use href="#s" width="40" height="10"/></svg>`;
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'symbol.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(symbol) });
@@ -454,7 +454,7 @@ test('symbol viewBox scales through use and cyclic use is rejected', async ({ pa
 });
 
 test('stylus pressure becomes a filled variable-width outline', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByText('图形与组件', { exact: true }).click();
   await page.locator('.drawing-menu').getByRole('button', { name: '钢笔路径', exact: true }).click();
   const overlay = page.getByLabel('绘图区');

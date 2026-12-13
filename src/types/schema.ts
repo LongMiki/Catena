@@ -40,6 +40,8 @@ export interface CardRevision {
 }
 
 export interface Card {
+  aiDraft?: boolean;
+  aiReviewedRevision?: string;
   displayFormat?: import('../engines/content').Format;
   locked?: boolean;
   layer?: number;
