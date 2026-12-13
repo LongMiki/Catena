@@ -542,3 +542,11 @@ dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transpar
 }
 
 .canvas-column .selection-frame button { width:18px; min-width:18px; height:18px; min-height:18px; padding:0; }
+
+.canvas-column .canvas-toolbar .zoom-presets {
+  appearance:none; width:24px; min-width:24px; padding:0; text-align:center;
+  border:0; background:var(--soft); color:var(--ink); cursor:pointer; border-radius:6px;
+}
+.canvas-toolbar button[aria-label="实际大小"] {min-width:48px;font-variant-numeric:tabular-nums}
+.affected-chapters {display:block;margin-top:5px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.reference-note {background:var(--paper);padding:10px 12px;border-left:3px solid var(--accent);font-size:13px;line-height:1.65}

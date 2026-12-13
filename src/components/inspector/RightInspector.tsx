@@ -94,6 +94,7 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
   const [assistant,openAssistant]=useState(false);
   const cards = selection.kind === 'cards' ? selection.cardIds.map((id) => getLiveCard(project, id)).filter((card) => card !== null) : [];
   const card = cards.length === 1 ? cards[0] : undefined;
+  const affected=card?project.report.sections.filter(section=>section.blocks.some(b=>b.refs.includes(card.id))):[];
   const uses=card?getAllBlocks(project).filter(b=>b.refs.includes(card.id)).length:0;
   const projectable = getProjectableCardIds(project, selection);
   const activePeek = peek && cards.length && (peek.kind === 'projection' || cards.some((item) => item.id === peek.id)) ? peek : null;
@@ -123,7 +124,9 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
         <h2>{title}</h2>
         {meta && <p className="inspector-meta">{meta}</p>}
         {card&&card.kind!=='heading'&&<button className="impact-link" onClick={()=>run('card.used',{cardId:card.id})}>
-          {uses?'正文同步至 '+uses+' 个表达块':'尚未加入成果'} ↗</button>}
+          {uses?'正文同步至 '+uses+' 个表达块':'尚未加入成果'} ↗
+          {affected.length>0&&<small className="affected-chapters">涉及章节 · {affected.slice(0,2).map(s=>s.title).join('、')}{affected.length>2?' 等 '+affected.length+' 章':''}</small>}
+        </button>}
       </div>
       {edge && <button className="canvas-close" aria-label="关闭属性栏" onClick={() => run('ui.escape')}>×</button>}
     </header>

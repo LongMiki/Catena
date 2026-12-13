@@ -206,3 +206,25 @@ test('create a curved pen path, edit its nodes and undo',async({page})=>{
   await page.getByRole('button',{name:'撤销',exact:true}).click();
   await expect(page.locator('.drawing-node svg path')).toHaveAttribute('d',/^M /);
 });
+
+test('preset zoom and Shift+2 frame drawings and mixed content',async({page})=>{
+  await page.goto('/#/resume');
+  await tool(page,'矩形');
+  await page.getByLabel('绘图区').click({position:{x:280,y:270}});
+  await page.getByTestId('sidebar-outline').click();
+  const drawing=page.locator('.catena-left-sidebar').getByRole('button',{name:'矩形',exact:true});
+  await drawing.click();
+  const preset=page.getByLabel('缩放选项');
+  await preset.selectOption('25');
+  await expect(page.getByLabel('实际大小',{exact:true})).toHaveText('25%');
+  await page.keyboard.press('Shift+Digit2');
+  await expect(page.getByLabel('实际大小',{exact:true})).not.toHaveText('25%');
+  await page.locator('[data-testid^="layer-card-"]').first().click({modifiers:['Shift']});
+  await expect(page.getByTestId('selection-frame')).toBeVisible();
+  await preset.selectOption('selection');
+  await expect.poll(async()=>{
+    const frame=await page.getByTestId('selection-frame').boundingBox();
+    const view=await page.getByTestId('canvas-surface').boundingBox();
+    return !!frame&&!!view&&frame.x>=view.x&&frame.y>=view.y&&frame.x+frame.width<=view.x+view.width&&frame.y+frame.height<=view.y+view.height;
+  }).toBe(true);
+});

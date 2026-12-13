@@ -60,3 +60,11 @@ test('示例项目从来源核对到发布审批再返回首页',async({page},in
   await expect(cover).not.toHaveClass(previous!);
   await shot('home');
 });
+
+test('author sees the affected chapter and an existing reference before adding again',async({page})=>{
+  await page.goto('/#/resume');
+  await page.getByTestId('layer-card-C01').click();
+  await expect(page.locator('.affected-chapters')).toContainText('研究发现');
+  await page.getByTestId('projection-open').click();
+  await expect(page.locator('.reference-note')).toContainText('再次加入会新增表达块');
+});

@@ -218,10 +218,31 @@ function CanvasSurface() {
   const [savedView] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem('catena.viewport.' + project.id) ?? 'null');
-      if (value && [value.x, value.y, value.zoom].every(Number.isFinite) && value.zoom >= .12 && value.zoom <= 2.6) return { x: Number(value.x), y: Number(value.y), zoom: Number(value.zoom) };
+      if (value && [value.x, value.y, value.zoom].every(Number.isFinite) && value.zoom >= .12 && value.zoom <= 4) return { x: Number(value.x), y: Number(value.y), zoom: Number(value.zoom) };
     } catch { /* Local preferences can be unavailable. */ }
     return undefined;
   });
+  const [viewStack,setViewStack]=useState<(typeof viewport)[]>([]);
+  useEffect(()=>setViewStack([]),[project.id]);
+  function rememberView(){
+    const current=flow.getViewport();
+    setViewStack(stack=>{
+      const last=stack.at(-1);
+      if(last&&last.zoom===current.zoom&&last.x===current.x&&last.y===current.y)return stack;
+      return [...stack.slice(-19),current];
+    });
+  }
+  // Programmatic camera changes do not always emit a pointer move-end.
+  useEffect(()=>{
+    if(focus||!flow.viewportInitialized)return;
+    const storeView=()=>{
+      try{localStorage.setItem('catena.viewport.'+project.id,JSON.stringify(flow.getViewport()));}
+      catch{/* Optional browser preference. */}
+    };
+    const timer=window.setTimeout(storeView,160);
+    window.addEventListener('pagehide',storeView);
+    return ()=>{window.clearTimeout(timer);window.removeEventListener('pagehide',storeView);};
+  },[flow,flow.viewportInitialized,focus,project.id,viewport.x,viewport.y,viewport.zoom]);
   const previousView = useRef<typeof viewport | null>(null);
   const [guidesEnabled, setGuidesEnabled] = useState(true);
   const fitOnMount = useRef(reveal === null && !savedView).current;
@@ -413,9 +434,18 @@ function CanvasSurface() {
   };
   const plain = (key: string, shift = false) => (event: KeyboardEvent) =>
     !isModifier(event) && !event.altKey && event.shiftKey === shift && event.key.toLowerCase() === key;
-  const fit = (ids?: string[]) => {
-    void flow.fitView({ nodes: ids?.map((id) => ({ id })), padding: 0.2, duration: 0, maxZoom: 1.1 });
-  };
+  function fitObjects(selectedOnly:boolean){
+    const source=focus&&!selectedOnly?makeNodes(project,editing,[],null,heights):nodes;
+    const items=frameItems(selectedOnly?source:source.map(n=>({...n,selected:true})));
+    if(focus&&!selectedOnly)for(const raw of project.drawings??[]){
+      const d=resolvedDrawing(raw,project.drawings!);
+      items.push({...d,rotation:d.rotation??0,card:false});
+    }
+    if(!items.length)return;
+    rememberView();
+    const {x,y,w,h}=bounds(items);
+    void flow.fitBounds({x,y,width:w,height:h},{padding:.2,duration:0});
+  }
   const focusCanvas = () => root.current?.focus({ preventScroll: true });
   const closeMenu = () => {
     setMenu(null);
@@ -577,21 +607,26 @@ function CanvasSurface() {
           : {x:raw.x,y:raw.y+all.y-box.y+(all.h-box.h)*fraction}];
       })));
     },state=>state.selection.cardIds.length+(state.selection.drawingIds?.length??0)>1,'',undefined,true)),
-    action('view.actual', '实际大小', () => { void flow.zoomTo(1); },undefined,'Shift 0',
+    action('view.back','返回上一视图',()=>{
+      const prior=viewStack.at(-1);
+      if(!prior)return;
+      setViewStack(stack=>stack.slice(0,-1));
+      void flow.setViewport(prior);
+    },()=>viewStack.length>0,'',undefined,true),
+    action('view.actual', '实际大小', () => { rememberView(); void flow.zoomTo(1); },undefined,'Shift 0',
       event=>event.shiftKey&&!isModifier(event)&&!event.altKey&&event.code==='Digit0'),
     action('view.guides', '切换参考线', () => setGuidesEnabled(!guidesEnabled)),
     action('view.fitAll', '适应画布', () => {
-      const cards=project.cards.filter(c=>!c.archived).map(c=>({...c,h:heights[c.id]??c.h}));
-      const objects=[...cards,...(project.drawings??[]).map(d=>resolvedDrawing(d,project.drawings!))];
-      if(objects.length){
-        const x=Math.min(...objects.map(o=>o.x)),y=Math.min(...objects.map(o=>o.y));
-        void flow.fitBounds({x,y,width:Math.max(...objects.map(o=>o.x+o.w))-x,height:Math.max(...objects.map(o=>o.y+o.h))-y},{padding:.2,duration:0});
-      }
+      fitObjects(false);
       setFocus(null);
     },
       fitCards, 'Shift 1', (event) => event.shiftKey && !isModifier(event) && !event.altKey && event.code === 'Digit1'),
-    action('view.fitSelection', '缩放至选区', (state) => fit(state.selection.cardIds),
-      hasCards, 'Shift 2', (event) => event.shiftKey && !isModifier(event) && !event.altKey && event.code === 'Digit2'),
+    action('view.fitSelection', '缩放至选区', () => fitObjects(true),
+      hasObjects, 'Shift 2', (event) => event.shiftKey && !isModifier(event) && !event.altKey && event.code === 'Digit2'),
+    action('view.preset','设置缩放比例',(_state,{value})=>{
+      const percent=Number(value);
+      if([25,50,75,100,150,200,400].includes(percent)){rememberView();void flow.zoomTo(percent/100);}
+    }),
     action('view.zoomIn', '放大', () => { void flow.zoomIn({ duration: 140 }); }, undefined, '+',
       (event) => !isModifier(event) && (event.key === '+' || event.key === '=')),
     action('view.zoomOut', '缩小', () => { void flow.zoomOut({ duration: 140 }); }, undefined, '-', plain('-')),
@@ -1148,7 +1183,19 @@ function CanvasSurface() {
           <span className="canvas-tool-divider" aria-hidden="true" />
           {iconButton('history.undo')}{iconButton('history.redo')}
           <span className="canvas-tool-divider" aria-hidden="true" />
-          <button aria-label="实际大小" title="恢复 100%" onClick={() => run('view.actual')}>{Math.round(viewport.zoom * 100)}%</button>{iconButton('view.zoomOut')}{iconButton('view.zoomIn')}{iconButton('view.fitAll')}
+          <button aria-label="实际大小" title="恢复 100%" onClick={() => run('view.actual')}>{Math.round(viewport.zoom * 100)}%</button><select className="zoom-presets" aria-label="缩放选项" value="" onChange={event=>{
+            const value=event.target.value;
+            if(value==='back')run('view.back');
+            else if(value==='all'||value==='selection')run(value==='all'?'view.fitAll':'view.fitSelection');
+            else run('view.preset',{value});
+            focusCanvas();
+          }}>
+            <option value="" disabled>▾</option>
+            <option value="back" disabled={!viewStack.length}>返回上一视图</option>
+            <option value="all">适应画布　⇧1</option>
+            <option value="selection" disabled={!selection.cardIds.length&&!selection.drawingIds?.length}>缩放至选区　⇧2</option>
+            {[25,50,75,100,150,200,400].map(n=><option value={n} key={n}>{n}%</option>)}
+          </select>{iconButton('view.zoomOut')}{iconButton('view.zoomIn')}{iconButton('view.fitAll')}
         </div>
         {selection.kind === 'cards' && !editing && <div className="canvas-context-toolbar" aria-label="选区操作">
           <span>已选 {selection.cardIds.length} 张</span>
@@ -1238,7 +1285,7 @@ function CanvasSurface() {
               y: menu.y + (root.current?.getBoundingClientRect().top ?? 0)
             }) })}{button('card.pasteSelection')}{button('selection.all')}
             <div className="canvas-menu-label">视图</div>
-            {button('view.fitAll')}{button('view.guides')}
+            {button('view.fitAll')}{button('view.fitSelection')}{button('view.guides')}
             <div className="canvas-menu-label">导出</div>
             {button('canvas.exportMarkdown')}{button('canvas.exportPng')}{button('canvas.exportSvg')}
           </>}
