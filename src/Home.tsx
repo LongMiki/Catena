@@ -7,18 +7,13 @@ import {downloadProjectFile,exportPrivateBackup} from './engines/projectFiles';
 import {useCatenaStore} from './store/useCatenaStore';
 import './home.css';
 
-const steps=[
-  ['捕获材料','在画布空白处双击输入，或直接粘贴文字、链接与图片。'],
-  ['组织表达','选中卡片，打开同源表达预览，选择目标章节加入 Aurea。原卡更新会同步到草稿。'],
-  ['交付成果','在预览与发布中逐项批准正文与依据。核对读者预览后冻结版本，下载离线 HTML。']
-];
-const key='catena.home.tour.v1';
-function firstStep(){try{return localStorage.getItem(key)?-1:0;}catch{return 0;}}
+import {installLesson,lessonId} from './engines/lesson';
+
 export function Home({error}:{error:string}){
   const [rows,setRows]=useState<ProjectSummary[]>();
   const [message,tell]=useState(error);
   useEffect(()=>tell(error),[error]);
-  const [step,setStep]=useState(firstStep);
+
   const [filter,setFilter]=useState(0);
   const [layout,setLayout]=useState(()=>{try{return localStorage.getItem('catena.home.layout')==='list'?'list':'grid';}catch{return 'grid';}});
   const [tag,filterTag]=useState('');
@@ -29,6 +24,7 @@ export function Home({error}:{error:string}){
   const input=useRef<HTMLInputElement>(null);
   const switching=useCatenaStore(s=>s.switchingProject);
   useEffect(()=>{
+    void installLesson().catch(()=>tell('无法创建新手项目，请检查本地存储权限。'));
     const sub=liveQuery(()=>db.summaries.toArray()).subscribe({next:setRows,error:()=>tell('无法读取本地项目，请检查浏览器存储权限。')});
     return ()=>sub.unsubscribe();
   },[]);
@@ -40,10 +36,13 @@ export function Home({error}:{error:string}){
   function result(text:string,failed?:boolean){
     if(failed)tell(text);else open(useCatenaStore.getState().project.id);
   }
-  function tour(n:number){
-    run('home.tour',{homeAction:()=>{
-      setStep(n);
-      if(n<0)try{localStorage.setItem(key,'done');}catch{tell('浏览器无法记住教程进度。');}
+  function startLesson(){
+    run('home.tour',{homeAction:async()=>{
+      if(busy||switching)return;
+      lock(true);
+      try{await installLesson(true);open(lessonId);}
+      catch{tell('打开新手项目失败，请检查本地存储权限。');}
+      finally{lock(false);}
     }});
   }
   async function change(p:ProjectSummary,op:Exclude<FileOp,'touch'>|'export'){
@@ -69,7 +68,7 @@ export function Home({error}:{error:string}){
     <aside><h1><span>纂</span> Catena</h1><nav aria-label="项目分类">
       {['最近项目','我的收藏','已归档'].map((name,i)=><button key={name} aria-pressed={filter===i} onClick={()=>run('home.filter',{homeAction:()=>setFilter(i)})}>
         {i===0?<Folder/>:i===1?<Star/>:<Archive/>}{name}</button>)}
-    </nav><button onClick={()=>tour(0)}><BookOpen/>新手教程</button></aside>
+    </nav><button onClick={startLesson} disabled={busy||switching}><BookOpen/>新手教程</button></aside>
     <section className="home-main">
       <header><label><Search/><input type="search" aria-label="搜索项目" placeholder="搜索项目或标签" value={query} onChange={e=>search(e.target.value)}/></label>
       <button disabled={busy||switching} onClick={()=>run('home.import',{homeAction:()=>input.current?.click()})}><Upload/>导入 ZIP</button>
@@ -78,14 +77,6 @@ export function Home({error}:{error:string}){
       }}/>
       <button className="primary" disabled={busy||switching} onClick={()=>run('files.create',{projectKind:'blank',onFileResult:result})}><Plus/>新建项目</button></header>
       {message&&<p role="status">{message}</p>}
-      {step>=0&&<section className="tour" aria-label="三步入门" aria-live="polite">
-        <small>入门指南　0{step+1} / 03</small><h2>{steps[step][0]}</h2><p>{steps[step][1]}</p>
-        <footer><button disabled={busy||switching} onClick={()=>run('files.create',{projectKind:'blank',onFileResult:(text,failed)=>{
-          if(!failed){const id=useCatenaStore.getState().project.id;sessionStorage.setItem('catena.practice',id);tour(-1);}
-          result(text,failed);
-        }})}>开始实操</button><button className="primary" onClick={()=>tour(step===2?-1:step+1)}>{step===2?'完成教程':'下一步'}</button>
-        {step>0&&<button onClick={()=>tour(step-1)}>上一步</button>}<button onClick={()=>tour(-1)}>跳过</button></footer>
-      </section>}
       <div className="home-title"><h2>{['最近项目','我的收藏','已归档'][filter]} <small>{list.length}</small></h2>
       <div className="home-options">
       {tags.length>0&&<select aria-label="按标签筛选" value={tag} onChange={e=>filterTag(e.target.value)}>
@@ -97,9 +88,9 @@ export function Home({error}:{error:string}){
       {(query||tag)&&<button onClick={()=>run('home.filter',{homeAction:()=>{search('');filterTag('');}})}>清除筛选{tag?' · '+tag:''}</button>}
       {!rows&&!message&&<p>读取本地项目中…</p>}
       {rows&&!list.length&&<p>{query||tag?'没有匹配的项目':filter?'这里还没有项目':'从空白项目开始，或打开示例了解完整流程。'}</p>}
-      <div className="home-grid" data-layout={layout}>{list.map(p=><article key={p.id}>
+      <div className="home-grid" data-layout={layout}>{list.map(p=><article key={p.id} data-lesson={p.id===lessonId||undefined}>
         <button className="home-open" disabled={busy||switching} onClick={()=>run('home.open',{projectId:p.id})}>
-          <span className={'cover cover'+p.cover} aria-hidden="true"> {p.preview?.length?<svg viewBox="0 0 280 130" className="mini-map">{p.preview.map(({kind,x,y,w,h},i)=>
+          <span className={'cover cover'+p.cover} aria-hidden="true"> {p.id===lessonId?<span className="lesson-cover"><BookOpen size={23}/>新手项目<strong>从这里开始 →</strong><span>改写观察　/　加入章节　/　冻结成果</span></span>:p.preview?.length?<svg viewBox="0 0 280 130" className="mini-map">{p.preview.map(({kind,x,y,w,h},i)=>
             kind==='ellipse'?<ellipse key={i} cx={x+w/2} cy={y+h/2} rx={w/2} ry={h/2}/>:
             kind==='card'?<g key={i}><rect x={x} y={y} width={w} height={h} rx={Math.min(2,h/8)} fill="var(--panel)"/>
             {w>14&&h>10&&<><path d={'M'+(x+w*.12)+' '+(y+h*.24)+'h'+w*.38} stroke="var(--accent)" strokeWidth={Math.min(2,h*.1)}/>

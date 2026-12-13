@@ -50,10 +50,10 @@ test('示例项目从来源核对到发布审批再返回首页',async({page},in
   await expect(page.locator('.mini-map').first()).toBeVisible();
   const list=page.getByRole('button',{name:'列表视图'});
   await list.click();
-  const cover=page.locator('.home-open .cover').first();
+  const cover=page.locator('article:not([data-lesson]) .cover').first();
   const previous=await cover.getAttribute('class');
-  await page.locator('article summary').first().click();
-  await page.getByText('切换封面色').click();
+  await page.locator('article:not([data-lesson]) summary').first().click();
+  await page.getByRole('button',{name:'切换封面色'}).click();
   await expect(cover).not.toHaveClass(previous!);
   await page.reload();
   await expect(list).toHaveAttribute('aria-pressed','true');
