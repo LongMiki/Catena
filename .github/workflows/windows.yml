@@ -1,9 +1,10 @@
 name: Windows desktop
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [codex/canvas-desktop, main]
-    tags: ['v*']
+
 permissions:
   contents: read
 jobs:
@@ -50,6 +51,22 @@ jobs:
           $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe -ErrorAction Stop
           if (!$setup) { throw 'No installer' }
           Get-FileHash $setup.FullName
+      - name: Install and launch the packaged app
+        shell: pwsh
+        run: |
+          $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe
+          $folder = Join-Path $env:RUNNER_TEMP 'catena-install'
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S',"/D=$folder" -WindowStyle Hidden -PassThru
+          if (!$process.WaitForExit(120000) -or $process.ExitCode -ne 0) { throw 'Installer failed' }
+          $exe = Get-Item (Join-Path $folder 'catena.exe') -ErrorAction Stop
+          $installed = Start-Process -FilePath $exe.FullName -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep 8
+            if ($installed.HasExited) { throw 'Installed app exited unexpectedly' }
+            if (!(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($installed.Id) AND Name = 'msedgewebview2.exe'")) { throw 'Installed WebView2 was not started' }
+          } finally {
+            if (!$installed.HasExited) { Stop-Process -Id $installed.Id }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: catena-windows-x64
