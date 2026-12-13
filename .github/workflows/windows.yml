@@ -1,0 +1,76 @@
+name: Windows desktop
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [codex/canvas-desktop, main]
+
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm run desktop:build
+      - name: Verify native window and installer
+        shell: pwsh
+        run: |
+          # The NSIS installer above contains the normal build. Only the test binary enables CDP.
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $config.app.windows[0] | Add-Member additionalBrowserArgs '--remote-debugging-port=9223 --remote-debugging-address=127.0.0.1'
+          @{app=$config.app} | ConvertTo-Json -Depth 12 | Set-Content src-tauri/smoke.json
+          npx tauri build --no-bundle --config src-tauri/smoke.json
+          if ($LASTEXITCODE) { throw 'Smoke build failed' }
+          Set-Content invalid.catena 'invalid project test'
+          $app = Start-Process -ArgumentList (Resolve-Path invalid.catena).Path -FilePath src-tauri/target/release/catena.exe -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $app.Refresh()
+            if ($app.HasExited) { throw 'Catena exited during startup' }
+            if (!(Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw 'Missing WebView2 process' }
+            Get-NetTCPConnection -LocalPort 9223 -ErrorAction SilentlyContinue | Select-Object LocalAddress,State
+            node scripts/check-desktop.mjs
+            if ($LASTEXITCODE) { throw 'WebView2 smoke test failed' }
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+          $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe -ErrorAction Stop
+          if (!$setup) { throw 'No installer' }
+          Get-FileHash $setup.FullName
+      - name: Install and launch the packaged app
+        shell: pwsh
+        run: |
+          $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe
+          $folder = Join-Path $env:RUNNER_TEMP 'catena-install'
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S',"/D=$folder" -WindowStyle Hidden -PassThru
+          if (!$process.WaitForExit(120000) -or $process.ExitCode -ne 0) { throw 'Installer failed' }
+          $exe = Get-Item (Join-Path $folder 'catena.exe') -ErrorAction Stop
+          $installed = Start-Process -FilePath $exe.FullName -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep 8
+            if ($installed.HasExited) { throw 'Installed app exited unexpectedly' }
+            if (!(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($installed.Id) AND Name = 'msedgewebview2.exe'")) { throw 'Installed WebView2 was not started' }
+          } finally {
+            if (!$installed.HasExited) { Stop-Process -Id $installed.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catena-windows-x64
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/Cargo.lock
+          if-no-files-found: error

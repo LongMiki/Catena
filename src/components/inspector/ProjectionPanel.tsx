@@ -17,6 +17,7 @@ export function ProjectionPanel({ project, cardIds, drawingIds, run }: { project
   const [target, setTarget] = useState('');
   const sectionId = project.report.sections.some((item) => item.id === target) ? target : project.report.sections[0]?.id;
   const section = project.report.sections.find((item) => item.id === sectionId);
+  const repeated=section?.blocks.filter(b=>b.refs.some(id=>refs.includes(id))).length??0;
   const valid = Boolean(sectionId && cardIds.length && (kind !== 'compare' || cardIds.length === 2));
   const meta = KIND_META[kind];
   const KindIcon = meta.icon;
@@ -59,6 +60,7 @@ export function ProjectionPanel({ project, cardIds, drawingIds, run }: { project
       {!sectionId && <p className="projection-warning">当前成果没有可加入的章节。</p>}
     </section>
 
+    {repeated>0&&<p className="reference-note" role="status">本章已有 {repeated} 个表达块引用所选材料。再次加入会新增表达块，原卡更新会同步到各处。</p>}
     <div className="projection-actions">
       <button className="projection-add" data-testid="projection-add" disabled={!valid || !refs.length}
         onClick={() => run('projection.add', { cardIds:refs, sectionId, kind })}>加入章节</button>

@@ -12,14 +12,15 @@
 
 研究助手默认在本机摘录。使用自定义 Chat Completions 接口时，先核对地址与模型。测试连接仅发送固定语句，确认发送才会提交所列材料和指令。第三方服务可能计费和留存数据。使用受限密钥，模型结论需人工核实。
 
-## 下载与安装（v2.2.0）
+## 下载与安装（v2.3.0）
 
 | 平台 | 方式 |
 | --- | --- |
+| Windows x64 桌面 | [下载 v2.3.0 安装包](https://github.com/LongMiki/Catena/releases/download/v2.3.0/catena-v2.3.0-windows-x64-setup.exe)，需要 WebView2。当前未签名，请核对同页 SHA256SUMS.txt。 |
 | Windows / macOS / Linux | Chrome / Edge 打开在线地址 → 地址栏「安装」图标或菜单 →「安装 Catena」 |
 | Android | Chrome 菜单 →「安装应用」/「添加到主屏幕」 |
 | iOS / iPadOS | Safari 分享 →「添加到主屏幕」 |
-| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v2.2.0-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
+| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v2.3.0-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
 | 任意平台（源码） | `git clone` → `npm ci` → `npm run build` → 部署 `dist/` |
 
 每个 Release 附带 `SHA256SUMS.txt`。为什么不能直接双击 `index.html`、如何校验、如何从 0.7 升级：见 [docs/22_v1发布.md](./docs/22_v1发布.md)。变更记录：[CHANGELOG.md](./CHANGELOG.md)。
@@ -126,3 +127,18 @@ catena-starter/
 
 ## License
 MIT License — 详见 [LICENSE](./LICENSE)。
+
+## 画布常用操作
+
+- 选中多个对象按 Ctrl/⌘ G 编组。选中完整组及其他对象后再次编组保留子组。侧栏「选组」选择指定层级，展开后可点选单个图层。Ctrl/⌘ Shift G 逐层解组。
+- Shift 1 适应画布，Shift 2 适应所选卡片和图形，Shift 0 恢复实际大小。缩放菜单可返回上一视图。
+- 同一浏览器、同一站点跨标签复制时请保持原标签页打开并等待保存。其他程序要用纯文本时，可在卡片右键菜单选择「复制正文为文本」。私人卡片和 AI 草稿不可使用该入口。
+- 项目文件中的「对比冻结版本」可查看公开内容变化。已冻结的发布文件不会被覆盖。
+
+## Windows 桌面版
+
+Windows x64 开发环境需要 Rust stable、MSVC C++ 构建工具、WebView2 与仓库固定的 Node 版本。安装依赖后使用 `npm run desktop:dev` 启动，或使用 `npm run desktop:build` 构建 NSIS 安装包。网页继续使用 `npm run build`。
+
+两端保存位置独立。换设备或更换版本前，在「项目文件」下载完整私有 ZIP。桌面端也可另存为 .catena，含私人材料和历史版本。打开该文件会将项目导入为本地副本。更改后请再次另存，以便迁移最新内容。详情见 [双端清单](docs/39_双端画布执行清单.md)。
+
+桌面升级请先导出私有备份，再从 [发布页](https://github.com/LongMiki/Catena/releases) 获取新版本并核对校验值。当前不提供自动更新。

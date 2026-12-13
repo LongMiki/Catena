@@ -19,7 +19,7 @@ export function applyUpdate() {
 }
 
 export function registerServiceWorker() {
-  if (!import.meta.env.PROD || !window.isSecureContext || !('serviceWorker' in navigator)) return;
+  if (import.meta.env.MODE === "desktop" || !import.meta.env.PROD || !window.isSecureContext || !('serviceWorker' in navigator)) return;
   const url = new URL('sw.js', document.baseURI);
   void navigator.serviceWorker.register(url).then((registration) => {
     const announce = () => {

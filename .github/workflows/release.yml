@@ -9,8 +9,14 @@ permissions:
   contents: write
 
 jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+    permissions:
+      contents: read
   release:
-    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -22,18 +28,31 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: node scripts/check-pages-artifact.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: catena-windows-x64
+          path: windows
       - name: Package the static site
         run: |
           cd dist
           zip -qr "../catena-${GITHUB_REF_NAME}-web.zip" .
           cd ..
-          sha256sum catena-*.zip > SHA256SUMS.txt
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          mapfile -t installers < <(find windows -type f -name '*-setup.exe')
+          test "${#installers[@]}" = 1
+          cp "${installers[0]}" "catena-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+          sha256sum catena-*.zip catena-*.exe > SHA256SUMS.txt
           ls -lh catena-*.zip SHA256SUMS.txt
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             catena-${{ github.ref_name }}-web.zip
+            catena-${{ github.ref_name }}-windows-x64-setup.exe
             SHA256SUMS.txt
+          body: |
+            Windows x64 安装包使用 WebView2，当前未做代码签名。请核对 SHA256SUMS.txt。
+            Web ZIP 用于静态部署。网页与桌面数据独立，切换前请导出完整私有 ZIP。
           generate_release_notes: true
           fail_on_unmatched_files: true

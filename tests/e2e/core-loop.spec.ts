@@ -318,6 +318,10 @@ test.describe('Catena Core Loop E2E', () => {
 
     await test.step('在干净浏览器恢复私有 ZIP 并核对历史字节', async () => {
       await page.getByTestId('project-files-open').click();
+      await page.getByText('对比冻结版本').click();
+      await expect(page.locator('.version-compare')).toContainText(contentV2);
+      await expect(page.locator('.version-compare')).not.toContainText('PRIVATE-TEST');
+      await page.getByText('对比冻结版本').click();
       const backup = await downloaded(page, page.getByTestId('backup-download'));
       const path = testInfo.outputPath('private-project.zip');
       await backup.saveAs(path);

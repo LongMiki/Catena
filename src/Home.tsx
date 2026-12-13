@@ -10,6 +10,14 @@ import './home.css';
 import {installLesson,lessonId} from './engines/lesson';
 
 export function Home({error}:{error:string}){
+  const [launch,setLaunch]=useState('');
+  useEffect(()=>{
+    if(import.meta.env.MODE==='desktop'){
+      void import('@tauri-apps/api/core').then(({invoke})=>invoke<string|null>('launch_name')).then(name=>{
+        if(name&&!sessionStorage.getItem('catena.openedLaunch'))setLaunch(name);
+      }).catch(()=>tell('无法读取启动文件。'));
+    }
+  },[]);
   const [rows,setRows]=useState<ProjectSummary[]>();
   const [message,tell]=useState(error);
   useEffect(()=>tell(error),[error]);
@@ -68,14 +76,28 @@ export function Home({error}:{error:string}){
     <aside><h1><span>纂</span> Catena</h1><nav aria-label="项目分类">
       {['最近项目','我的收藏','已归档'].map((name,i)=><button key={name} aria-pressed={filter===i} onClick={()=>run('home.filter',{homeAction:()=>setFilter(i)})}>
         {i===0?<Folder/>:i===1?<Star/>:<Archive/>}{name}</button>)}
-    </nav><button onClick={startLesson} disabled={busy||switching}><BookOpen/>新手教程</button></aside>
+    </nav><button onClick={startLesson} disabled={busy||switching}><BookOpen/>新手教程</button><button onClick={()=>run('view.chrome')}>切换工作台明暗</button></aside>
     <section className="home-main">
       <header><label><Search/><input type="search" aria-label="搜索项目" placeholder="搜索项目或标签" value={query} onChange={e=>search(e.target.value)}/></label>
       <button disabled={busy||switching} onClick={()=>run('home.import',{homeAction:()=>input.current?.click()})}><Upload/>导入 ZIP</button>
-      <input ref={input} hidden type="file" aria-label="选择私有备份" accept=".zip" onChange={e=>{
+      <input ref={input} hidden type="file" aria-label="选择私有备份" accept=".zip,.catena" onChange={e=>{
         const file=e.target.files?.[0];e.target.value='';if(file)run('files.restore',{file,onFileResult:result});
       }}/>
       <button className="primary" disabled={busy||switching} onClick={()=>run('files.create',{projectKind:'blank',onFileResult:result})}><Plus/>新建项目</button></header>
+      {launch&&<section className="reference-note">打开「{launch}」将创建独立副本，原文件保留。
+        <button disabled={busy||switching} onClick={()=>run('home.import',{homeAction:async()=>{
+          lock(true);
+          try{
+            const {invoke}=await import('@tauri-apps/api/core');
+            const data=await invoke<ArrayBuffer>('read_launch_file');
+            run('files.restore',{file:new File([data],'project.zip'),onFileResult:(text,failed)=>{
+              if(!failed)sessionStorage.setItem('catena.openedLaunch','1');
+              result(text,failed);
+            }});
+          }catch(e){tell(String(e));}finally{lock(false);}
+        }})}>校验并打开</button>
+        <button onClick={()=>run('home.import',{homeAction:()=>{sessionStorage.setItem('catena.openedLaunch','1');setLaunch('');}})}>取消</button>
+      </section>}
       {message&&<p role="status">{message}</p>}
       <div className="home-title"><h2>{['最近项目','我的收藏','已归档'][filter]} <small>{list.length}</small></h2>
       <div className="home-options">
