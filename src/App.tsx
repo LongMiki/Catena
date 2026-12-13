@@ -220,6 +220,7 @@ function Workspace() {
         <button className="catena-update-dismiss" aria-label="稍后更新" onClick={() => setUpdateReady(false)}>×</button>
       </div>}
       {commandNotice && <div className="catena-storage-notice" role={commandNotice.error ? 'alert' : 'status'}>{commandNotice.text}</div>}
+      <Practice key={project.id}/>
       <Suspense fallback={<BootScreen />}>
         {projectLoading ? <BootScreen label="正在读取本地项目…" />
           : mode === 'canvas' ? <CatenaCanvas key={project.id} /> : mode === 'report' ? <ReportWorkspace /> : <PublishPreview />}
@@ -229,7 +230,7 @@ function Workspace() {
       {reviewOpen && <ReviewPanel />}
       {overlay === 'commands' && <CommandPalette onFileResult={(text, error) => setCommandNotice({ text, error })} />}
       {overlay === 'shortcuts' && <ShortcutModal />}
-      <Practice key={project.id}/>
+
       <UndoToast />
     </div>
   );

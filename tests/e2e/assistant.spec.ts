@@ -1,18 +1,40 @@
 import {test,expect} from '@playwright/test';
 
 test('practice runs a real capture through a frozen release, thumbnail and tags',async({page})=>{
-  await page.goto('/');await page.getByText('开始实操').click();
-  await page.getByText('创建练习笔记').click();
+  await page.goto('/');await page.locator('[data-lesson] .home-open').click();
+  await expect(page.locator('.practice')).toContainText('1 / 3');
+  await expect(page.locator('[data-testid^="canvas-card-lesson-"]')).toHaveCount(4);
+  await page.screenshot({path:test.info().outputPath('lesson.png')});
+  await page.getByTestId('canvas-card-lesson-observation').dblclick();
   await page.getByTestId('inline-card-body').fill('观察记录');
   await page.getByTestId('inline-card-save').click();
   await expect(page.locator('.practice')).toContainText('2 / 3');
+  await expect(page.getByText('已保存',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.practice')).toContainText('2 / 3');
+  await page.getByTestId('canvas-card-lesson-observation').click();
   await page.getByTestId('projection-open').click();await page.getByTestId('projection-add').click();
   await page.getByText('前往审批').click();
   await page.locator('[data-testid^="publish-approve-"]').first().check();
+
+  await expect(page.locator('[data-testid^="publish-approve-"]')).toHaveCount(1);
+  const preview=page.frameLocator('[data-testid="publish-reader-preview"]').locator('body');
+  await expect(preview).toContainText('观察记录');
+  await expect(preview).not.toContainText('让观察成为正文');
   await page.getByTestId('publish-freeze').click();
+  const downloaded=page.waitForEvent('download');
+  await page.getByTestId('publish-download-html').click();
+  const stream=await (await downloaded).createReadStream();
+  if(!stream)throw Error('练习成果下载失败');
+  const decoder=new TextDecoder();
+  let html='';
+  for await (const chunk of stream)html+=decoder.decode(chunk,{stream:true});
+  html+=decoder.decode();
+  expect(html).toContain('观察记录');
+  for(const title of ['改写右侧的观察','让观察成为正文','交付第一版'])expect(html).not.toContain(title);
   await page.getByText('完成练习').click();
   await page.getByRole('button',{name:'返回首页'}).click();
-  await expect(page.locator('.mini-map rect')).toHaveCount(1);
+  await expect(page.locator('[data-lesson]')).toHaveCount(1);
   await page.locator('summary').click();page.once('dialog',d=>d.accept('用户研究，学校,学校'));
   await page.getByText('编辑标签').click();await expect(page.locator('article')).toContainText('用户研究 · 学校');
   await page.reload();await page.getByLabel('搜索项目').fill('学校');await expect(page.locator('article')).toHaveCount(1);

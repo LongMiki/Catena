@@ -8,18 +8,18 @@
 
 ## 从首页开始
 
-无需账号。选择「开始实操」完成捕获、转换和冻结。项目保存在当前浏览器和站点中，清除站点数据或更换设备前请下载完整私有 ZIP，勿公开上传。
+无需账号。打开本地新手项目「第一份研究」完成捕获、转换和冻结。项目保存在当前浏览器和站点中，清除站点数据或更换设备前请下载完整私有 ZIP，勿公开上传。
 
 研究助手默认在本机摘录。使用自定义 Chat Completions 接口时，先核对地址与模型。测试连接仅发送固定语句，确认发送才会提交所列材料和指令。第三方服务可能计费和留存数据。使用受限密钥，模型结论需人工核实。
 
-## 下载与安装（v2.1.0）
+## 下载与安装（v2.2.0）
 
 | 平台 | 方式 |
 | --- | --- |
 | Windows / macOS / Linux | Chrome / Edge 打开在线地址 → 地址栏「安装」图标或菜单 →「安装 Catena」 |
 | Android | Chrome 菜单 →「安装应用」/「添加到主屏幕」 |
 | iOS / iPadOS | Safari 分享 →「添加到主屏幕」 |
-| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v2.1.0-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
+| 任意平台（离线包） | [Releases](https://github.com/LongMiki/Catena/releases) 下载 `catena-v2.2.0-web.zip`，解压后 `npx serve` 或 `python -m http.server` 打开 |
 | 任意平台（源码） | `git clone` → `npm ci` → `npm run build` → 部署 `dist/` |
 
 每个 Release 附带 `SHA256SUMS.txt`。为什么不能直接双击 `index.html`、如何校验、如何从 0.7 升级：见 [docs/22_v1发布.md](./docs/22_v1发布.md)。变更记录：[CHANGELOG.md](./CHANGELOG.md)。

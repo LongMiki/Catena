@@ -10,15 +10,17 @@ for(const engine of ['chromium','webkit'])test('Home responsive and accessible '
       const page=await context.newPage();
       await page.goto('/');
       await expect(page.getByRole('main',{name:'Catena 首页'})).toBeVisible();
-      await page.getByText('下一步').click();await page.getByText('下一步').click();
-      await page.getByText('完成教程').click();await page.reload();
-      await expect(page.getByText('新手教程')).toBeVisible();
-      await expect(page.getByText('下一步')).toHaveCount(0);
-      await page.getByText('新手教程').click();await page.getByText('跳过').click();
+      const lesson=page.locator('[data-lesson] .home-open');
+      await expect(lesson).toBeVisible();
+      await page.reload();
+      await expect(lesson).toHaveCount(1);
+      await page.getByText('新手教程').click();
+      await expect(page.getByTestId('canvas-card-lesson-observation')).toBeAttached();
+      await page.getByRole('button',{name:'返回首页'}).click();
       await page.getByText('新建项目',{exact:true}).click();
       await expect(page.getByTestId('canvas-surface')).toBeVisible();
       await page.getByRole('button',{name:'返回首页'}).click();
-      await expect(page.locator('.home article')).toHaveCount(1);
+      await expect(page.locator('.home article')).toHaveCount(2);
       expect(await page.locator('.home').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
       const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
       expect(axe.violations.filter(v=>['critical','serious'].includes(v.impact??'')).map(v=>v.id)).toEqual([]);
@@ -42,7 +44,7 @@ test('Home manages projects and restores deep links',async({page})=>{
   await card.locator('summary').click();
   page.once('dialog',d=>d.accept('新研究'));
   await card.getByText('重命名').click();await expect(card).toContainText('新研究');
-  await card.getByText('复制').click();await expect(page.locator('article')).toHaveCount(2);
+  await card.getByText('复制').click();await expect(page.locator('article')).toHaveCount(3);
   await page.getByLabel('搜索项目').fill('副本');
   await expect(page.locator('article')).toHaveCount(1);
   await card.locator('summary').click();await card.getByText('归档',{exact:true}).click();
@@ -84,4 +86,18 @@ test('Home migrates a v2 database to a private summary without loading project b
   });
   await page.reload();await expect(page.locator('article')).toContainText('旧研究');
   await expect(page.locator('main')).not.toContainText('PRIVATE-TEST');
+});
+
+test('删除新手项目后仅主动打开教程才会重新创建',async({page})=>{
+  await page.goto('/');
+  const lesson=page.locator('[data-lesson]');
+  await lesson.locator('summary').click();
+  page.once('dialog',d=>d.accept());
+  await lesson.getByText('删除').click();
+  await expect(lesson).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/从空白项目开始/)).toBeVisible();
+  await expect(lesson).toHaveCount(0);
+  await page.getByText('新手教程').click();
+  await expect(page.getByTestId('canvas-card-lesson-observation')).toBeVisible();
 });

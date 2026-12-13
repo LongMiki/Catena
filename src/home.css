@@ -14,9 +14,9 @@
 .home header label {flex:1;padding:8px 12px;border:1px solid var(--line-strong);background:var(--panel);border-radius:6px}
 .home input {min-width:0;width:100%;background:transparent;border:none;color:var(--ink);font:inherit}
 .home input::placeholder,.home small {color:var(--muted);font-size:13px}
-.home .tour {margin-top:30px;padding:24px 30px;border-left:4px solid var(--accent);background:var(--paper)}
-.home .tour h2 {margin-top:10px}
-.home .tour p {line-height:1.7}
+
+
+
 .home-title {margin:36px 0 18px;justify-content:space-between}
 .home-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:18px;align-items:start}
 .home article {background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;position:relative}
@@ -32,7 +32,7 @@
 .cover2 i:nth-child(2){background:var(--gold)}
 .home details {border-top:1px solid var(--line)}
 .home footer {margin-top:18px}
-.home details footer,.home .tour footer {margin:0;gap:3px}
+.home details footer {margin:0;gap:3px}
 @media(max-width:800px){
 .home {display:block}
 .home aside {padding:14px 12px;display:grid;grid-template-columns:1fr auto;align-items:center}
@@ -40,11 +40,18 @@
 .home nav button {padding:6px;justify-content:center;font-size:13px}
 .home-main {padding:18px 14px}
 .home header label {flex-basis:100%}
-.home .tour {padding:16px;margin-top:16px}
+
 .home-title {margin:20px 0 10px}
 }
 .home .mini-map {width:100%;height:130px;stroke:var(--muted);stroke-width:.8;fill:var(--soft)}
-.practice {position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:max-content;max-width:94vw;background:var(--panel);color:var(--ink);padding:10px 14px;border:1px solid var(--accent);border-radius:8px;font-size:13px}
+.practice {flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 10px;background:var(--paper);border-bottom:1px solid var(--line);font-size:13px}
+.practice button {flex:none}
+.home .lesson-cover {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:18px;color:var(--accent);font-size:12px}
+.home .lesson-cover strong {font:600 21px var(--font-serif,serif)}
+.home .lesson-cover span {color:var(--ink);font-size:11px}
+.home-grid[data-layout=list] .lesson-cover :is(strong,span){display:none}
+@media(max-width:740px){.practice{font-size:12px;gap:4px}.practice button{padding:4px}.practice span{min-width:0}}
+
 .practice button,.research-ai button {padding:7px 10px;background:var(--soft);color:var(--accent);border:1px solid var(--line);border-radius:5px;cursor:pointer}
 .research-ai {width:min(540px,94vw);max-height:90dvh;overflow:auto;margin:auto;padding:22px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:14px}
 .research-ai::backdrop {background:rgba(30,25,20,.38)}
@@ -99,3 +106,11 @@
 }
 
 .home-open .cover.cover1{background:#dce9df}.home-open .cover.cover2{background:#f3e3c9}
+
+/* A lesson marker is separate from the selection outline. */
+.practice[data-step="1"] ~ .canvas-workspace [data-id="lesson-start"] .canvas-card,
+.practice[data-step="2"] ~ .canvas-workspace [data-id="lesson-compose"] .canvas-card,
+.practice[data-step="3"] ~ .canvas-workspace [data-id="lesson-publish"] .canvas-card {
+  background:var(--paper); border-left:4px solid var(--accent);
+}
+.practice ~ .canvas-workspace [data-id="lesson-observation"] .canvas-card-title {color:var(--accent)}
