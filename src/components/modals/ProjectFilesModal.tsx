@@ -99,8 +99,9 @@ export function ProjectFilesModal({initial=[]}:{initial?:LocalProjectSummary[]})
     <section aria-label="私有备份">
       <h3>私有备份与恢复</h3>
       <p className="catena-private-warning">私有备份包含完整项目、私人卡片和附件。请勿公开分享。</p>
+      {import.meta.env.MODE==='desktop'&&<button disabled={disabled} onClick={()=>execute('desktop.save')}>另存为 .catena 私有项目</button>}
       <button data-testid="backup-download" disabled={busy} onClick={() => execute('system.backup', {}, '正在打包私有备份…')}>下载完整私有备份 ZIP</button>
-      <FileButton label="选择备份 ZIP" testId="backup-file" accept=".zip,application/zip" disabled={disabled}
+      <FileButton label="选择备份 ZIP" testId="backup-file" accept=".catena,.zip,application/zip" disabled={disabled}
         fileName={file?.name} onFile={setFile} />
       {summary && <p role="status">{summary}</p>}
       <button data-testid="backup-restore" disabled={!file || (!summary && !notice?.error) || disabled}

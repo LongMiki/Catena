@@ -19,6 +19,7 @@
   },
   "bundle": {
     "active": true,
+    "fileAssociations": [{"ext":["catena"],"name":"Catena Project","description":"Catena 私有项目"}],
     "targets": ["nsis"],
     "icon": ["icons/icon.ico","icons/icon.png"],
     "windows": { "nsis": { "languages": ["SimpChinese","English"], "displayLanguageSelector": true } }

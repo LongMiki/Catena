@@ -28,6 +28,7 @@
     "desktop:ui": "vite build --mode desktop --outDir dist-desktop"
   },
   "dependencies": {
+    "@tauri-apps/api": "2.13.0",
     "@xyflow/react": "^12.4.0",
     "dexie": "^4.0.10",
     "dompurify": "^3.2.4",

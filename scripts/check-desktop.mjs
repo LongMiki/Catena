@@ -6,6 +6,10 @@ const browser=await chromium.connectOverCDP('http://127.0.0.1:9223',{timeout:200
 try{
   const page=browser.contexts()[0].pages().find(p=>p.url().includes('tauri.localhost'));
   if(!page)throw Error('Desktop webview missing');
+  await expect(page.getByText(/invalid\.catena/)).toBeVisible();
+  await page.getByText('校验并打开',{exact:true}).click();
+  await expect(page.getByRole('status')).toBeVisible();
+  await page.getByRole('button',{name:'取消',exact:true}).click();
   await page.locator('[data-lesson] .home-open').click({timeout:15000});
   const card=page.getByTestId('canvas-card-lesson-observation');
   await expect(card).toBeVisible();

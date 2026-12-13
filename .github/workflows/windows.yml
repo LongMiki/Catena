@@ -34,7 +34,8 @@ jobs:
           @{app=$config.app} | ConvertTo-Json -Depth 12 | Set-Content src-tauri/smoke.json
           npx tauri build --no-bundle --config src-tauri/smoke.json
           if ($LASTEXITCODE) { throw 'Smoke build failed' }
-          $app = Start-Process -FilePath src-tauri/target/release/catena.exe -WindowStyle Hidden -PassThru
+          Set-Content invalid.catena 'invalid project test'
+          $app = Start-Process -ArgumentList (Resolve-Path invalid.catena).Path -FilePath src-tauri/target/release/catena.exe -WindowStyle Hidden -PassThru
           try {
             Start-Sleep -Seconds 12
             $app.Refresh()

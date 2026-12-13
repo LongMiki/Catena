@@ -151,6 +151,14 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
       .then(() => onFileResult?.('PDF 已开始下载'))
       .catch((error: unknown) => onFileResult?.(error instanceof Error ? error.message : 'PDF 导出失败', true));
   }),
+  action('desktop.save','另存为 Catena 文件',(state,{onFileResult})=>{
+    void (async()=>{
+      const bytes=await exportPrivateBackup(state.project);
+      const {invoke}=await import('@tauri-apps/api/core');
+      const saved=await invoke<boolean>('save_project',new Uint8Array(bytes));
+      onFileResult?.(saved?'已保存独立项目文件，后续修改继续保存在本机。':'已取消保存');
+    })().catch(e=>onFileResult?.(String(e),true));
+  },()=>import.meta.env.MODE==='desktop'),
   action('system.backup', '下载完整私有备份 ZIP', (state, { onFileResult }) => {
       void exportPrivateBackup(state.project).then((bytes) => {
         downloadProjectFile(`${state.project.title}-私有备份.zip`, new Blob([new Uint8Array(bytes)], { type: 'application/zip' }));
