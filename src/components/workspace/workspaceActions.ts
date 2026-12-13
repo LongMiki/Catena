@@ -69,6 +69,11 @@ export function workspaceActions(reveal?: (id: string) => void): ActionDefinitio
     run: (state, details) => run(state, details ?? {})
   });
   return [
+    action('view.chrome','切换工作台明暗',()=>{
+      const root=document.documentElement;
+      root.dataset.chrome=root.dataset.chrome==='night'?'day':'night';
+      try{localStorage.setItem('catena.chrome',root.dataset.chrome);}catch{/* optional */}
+    }),
     action('home.open','打开项目',(_s,{projectId})=>{if(projectId)location.hash='/p/'+encodeURIComponent(projectId)+'/canvas';}),
     action('home.import','选择备份',(_s,p)=>p.homeAction?.()),
     action('home.return','返回首页',()=>{location.hash='/';}),

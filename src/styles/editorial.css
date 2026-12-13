@@ -550,3 +550,36 @@ dialog button:hover:not(:disabled) { background: #e8e4da; border-color: transpar
 .canvas-toolbar button[aria-label="实际大小"] {min-width:48px;font-variant-numeric:tabular-nums}
 .affected-chapters {display:block;margin-top:5px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .reference-note {background:var(--paper);padding:10px 12px;border-left:3px solid var(--accent);font-size:13px;line-height:1.65}
+.canvas-gap {position:absolute;z-index:10;transform:translate(-50%,-125%);pointer-events:none;background:var(--accent);color:var(--panel);font:12px/1.5 var(--font-mono);padding:3px 8px;border-radius:5px}
+.version-compare {margin:12px 0;padding:12px;background:var(--paper);border-radius:8px}
+.version-compare summary {cursor:pointer;padding:7px 0;font-weight:600}
+.version-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.version-pair p {padding:12px;background:var(--panel);overflow-wrap:anywhere;white-space:pre-wrap}
+.version-pair b {display:block;margin-bottom:8px;color:var(--accent)}
+@media(min-width:1000px){
+  .canvas-workspace .canvas-context-toolbar[data-above=true]{bottom:auto;top:68px}
+}
+@media(pointer:coarse){
+  .canvas-column .canvas-toolbar button,.canvas-column .canvas-context-toolbar button,.canvas-column .canvas-toolbar .zoom-presets{min-height:38px;min-width:38px}
+}
+html[data-chrome=night] :is(.home,.catena-header,.catena-left-sidebar,.catena-right-inspector,.canvas-chainbar,.canvas-toolbar,.canvas-context-toolbar,.canvas-composer,.canvas-menu,.catena-report-toolbar) {
+  --paper:#202327;--canvas:#1a1d20;--panel:#292d31;--surface-0:#202327;--surface-1:#292d31;
+  --surface-2:#303437;--surface-sunk:#383b3e;--soft:#493730;--ink:#faf3e7;--accent:#ffb69f;
+  --muted:#c3bcb3;--line:#494b4e;--line-strong:#717070;--line-soft:#424448;
+  color:var(--ink);background:var(--paper);color-scheme:dark
+}
+html[data-chrome=night] :is(.catena-side-tabs button[aria-pressed=true],.catena-nav button.active,.home .cover,.home input,.canvas-composer textarea,.catena-right-inspector input:not([type=color]),.catena-right-inspector textarea,.catena-right-inspector select){
+  background:var(--surface-sunk);color:var(--ink)
+}
+html[data-chrome=night] .home .lesson-cover {color:var(--ink)}
+html[data-chrome=night] .catena-left-sidebar .catena-layer-name,
+html[data-chrome=night] .catena-left-sidebar .catena-layer-name > span:not(.catena-kind-dot),
+html[data-chrome=night] .catena-left-sidebar .catena-folio {color:var(--ink)}
+html[data-chrome=night] .catena-left-sidebar .catena-layer-name[aria-pressed=true] {background:var(--soft);color:var(--accent)}
+html[data-chrome=night] .catena-left-sidebar input::placeholder {color:var(--muted)}
+.canvas-workspace .catena-layer-name.drawing-row {cursor:grab}
+.evidence-check {border-bottom:1px solid var(--line);padding:10px 14px;color:var(--ink);font-size:12px;line-height:1.65}
+.evidence-check summary {cursor:pointer;color:var(--accent);font-weight:600}
+.evidence-check p {color:var(--muted);margin:7px 0}
+.evidence-check button {display:block;width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;margin-top:4px}
+.evidence-check b {color:var(--accent);margin-right:6px}

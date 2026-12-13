@@ -1,3 +1,4 @@
+import {compareReleases} from '../../engines/compareReleases';
 import { useEffect, useRef, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { MAX_BACKUP_BYTES, unpackBackupZip } from '../../engines/backup';
@@ -40,6 +41,12 @@ export function ProjectFilesModal({initial=[]}:{initial?:LocalProjectSummary[]})
     return () => subscription.unsubscribe();
   }, []);
   const disabled = busy || publishing || switchingProject || projectLoading;
+  const [from,changeFrom]=useState('');
+  const [to,changeTo]=useState('');
+  const versions=[...project.releases].sort((a,b)=>b.version-a.version);
+  const left=versions.find(v=>v.id===from)??versions[1];
+  const right=versions.find(v=>v.id===to)??versions[0];
+  const comparison=left&&right&&left!==right?compareReleases(left,right):null;
   const activeProject = projects.find((item) => item.id === project.id);
   const rows = [{ id: project.id, title: project.title, updatedAt: activeProject?.updatedAt },
     ...projects.filter((item) => item.id !== project.id)];
@@ -110,6 +117,20 @@ export function ProjectFilesModal({initial=[]}:{initial?:LocalProjectSummary[]})
     </section>
     <section aria-label="发布历史">
       <h3>发布历史</h3>
+      {versions.length>1&&<details className="version-compare">
+        <summary>对比冻结版本</summary>
+        <select aria-label="基准版本" value={left.id} onChange={e=>changeFrom(e.target.value)}>
+          {versions.map(v=><option key={v.id} value={v.id}>V{v.version}</option>)}
+        </select> → <select aria-label="对比版本" value={right.id} onChange={e=>changeTo(e.target.value)}>
+          {versions.map(v=><option key={v.id} value={v.id}>V{v.version}</option>)}
+        </select>
+        {comparison?<><p>{comparison.changes.length} 张公开材料变化 · {comparison.report?'正文结构或文案有变化':'成果结构和文案相同'} · {comparison.relations?'关系有变化':'关系相同'}</p>
+          {comparison.changes.map(c=><details key={c.id}><summary>{c.label}</summary>
+            {c.old===c.next?<p>正文相同，请检查标题、资源或修订记录。</p>:<div className="version-pair">
+              <p><b>V{left.version}</b>{c.old??'未公开'}</p><p><b>V{right.version}</b>{c.next??'未公开'}</p>
+            </div>}
+          </details>)}</>:<p>请选择两个不同版本。</p>}
+      </details>}
       {!project.releases.length && <p className="canvas-muted">暂无冻结版本。</p>}
       {[...project.releases].sort((a, b) => b.version - a.version).map((release) => <div key={release.id} className="catena-release-row">
         <div><strong>V{release.version} · {release.json.title}</strong><br /><small>{release.at}</small></div>

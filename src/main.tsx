@@ -13,6 +13,7 @@ if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('benc
   (window as unknown as { __CATENA_KERNEL__: unknown }).__CATENA_KERNEL__ = { booleanContours, bounds, flattenDrawing };
 }
 
+try{if(localStorage.getItem('catena.chrome')==='night')document.documentElement.dataset.chrome='night';}catch{/* optional */}
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

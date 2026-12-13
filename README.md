@@ -126,3 +126,9 @@ catena-starter/
 
 ## License
 MIT License — 详见 [LICENSE](./LICENSE)。
+
+## Windows 桌面测试版
+
+Windows x64 开发环境需要 Rust stable、MSVC C++ 构建工具、WebView2 与仓库固定的 Node 版本。安装依赖后使用 `npm run desktop:dev` 启动，或使用 `npm run desktop:build` 构建 NSIS 安装包。网页继续使用 `npm run build`。
+
+两端保存位置独立。换设备或更换版本前，在「项目文件」下载完整私有 ZIP。桌面端也可另存为 .catena，含私人材料和历史版本。打开该文件会将项目导入为本地副本。更改后请再次另存，以便迁移最新内容。详情见 [双端清单](docs/39_双端画布执行清单.md)。

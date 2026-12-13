@@ -32,21 +32,27 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
     (!group||d.group===group)&&d.name.toLocaleLowerCase().includes(term)).sort((a,b)=>(b.layer??0)-(a.layer??0));
   const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
 
-  const layerRow = (card: Card) => <div key={card.id} className={`catena-layer-row${card.hidden ? ' is-hidden' : ''}`} draggable={!archive}
-    onDragStart={(event) => {
-      event.dataTransfer.setData('text/x-catena-layer', card.id);
+  const layers=[...cards,...drawings].sort((a,b)=>(b.layer??0)-(a.layer??0));
+  const layerDrag=(id:string)=>({draggable:!archive,
+    onDragStart:(event:DragEvent) => {
+      event.dataTransfer.setData('text/x-catena-layer', id);
       event.dataTransfer.effectAllowed = 'move';
-    }}
-    onDragOver={(event) => {
+    },
+    onDragOver:(event:DragEvent) => {
       if (event.dataTransfer.types.includes('text/x-catena-layer')) event.preventDefault();
-    }}
-    onDrop={(event) => {
+    },
+    onDrop:(event:DragEvent) => {
       const moving = event.dataTransfer.getData('text/x-catena-layer');
-      if (!moving || moving === card.id) return;
+      if (!moving || moving === id) return;
       event.preventDefault();
       event.stopPropagation();
-      run('layer.reorder', { ids: [moving], beforeId: card.id });
-    }}>
+      run('layer.reorder', { ids: [moving], beforeId: id });
+    },});
+  function renderLayer(d:typeof layers[number]){
+    if('rev' in d)return layerRow(d);
+    return <button key={'drawing:'+d.id} {...layerDrag('drawing:'+d.id)} data-testid={'layer-drawing-'+d.id} className="catena-layer-name drawing-row" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?(selection.drawingIds?.includes(d.id)?selection.drawingIds.filter(id=>id!==d.id):[...(selection.drawingIds??[]),d.id]):[d.id]})}><Boxes size={13} aria-hidden="true"/>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>;
+  }
+  const layerRow = (card: Card) => <div key={card.id} className={`catena-layer-row${card.hidden ? ' is-hidden' : ''}`} {...layerDrag(card.id)}>
     <span className="catena-folio">{String(cards.indexOf(card) + 1).padStart(3, '0')}</span>
     <button className="catena-layer-name" data-testid={`layer-card-${card.id}`} aria-pressed={selection.cardIds.includes(card.id)}
       disabled={archive} onClick={(event) => run(event.shiftKey ? 'selection.toggleCard' : 'card.reveal', { cardId: card.id })}>
@@ -99,19 +105,17 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       {(kind || group || privacy || query) && <button onClick={()=>{setKind('');setGroup('');setPrivacy('');setQuery('');}}>清除筛选</button>}
       <button className="catena-archive-switch" aria-pressed={archive} onClick={() => run('sidebar.archive')}>{archive ? '返回现用图层' : '查看归档'}</button>
       {!archive && project.groups.map((group) => {
-        const members = cards.filter((card) => card.group === group.id);
+        const members = layers.filter((card) => card.group === group.id);
         if (!members.length) return null;
         const open = term !== '' || !collapsedGroupIds.includes(group.id);
         return <section key={group.id} className="catena-layer-group">
           <button aria-expanded={open} onClick={() => run('sidebar.group', { groupId: group.id })}>
             {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{group.title}
           </button>
-          {open && <div>{members.map(layerRow)}</div>}
+          {open && <div>{members.map(renderLayer)}</div>}
         </section>;
       })}
-      {cards.filter((card) => archive || !project.groups.some((group) => group.id === card.group)).map(layerRow)}
-      {drawings.map(d=>
-        <button key={d.id} className="catena-layer-name drawing-row" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?(selection.drawingIds?.includes(d.id)?selection.drawingIds.filter(id=>id!==d.id):[...(selection.drawingIds??[]),d.id]):[d.id]})}><Boxes size={13} aria-hidden="true"/>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
+      {layers.filter(item=>archive||!project.groups.some(group=>group.id===item.group)).map(renderLayer)}
       {!cards.length && !drawings.length && <EmptyState compact
         testId="empty-layers"
         title={archive ? '没有归档卡片' : (kind || group || privacy || query) ? '没有匹配的图层' : '还没有卡片'}

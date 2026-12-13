@@ -656,10 +656,12 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     reorderCards: (ids, beforeId) => {
       if (!ids.length) return;
       commit('调整图层顺序', (draft) => {
-        const sorted = [...draft.cards].sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0));
-        const moving = sorted.filter((card) => ids.includes(card.id));
-        const rest = sorted.filter((card) => !ids.includes(card.id));
-        const index = beforeId ? rest.findIndex((card) => card.id === beforeId) : -1;
+        const key=(obj:{id:string})=>('rev' in obj?'':'drawing:')+obj.id;
+        const sorted = [...draft.cards,...(draft.drawings??[])].sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0));
+        const moving = sorted.filter((card) => ids.includes(key(card)));
+        const rest = sorted.filter((card) => !ids.includes(key(card)));
+        const index = beforeId ? rest.findIndex((card) => key(card) === beforeId) : -1;
+        if(!moving.length||(beforeId&&index<0))return;
         // The sidebar lists top-most first, so "before target" is one step above
         // it in the ascending layer array.
         const at = index < 0 ? rest.length : index + 1;

@@ -1,3 +1,4 @@
+import {evidenceReview} from '../../engines/research';
 import {ResearchAssistant} from './ResearchAssistant';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Archive, ArrowLeftRight, ArrowRightLeft, ArrowUpRight, CornerUpLeft, Lock, LockOpen, Trash2 } from 'lucide-react';
@@ -95,6 +96,8 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
   const cards = selection.kind === 'cards' ? selection.cardIds.map((id) => getLiveCard(project, id)).filter((card) => card !== null) : [];
   const card = cards.length === 1 ? cards[0] : undefined;
   const affected=card?project.report.sections.filter(section=>section.blocks.some(b=>b.refs.includes(card.id))):[];
+  const evidence=card?evidenceReview(project,[card.id])[0]:undefined;
+  const downstream=card?project.relations.filter(r=>r.type==='derived_from'&&r.to===card.id&&project.cards.some(c=>c.id===r.from&&!c.archived)): [];
   const uses=card?getAllBlocks(project).filter(b=>b.refs.includes(card.id)).length:0;
   const projectable = getProjectableCardIds(project, selection);
   const activePeek = peek && cards.length && (peek.kind === 'projection' || cards.some((item) => item.id === peek.id)) ? peek : null;
@@ -146,6 +149,21 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
           <button className="is-danger" onClick={() => run('selection.delete')}><Trash2 size={13} aria-hidden="true" />移除关系</button>
         </div>
       </> : cards.length ? <>
+        {card&&evidence&&evidence.rows.length>0&&<details key={'evidence'+card.id} className="evidence-check">
+          <summary>依据核对 · {evidence.rows.length} 条{evidence.rows.some(row=>row.drift)?' · 有来源更新':''}{evidence.rows.some(row=>row.type==='challenges')?' · 有质疑':''}</summary>
+          <p>{evidence.assessment}。仅列出可用的非私人材料。</p>
+          {evidence.rows.map((row,i)=><button key={i} onClick={()=>run('card.reveal',{cardId:row.id})}>
+            <b>{row.type==='derived_from'?'来源':row.type==='supports'?'支持':'质疑'}</b>{row.title} ↗
+          </button>)}
+          {evidence.rows.some(row=>row.drift)&&<button onClick={()=>run('card.trace',{cardId:card.id})}>核对当时修订</button>}
+        </details>}
+        {card&&downstream.length>0&&<details key={'derived'+card.id} className="evidence-check">
+          <summary>此卡派生出 {downstream.length} 张卡片</summary>
+          <p>修改原文会保留它们当时的引用。派生结论需手动复核。</p>
+          {downstream.map(r=><button key={r.id} onClick={()=>run('card.reveal',{cardId:r.from})}>
+            {r.based!==card.current?'待核对 · ':''}{project.cards.find(c=>c.id===r.from)?.title||'未命名卡片'} ↗
+          </button>)}
+        </details>}
         {card ? <CardFields key={card.id} card={card} run={run} /> : <MixedFields cards={cards} run={run} />}
         <details className="inspector-details">
           <summary>布局与分组</summary>
@@ -199,6 +217,7 @@ export function RightInspector({ run, peek }: { run: WorkspaceDispatch; peek?: I
           </dl>
         </Group>
         <Group label="画布外观">
+          <button className="theme-toggle" onClick={()=>run('view.chrome')}>切换工作台明暗</button>
           <div className="canvas-bg-presets" role="group" aria-label="画布背景">
             {(Object.keys(CANVAS_PRESETS) as Array<keyof typeof CANVAS_PRESETS>).map((key) => (
               <button key={key} type="button" data-testid={`canvas-bg-${key}`}

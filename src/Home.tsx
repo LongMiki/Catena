@@ -76,7 +76,7 @@ export function Home({error}:{error:string}){
     <aside><h1><span>纂</span> Catena</h1><nav aria-label="项目分类">
       {['最近项目','我的收藏','已归档'].map((name,i)=><button key={name} aria-pressed={filter===i} onClick={()=>run('home.filter',{homeAction:()=>setFilter(i)})}>
         {i===0?<Folder/>:i===1?<Star/>:<Archive/>}{name}</button>)}
-    </nav><button onClick={startLesson} disabled={busy||switching}><BookOpen/>新手教程</button></aside>
+    </nav><button onClick={startLesson} disabled={busy||switching}><BookOpen/>新手教程</button><button onClick={()=>run('view.chrome')}>切换工作台明暗</button></aside>
     <section className="home-main">
       <header><label><Search/><input type="search" aria-label="搜索项目" placeholder="搜索项目或标签" value={query} onChange={e=>search(e.target.value)}/></label>
       <button disabled={busy||switching} onClick={()=>run('home.import',{homeAction:()=>input.current?.click()})}><Upload/>导入 ZIP</button>
