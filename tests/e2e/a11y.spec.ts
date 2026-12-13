@@ -16,20 +16,20 @@ async function serious(page: Page) {
 }
 
 test('the canvas has no serious accessibility violations', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   expect(await serious(page)).toEqual([]);
 });
 
 test('the Aurea paper has no serious accessibility violations', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   await page.waitForTimeout(300);
   expect(await serious(page)).toEqual([]);
 });
 
 test('the publish checklist has no serious accessibility violations', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: '预览与发布', exact: true }).click();
   await page.waitForTimeout(400);
   expect(await serious(page)).toEqual([]);

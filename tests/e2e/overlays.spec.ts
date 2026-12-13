@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('command palette supports both chords, fuzzy names and IDs, arrow navigation, and disabled modes', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const canvas = page.getByLabel('空间画布', { exact: true });
   await canvas.focus();
   await page.keyboard.press('Control+/');
@@ -32,7 +32,7 @@ test('command palette supports both chords, fuzzy names and IDs, arrow navigatio
 });
 
 test('the registry shortcut table traps focus and text inputs do not fire canvas actions', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const canvas = page.getByLabel('空间画布', { exact: true });
   await canvas.focus();
   await page.keyboard.press('?');
@@ -81,7 +81,7 @@ test('the registry shortcut table traps focus and text inputs do not fire canvas
 });
 
 test('Esc closes dialogs, palette and the context menu without clearing the underlying selection', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const card = page.locator('.react-flow__node[data-id="U07"] .canvas-card');
   await card.locator('strong').click({ button: 'right' });
   const menu = page.getByRole('group', { name: '画布右键菜单' });
@@ -112,7 +112,7 @@ test('Esc closes dialogs, palette and the context menu without clearing the unde
 
 test('reader HTML stacks evidence and comparison at 740px without horizontal scrolling', async ({ page, context }, testInfo) => {
   await page.setViewportSize({ width: 740, height: 850 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: '预览与发布', exact: true }).click();
   const required = page.getByRole('group', { name: '必选正文' }).getByRole('checkbox');
   await expect(required.first()).toBeVisible();
@@ -141,7 +141,7 @@ test('reader HTML stacks evidence and comparison at 740px without horizontal scr
 });
 
 test('registered canvas shortcuts derive, connect, switch tools and temporarily pan', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const canvas = page.getByLabel('空间画布', { exact: true });
   const source = page.locator('.react-flow__node[data-id="U07"]');
   await source.locator('strong').click();

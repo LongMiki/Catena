@@ -32,7 +32,7 @@ async function uploadWideImage(page: Page) {
  */
 test('edge states stay readable and block publishing safely', async ({ page, context }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await sidebar.getByRole('button', { name: '减少机械重复，不替代思考', exact: true }).click();
   const body = page.getByRole('complementary', { name: '卡片属性' }).getByRole('textbox', { name: '正文', exact: true });
@@ -136,7 +136,8 @@ test('edge states stay readable and block publishing safely', async ({ page, con
   await page.addInitScript(() => {
     indexedDB.open = () => { throw new DOMException('走查：存储不可用', 'InvalidStateError'); };
   });
-  await page.goto('/');
+  await page.goto('about:blank');
+  await page.goto('/#/resume');
   await expect(page.getByText('存储异常', { exact: true })).toBeVisible();
   await expect(page.getByTestId('storage-banner')).toContainText('本地保存失败');
   await page.screenshot({ path: 'test-results/walk-storage-error.png' });

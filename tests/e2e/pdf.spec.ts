@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('exports a paginated PDF directly from the publish preview', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByTestId('mode-publish').click();
   await page.getByTestId('publish-reader-preview').waitFor();
 

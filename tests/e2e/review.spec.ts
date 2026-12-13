@@ -23,7 +23,7 @@ async function openCanvasCard(page: Page, title: string) {
 }
 
 test('review lists the sections and blocks a changed source card reaches', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await freezeV1(page);
 
   const body = await openCanvasCard(page, '减少机械重复，不替代思考');
@@ -43,7 +43,7 @@ test('review lists the sections and blocks a changed source card reaches', async
 });
 
 test('review surfaces judgements that still cite an older revision and can re-anchor them', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await freezeV1(page);
 
   const body = await openCanvasCard(page, '汇报中的重复整理');
@@ -65,7 +65,7 @@ test('review surfaces judgements that still cite an older revision and can re-an
 });
 
 test('review flags author notes until they are confirmed, and remembers it after reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByTestId('review-open').click();
   await expect(page.getByTestId('review-count-notes')).toHaveText('2 条说明待复核');
   await expect(page.getByTestId('review-note-item')).toHaveCount(2);
@@ -80,7 +80,7 @@ test('review flags author notes until they are confirmed, and remembers it after
 });
 
 test('review compares the draft with V1 and reports content and scope changes', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await freezeV1(page);
 
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();

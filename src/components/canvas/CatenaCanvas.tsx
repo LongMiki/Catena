@@ -1054,6 +1054,8 @@ function CanvasSurface() {
   return <CanvasCommands.Provider value={run}>
     <main className={'canvas-workspace'+(selection.cardIds.length+(selection.drawingIds?.length??0)>0?' has-selection':'')}>
       <LeftSidebar run={run} />
+      <div className="canvas-column">
+      <CanvasChainBar project={project} run={run} />
       <div className={`canvas-surface tool-${tool}${spacePan ? ' is-space-panning' : ''}`} ref={root} data-perf={lowPerf ? 'low' : undefined}
         data-tone={darkCanvas ? 'dark' : 'light'}
         style={{'--canvas-zoom':viewport.zoom, '--canvas': canvasColor} as React.CSSProperties}
@@ -1190,7 +1192,7 @@ function CanvasSurface() {
           onFiles={(files) => captureAt('', files)} />}
         {tool === 'connect' || tool === 'hand' || spacePan
           ? <div className="canvas-hint">{tool === 'connect' ? (connectionStart ? '选择连线终点 · Esc 退出' : '选择连线起点 · Esc 退出') : '拖动平移画布'}</div>
-          : <CanvasChainBar project={project} run={run} />}
+          : null}
         {pasteError ? <div className="canvas-notice" role="alert">{pasteError}</div> :
           (message || toastMessage) && <div className="canvas-notice" role="status">{message || toastMessage}</div>}
         {menu && <div className="canvas-menu" ref={menuElement} tabIndex={-1} role="group"
@@ -1241,6 +1243,7 @@ function CanvasSurface() {
             {button('canvas.exportMarkdown')}{button('canvas.exportPng')}{button('canvas.exportSvg')}
           </>}
         </div>}
+      </div>
       </div>
       {selection.kind==='mixed'?<aside className="canvas-inspector catena-right-inspector" aria-label="混合选区"><h2>选区布局</h2><p>{selection.cardIds.length} 张卡片 · {selection.drawingIds?.length} 个图形</p><div className="selection-layout">{['group.create','group.ungroup',...Array.from({length:6},(_,i)=>'selection.align'+i),'arrange.spaceX','arrange.spaceY','layer.front','layer.up','layer.down','layer.back'].map(id=>button(id))}</div><ProjectionPanel project={project} cardIds={selection.cardIds} drawingIds={selection.drawingIds} run={run}/></aside>:studio.inspector || <RightInspector run={run} peek={peek} />}
     </main>

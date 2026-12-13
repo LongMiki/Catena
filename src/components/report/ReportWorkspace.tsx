@@ -12,6 +12,8 @@ import { DraftField } from './DraftField';
 
 export function ReportWorkspace() {
   const { project, selection, canUndo, canRedo, readerPreview } = useCatenaStore();
+  const blocks=project.report.sections.flatMap(s=>s.blocks);
+  const sourceCount=new Set(blocks.flatMap(b=>b.refs)).size;
   const blockRef = useRef<HTMLElement>(null);
   const focusCaption = (blockId: string) => {
     const block = document.querySelector(`[data-testid="report-block-${blockId}"]`);
@@ -57,6 +59,7 @@ export function ReportWorkspace() {
             {project.report.author && <span>{project.report.author}</span>}
             <span>{project.releases.length ? `第 ${project.releases[project.releases.length - 1].version} 版已冻结` : '本地草稿'}</span>
             <span>{project.report.sections.length} 章</span>
+            <span>{blocks.length} 个表达块</span><span>{sourceCount} 项引用</span>
           </div>
           <div className="catena-chain" aria-hidden="true"><span /><i /><i /><span /></div>
         </header>

@@ -36,7 +36,7 @@ import { compileFrozenRelease, isPublishableImage } from '../engines/compiler';
 import { canPublishCard, getPublicationScope, getPublishCandidates } from '../engines/references';
 import { resolvePublicationImages } from '../engines/publicationAssets';
 import {
-  db, loadLatestProjectFromDb, loadProjectRecord, ProjectWriteConflict, projectWriteToken,
+  db, manageProject, type FileOp, loadLatestProjectFromDb, loadProjectRecord, ProjectWriteConflict, projectWriteToken,
   saveAssetBlob, saveAssetBlobs, saveFrozenRelease, saveProjectToDb, type StoredProjectRecord
 } from '../db/dexie';
 import demoSeed from '../../fixtures/demo-project.json';
@@ -139,7 +139,8 @@ export interface CatenaStoreState {
   groupCards: (ids: string[], ungroup?: boolean) => void;
   reconnectRelation: (id: string, from: string, to: string) => void;
   updateRelation: (id: string, change: { type?: RelationType; note?: string; flip?: boolean }) => void;
-  deriveFromSelection: () => string | null;
+  reviewSuggestion:(id:string)=>void;
+  deriveFromSelection: (suggestion?:string,local?:boolean) => string | null;
   addRelatedCard: (id: string) => string | null;
   scaleSelection:(boxes:Record<string,{x:number;y:number;w:number;h:number}>)=>void;
   duplicateCards: (ids: string[], pos?: {x:number;y:number}, source?: Project, drawings?:string[]) => string[];
@@ -164,6 +165,8 @@ export interface CatenaStoreState {
   redo: () => void;
   canUndo: () => boolean;
   canRedo: () => boolean;
+  fileOperation:(id:string,op:FileOp,title?:string,expected?:string)=>Promise<void>;
+  waitForSave:()=>Promise<void>;
   initializeProject: () => Promise<void>;
   switchProject: (load: () => Promise<StoredProjectRecord | undefined>, recover?: 'copy' | 'discard') => Promise<void>;
   renameProject: (title: string) => Promise<void>;
@@ -741,7 +744,11 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
       persist(candidate);
     },
 
-    deriveFromSelection: () => {
+    reviewSuggestion:id=>commit('核对 AI 洞察',draft=>{
+      const card=draft.cards.find(c=>c.id===id&&!c.archived&&c.aiDraft);
+      if(card)card.aiReviewedRevision=card.current;
+    }),
+    deriveFromSelection: (suggestion='',local=false) => {
       const { project, selection } = get();
       const validIds = selection.cardIds.filter((id) => {
         const c = getLiveCard(project, id);
@@ -758,15 +765,16 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
           draft.cards.push({
             id: newId,
             kind: 'insight',
-            title: '',
+            title: suggestion?(local?'原文摘录':'AI 洞察'):'',
+            ...(suggestion&&!local?{aiDraft:true}:{}),
             x: anchor.x + anchor.w + 48,
             y: anchor.y + 24,
             w: 280,
             h: 170,
             group: null,
-            private: validIds.some((id) => Boolean(getCard(draft, id)?.private)),
+            private: Boolean(suggestion)||validIds.some((id) => Boolean(getCard(draft, id)?.private)),
             archived: false,
-            rev: [{ id: revId, body: '', source: '', asset: null, at, previousRevisionId: null }],
+            rev: [{ id: revId, body: suggestion, source: '', asset: null, at, previousRevisionId: null }],
             current: revId,
             at
           });
@@ -1071,8 +1079,25 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
     canUndo: () => history.canUndo(),
     canRedo: () => history.canRedo(),
 
+    fileOperation:async(id,op,title,expected)=>{
+      if(get().projectLoading||get().switchingProject||get().publishing)throw Error('请等待当前操作完成。');
+      set({switchingProject:true});
+      try{
+        await Promise.all(pendingAttachments);
+        await pendingSave;
+        if(dirty)throw Error('当前项目尚未保存。');
+        await manageProject(id,op,title,expected);
+      }finally{set({switchingProject:false});}
+    },
+    waitForSave:async()=>{
+      if(get().publishing||get().switchingProject)throw Error('请等待当前操作完成。');
+      await Promise.all(pendingAttachments);
+      await pendingSave;
+      if(dirty)throw Error(get().storageError||'请先保存项目');
+    },
     initializeProject: () => initialization ??= (async () => {
       try {
+        if(location.hash!=='#/resume')return;
         const id = rememberedProject();
         const record = (id ? await loadProjectRecord(id) : undefined) ?? await loadLatestProjectFromDb();
         if (record) hydrate(record);
@@ -1095,6 +1120,7 @@ export const useCatenaStore = create<CatenaStoreState>((set, get) => {
         if (recover && !get().storageConflict) throw new Error('当前项目没有需要处理的保存冲突。');
         const record = await load();
         if (!record) throw new Error('该本地项目不存在。');
+        await manageProject(record.id,'touch');
         hydrate(record);
         flash(`已打开项目：${record.data.title}`);
       } finally {

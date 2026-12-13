@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('layers search selects a card, inspector changes commit on blur, and archive can be restored', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await sidebar.getByRole('textbox', { name: '搜索图层' }).fill('汇报中的重复整理');
   await sidebar.getByRole('button', { name: '汇报中的重复整理', exact: true }).click();
@@ -25,7 +25,7 @@ test('layers search selects a card, inspector changes commit on blur, and archiv
 });
 
 test('provenance compares anchored and current revisions and references jump to the live report block', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await sidebar.getByRole('button', { name: '汇报中的重复整理', exact: true }).click();
   const inspector = page.getByRole('complementary', { name: '卡片属性' });
@@ -62,7 +62,7 @@ test('provenance compares anchored and current revisions and references jump to 
 });
 
 test('component drops create a card and real image blobs survive reload with a 3 MB limit', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await sidebar.getByRole('button', { name: '组件库' }).click();
   const pane = page.locator('.react-flow__pane');
@@ -89,7 +89,7 @@ test('component drops create a card and real image blobs survive reload with a 3
 });
 
 test('Aurea material library adds by clicking or dropping onto a section', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const sidebar = page.getByRole('complementary', { name: 'Aurea 侧栏' });
   await sidebar.getByRole('button', { name: '可引用材料库' }).click();

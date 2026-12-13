@@ -99,7 +99,7 @@ async function approveBody(page: Page) {
 test.describe('Catena Core Loop E2E', () => {
   test.use({ actionTimeout: 10_000 });
   test('boots app shell and switches between Canvas, Aurea, and Publish modes', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/resume');
     await expect(page.getByTestId('app-brand')).toBeVisible();
     await page.getByTestId('mode-report').click();
     await expect(page.getByLabel('Aurea 成果草稿')).toBeVisible();
@@ -118,7 +118,7 @@ test.describe('Catena Core Loop E2E', () => {
     const contentV1 = realCase ? '暂定在加入草稿前提示私人正文的发布影响。' : '暂定采用楼层优先的导览结构。';
     const contentV2 = realCase ? '暂定保留加入草稿前的提示，并在发布审批提供定位入口。' : '暂定采用楼层优先，并兼顾电梯抵达后的视线。';
     const note = await test.step('捕获文字、图片、方案与私人材料', async () => {
-      await page.goto('/');
+      await page.goto('/#/resume');
       await page.getByTestId('project-files-open').click();
       await page.getByTestId('project-new').click();
       await expect(page.getByTestId('project-files')).toContainText('空白本地项目已创建');
@@ -324,7 +324,7 @@ test.describe('Catena Core Loop E2E', () => {
       const recovery = await browser.newContext({ baseURL, acceptDownloads: true });
       try {
         const restored = await recovery.newPage();
-        await restored.goto('/');
+        await restored.goto('/#/resume');
         await expect(restored.getByTestId(`canvas-card-${note.privateId}`)).toHaveCount(0);
         await restored.getByTestId('project-files-open').click();
         await restored.getByTestId('backup-file').setInputFiles(path);

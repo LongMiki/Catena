@@ -1,3 +1,4 @@
+import {Practice} from './Practice';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Keyboard, Search } from 'lucide-react';
 import { isCompositionKey, isTextEditingElement } from './engines/actions';
@@ -20,7 +21,87 @@ import './components/publish/publish.css';
 const ReportWorkspace = lazy(() => import('./components/report/ReportWorkspace').then((module) => ({ default: module.ReportWorkspace })));
 const PublishPreview = lazy(() => import('./components/publish/PublishPreview').then((module) => ({ default: module.PublishPreview })));
 
-export function App() {
+import {liveQuery} from 'dexie';
+import {listLocalProjects,type LocalProjectSummary} from './db/dexie';
+import {Home} from './Home';
+import {parseProjectRoute,projectPath as pathFor} from './engines/routes';
+import {loadProjectRecord} from './db/dexie';
+
+function projectPath(){
+  const {project,mode}=useCatenaStore.getState();
+  return pathFor(project.id,mode);
+}
+export function App(){
+  const [screen,show]=useState<'loading'|'home'|'work'>('loading');
+  const [error,notice]=useState('');
+  useEffect(()=>{
+    let alive=true,working=false,again=false,inWorkspace=false;
+    const unsubscribe=useCatenaStore.subscribe((state,previous)=>{
+      if(working||!inWorkspace)return;
+      if(location.hash==='#/resume'&&state.project.id===previous.project.id)return;
+      if(location.hash!=='#/resume'&&!location.hash.startsWith('#/p/'))return;
+      if(state.project.id!==previous.project.id||state.mode!==previous.mode){
+        history.replaceState(null,'',projectPath());
+      }
+    });
+    const route=async()=>{
+      if(working){again=true;return;}
+      working=true;
+      const hash=location.hash;
+      const state=useCatenaStore.getState;
+      try{
+        await state().initializeProject();
+        if(!alive)return;
+        notice('');
+        if(hash==='#/resume'){
+          if(inWorkspace||document.querySelector('.home')){location.reload();return;}
+          inWorkspace=true;
+          if(state().project.id!=='demo-catena-01')history.replaceState(null,'',projectPath());
+          show('work');return;
+        }
+        await state().waitForSave();
+        if(hash!==location.hash){again=true;return;}
+        if(!alive)return;
+        const match=parseProjectRoute(hash);
+        if(!match){
+          if(hash&&hash!=='#/')notice('链接无效，请从本地项目中选择。');
+          inWorkspace=false;
+          runWorkspaceAction('files.close');
+          runWorkspaceAction('ui.closeOverlay');
+          history.replaceState(null,'','#/');
+          show('home');return;
+        }
+        const {id,mode}=match;
+        if(!inWorkspace||state().project.id!==id){
+          show('loading');
+          await state().switchProject(()=>loadProjectRecord(id));
+          if(!alive)return;
+          if(location.hash!==hash){again=true;return;}
+        }
+        inWorkspace=true;
+        runWorkspaceAction(mode==='preview'?'publish.preview':'mode.'+mode);
+        show('work');
+      }catch(e){
+        if(!alive)return;
+        notice(e instanceof Error?e.message:'读取本地项目失败');
+        if(state().storageStatus==='error'||state().publishing||state().switchingProject){
+          history.replaceState(null,'',projectPath());show('work');
+        }else{inWorkspace=false;history.replaceState(null,'','#/');show('home');}
+      }finally{working=false;if(again&&alive){again=false;void route();}}
+    };
+    window.addEventListener('hashchange',route);void route();
+    return ()=>{alive=false;unsubscribe();window.removeEventListener('hashchange',route);};
+  },[]);
+  if(screen==='loading')return <BootScreen label="正在读取本地项目…"/>;
+  if(screen==='home')return <Home error={error}/>;
+  return <>{error&&<div role="alert">{error}</div>}<Workspace/></>;
+}
+function Workspace() {
+  const [projects,cache]=useState<LocalProjectSummary[]>([]);
+  useEffect(()=>{
+    const subscription=liveQuery(listLocalProjects).subscribe({next:cache,error:()=>cache([])});
+    return ()=>subscription.unsubscribe();
+  },[]);
   const { project, mode, storageStatus, storageError, storageConflict, projectLoading, initializeProject, projectFilesOpen, overlay, archiveRequest, reviewOpen, focusMode } = useCatenaStore();
   const [emergency, setEmergency] = useState('');
   const [commandNotice, setCommandNotice] = useState<{ text: string; error?: boolean } | null>(null);
@@ -74,7 +155,7 @@ export function App() {
     <div className="catena-app" data-focus={focusMode ? 'true' : undefined}>
       <header className="catena-header">
         <div className="catena-brand" data-testid="app-brand">
-          <span className="catena-mark">纂</span>
+          <button type="button" aria-label="返回首页" title="返回首页" className="catena-mark" onClick={()=>switchMode("home.return")}>纂</button>
           <span>
             Catena<span style={{ color: 'var(--accent)' }}>.</span>
           </span>
@@ -143,11 +224,12 @@ export function App() {
         {projectLoading ? <BootScreen label="正在读取本地项目…" />
           : mode === 'canvas' ? <CatenaCanvas key={project.id} /> : mode === 'report' ? <ReportWorkspace /> : <PublishPreview />}
       </Suspense>
-      {projectFilesOpen && <ProjectFilesModal />}
+      {projectFilesOpen && <ProjectFilesModal initial={projects} />}
       {archiveRequest && <ArchiveCardsModal />}
       {reviewOpen && <ReviewPanel />}
       {overlay === 'commands' && <CommandPalette onFileResult={(text, error) => setCommandNotice({ text, error })} />}
       {overlay === 'shortcuts' && <ShortcutModal />}
+      <Practice key={project.id}/>
       <UndoToast />
     </div>
   );

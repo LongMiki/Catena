@@ -7,7 +7,7 @@ async function cardX(page: import('@playwright/test').Page) {
 
 test('middle-button drag pans the canvas', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   const before = await cardX(page);
   await page.mouse.move(700, 740);
@@ -19,7 +19,7 @@ test('middle-button drag pans the canvas', async ({ page }) => {
 
 test('space + left drag pans, and plain left drag box-selects', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   const before = await cardX(page);
   await page.keyboard.down('Space');
@@ -41,7 +41,7 @@ test('space + left drag pans, and plain left drag box-selects', async ({ page })
 
 test('the card context menu groups layers, alignment and export', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-card-C01"]');
   await page.getByTestId('canvas-card-C01').click({ button: 'right' });
   const menu = page.getByRole('group', { name: '画布右键菜单' });
@@ -57,7 +57,7 @@ test('the card context menu groups layers, alignment and export', async ({ page 
 
 test('clicking the empty canvas clears the selection', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-card-C01"]');
   await page.getByTestId('canvas-card-C01').click();
   await expect(page.locator('.canvas-card.is-selected')).toHaveCount(1);
@@ -67,7 +67,7 @@ test('clicking the empty canvas clears the selection', async ({ page }) => {
 
 test('a blank project shows the three-step onboarding', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   await page.getByTestId('project-files-open').click();
   await page.getByTestId('project-new').click();

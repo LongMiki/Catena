@@ -28,6 +28,8 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
       .some((text) => text?.toLocaleLowerCase().includes(term));
   const cards = project.cards.filter((card) => card.archived === archive && matches(card) && (!kind || card.kind === kind) && (!group || card.group === group) && (!privacy || card.private === (privacy==='private')))
     .sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0));
+  const drawings=archive||kind||privacy?[]:(project.drawings??[]).filter(d=>
+    (!group||d.group===group)&&d.name.toLocaleLowerCase().includes(term)).sort((a,b)=>(b.layer??0)-(a.layer??0));
   const sectionId = project.report.sections.some((section) => section.id === target) ? target : project.report.sections[0]?.id;
 
   const layerRow = (card: Card) => <div key={card.id} className={`catena-layer-row${card.hidden ? ' is-hidden' : ''}`} draggable={!archive}
@@ -87,7 +89,9 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
         value={query} onChange={(event) => setQuery(event.target.value)} />
     </label>}
     {isCanvas && !library && <>
-      <details><summary>筛选图层</summary>
+      <div className="layer-tally"><span>{cards.length} 张卡片 · {drawings.length} 个图形</span>
+        {(selection.cardIds.length+(selection.drawingIds?.length??0))>0&&<b>已选 {selection.cardIds.length+(selection.drawingIds?.length??0)}</b>}</div>
+      <details className="layer-filters"><summary>筛选图层</summary>
         <select aria-label="筛选类型" value={kind} onChange={e=>setKind(e.target.value)}><option value="">全部类型</option>{Object.entries(CARD_KINDS).map(([id,k])=><option key={id} value={id}>{k.label}</option>)}</select>
         <select aria-label="筛选分组" value={group} onChange={e=>setGroup(e.target.value)}><option value="">全部分组</option>{project.groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select>
         <select aria-label="私人状态" value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="">全部卡片</option><option value="private">私人</option><option value="other">普通</option></select>
@@ -106,9 +110,9 @@ export function LeftSidebar({ run }: { run: WorkspaceDispatch }) {
         </section>;
       })}
       {cards.filter((card) => archive || !project.groups.some((group) => group.id === card.group)).map(layerRow)}
-      {!archive && !kind && !group && !privacy && project.drawings?.filter(d=>d.name.toLocaleLowerCase().includes(term)).map(d=>
-        <button key={d.id} className="catena-layer-name" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?(selection.drawingIds?.includes(d.id)?selection.drawingIds.filter(id=>id!==d.id):[...(selection.drawingIds??[]),d.id]):[d.id]})}>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
-      {!cards.length && !project.drawings?.some(d => d.name.toLocaleLowerCase().includes(term)) && <EmptyState compact
+      {drawings.map(d=>
+        <button key={d.id} className="catena-layer-name drawing-row" aria-pressed={selection.drawingIds?.includes(d.id)??false} onClick={e=>run('drawing.select',{cardIds:e.shiftKey?selection.cardIds:[],ids:e.shiftKey?(selection.drawingIds?.includes(d.id)?selection.drawingIds.filter(id=>id!==d.id):[...(selection.drawingIds??[]),d.id]):[d.id]})}><Boxes size={13} aria-hidden="true"/>{d.name}{d.master?' · 主组件':d.source?' · 实例':''}</button>)}
+      {!cards.length && !drawings.length && <EmptyState compact
         testId="empty-layers"
         title={archive ? '没有归档卡片' : (kind || group || privacy || query) ? '没有匹配的图层' : '还没有卡片'}
         actions={!archive && (kind || group || privacy || query)

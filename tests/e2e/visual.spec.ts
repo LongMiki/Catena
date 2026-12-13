@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('empty states tell the author the next step in Aurea and publish', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByTestId('project-files-open').click();
   await page.getByTestId('project-new').click();
   await page.getByTestId('project-files-close').click();
@@ -19,7 +19,7 @@ test('empty states tell the author the next step in Aurea and publish', async ({
 });
 
 test('layer search explains the miss and clears the filters', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const sidebar = page.getByRole('complementary', { name: '画布侧栏' });
   await sidebar.getByRole('textbox', { name: '搜索图层' }).fill('绝不存在的关键词');
   await expect(page.getByTestId('empty-layers')).toBeVisible();

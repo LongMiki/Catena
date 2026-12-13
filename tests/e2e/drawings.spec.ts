@@ -6,7 +6,7 @@ async function tool(page:Page,name:string) {
 }
 
 test('drawing selection aligns, changes stacking and groups without cards',async({page})=>{
-  await page.goto('/');
+  await page.goto('/#/resume');
   for(const [name,x] of [['矩形',150],['椭圆',340]] as const){
     await tool(page,name);await page.getByLabel('绘图区').click({position:{x,y:260}});
   }
@@ -27,7 +27,7 @@ test('drawing selection aligns, changes stacking and groups without cards',async
 });
 
 test('mixed frame scales in one undo and duplicates both objects',async({page})=>{
-  await page.goto('/');await tool(page,'矩形');
+  await page.goto('/#/resume');await tool(page,'矩形');
   await page.getByLabel('绘图区').click({position:{x:260,y:270}});
   await page.getByTestId('sidebar-outline').click();
   const cards=page.locator('[data-testid^="layer-card-"]');
@@ -41,6 +41,10 @@ test('mixed frame scales in one undo and duplicates both objects',async({page})=
   await expect(handle).toBeVisible();
   const rect=page.locator('.drawing-node svg rect');
   const width=Number(await rect.getAttribute('width'));
+  await expect.poll(()=>handle.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el;
+  })).toBe(true);
   const b=(await handle.boundingBox())!;
   await page.mouse.move(b.x+7,b.y+7);await page.mouse.down();
   const before=(await rect.boundingBox())!.width;
@@ -59,7 +63,7 @@ test('mixed frame scales in one undo and duplicates both objects',async({page})=
 });
 
 test('composition commits once and keeps the original text',async({page,context})=>{
-  await page.goto('/');await tool(page,'文本');
+  await page.goto('/#/resume');await tool(page,'文本');
   await page.getByLabel('绘图区').click({position:{x:160,y:240}});
   const editor=page.getByLabel('编辑图形文字');
   await editor.fill('原文');await editor.press('Escape');
@@ -75,7 +79,7 @@ test('composition commits once and keeps the original text',async({page,context}
 });
 
 test('Shift during movement locks the preview and final position to the dominant axis',async({page})=>{
-  await page.goto('/');await tool(page,'矩形');
+  await page.goto('/#/resume');await tool(page,'矩形');
   await page.getByLabel('绘图区').click({position:{x:240,y:260}});
   const shape=page.locator('.drawing-node svg rect').first();
   const b=(await shape.boundingBox())!;
@@ -91,7 +95,7 @@ test('Shift during movement locks the preview and final position to the dominant
 });
 
 test('rotate a rectangle then resize around its centre with the aspect locked',async({page})=>{
-  await page.goto('/');await tool(page,'矩形');
+  await page.goto('/#/resume');await tool(page,'矩形');
   await page.getByLabel('绘图区').click({position:{x:240,y:260}});
   const inspector=page.getByRole('complementary',{name:'图形属性'});
   const value=async(label:string)=>Number(await inspector.getByLabel(label,{exact:true}).inputValue());
@@ -116,7 +120,7 @@ test('rotate a rectangle then resize around its centre with the aspect locked',a
 });
 
 test('new text takes focus and direct typing appends without invoking a canvas shortcut',async({page})=>{
-  await page.goto('/');
+  await page.goto('/#/resume');
   await tool(page,'文本');
   await page.getByLabel('绘图区').click({position:{x:160,y:240}});
   const editor=page.getByLabel('编辑图形文字');
@@ -133,7 +137,7 @@ test('new text takes focus and direct typing appends without invoking a canvas s
 });
 
 test('arrow endpoint follows a moved rectangle and can be detached',async({page})=>{
-  await page.goto('/');
+  await page.goto('/#/resume');
   await tool(page,'矩形');
   await page.getByLabel('绘图区').click({position:{x:140,y:280}});
   const rect=page.locator('.drawing-node rect').first();
@@ -162,7 +166,7 @@ test('arrow endpoint follows a moved rectangle and can be detached',async({page}
 });
 
 test('draw, style a master, propagate edits to instances, insert an independent template and reopen',async({page})=>{
-  await page.goto('/');
+  await page.goto('/#/resume');
   await tool(page,'矩形');
   const surface=page.getByLabel('绘图区');
   const b=await surface.boundingBox();
@@ -188,7 +192,7 @@ test('draw, style a master, propagate edits to instances, insert an independent 
 });
 
 test('create a curved pen path, edit its nodes and undo',async({page})=>{
-  await page.goto('/');await tool(page,'钢笔路径');
+  await page.goto('/#/resume');await tool(page,'钢笔路径');
   const area=page.getByLabel('绘图区');
   await area.click({position:{x:40,y:150}});
   const b=(await area.boundingBox())!;

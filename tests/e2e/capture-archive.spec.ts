@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function blankProject(page: Page) {
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByTestId('project-files-open').click();
   await page.getByTestId('project-new').click();
   await expect(page.getByTestId('project-files')).toContainText('空白本地项目已创建');
@@ -100,7 +100,7 @@ test('oversized clipboard files and failed Blob writes give feedback without cre
 });
 
 test('archive previews evidence and provenance impact, can be cancelled, and supports restoration', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const layer = page.getByTestId('layer-card-U07');
   await layer.click();
   const card = page.getByTestId('canvas-card-U07');

@@ -1,3 +1,6 @@
+import {useState} from 'react';
+import {ResearchAssistant} from '../inspector/ResearchAssistant';
+import {canPublishCard} from '../../engines/references';
 import { getCardDisplayTitle, getLiveCard, type Project, type ReportBlock, type ReportSection } from '../../types/schema';
 import type { WorkspaceDispatch } from '../workspace/workspaceActions';
 import { DraftField } from './DraftField';
@@ -9,6 +12,9 @@ export function SectionTitleField({ section, run }: { section: ReportSection; ru
 }
 
 export function ReportBlockFields({ block, project, run }: { block: ReportBlock; project: Project; run: WorkspaceDispatch }) {
+  const [assistant,show]=useState(false);
+  const sources=block.refs.flatMap(id=>{const card=getLiveCard(project,id);return card&&canPublishCard(project,id)?[card]:[];});
+  const ready=sources.length>0&&sources.length===block.refs.length;
   const section = project.report.sections.find((entry) => entry.blocks.some((item) => item.id === block.id));
   const index = section?.blocks.findIndex((item) => item.id === block.id) ?? -1;
   return <>
@@ -19,6 +25,9 @@ export function ReportBlockFields({ block, project, run }: { block: ReportBlock;
           run('report.blockField', { blockId: block.id, blockField: 'heading', value })} />
         <DraftField label="读者说明" value={block.caption} multiline onCommit={(value) =>
           run('report.blockField', { blockId: block.id, blockField: 'caption', value })} />
+        <button disabled={!ready} onClick={()=>run('ai.open',{homeAction:()=>show(true)})}>辅助撰写读者说明</button>
+        {!ready&&<small>请先排除私人、失效或未经核对的引用。</small>}
+        {assistant&&ready&&<ResearchAssistant key={block.id} block={block} cards={sources} close={()=>show(false)}/>}
         {block.kind === 'compare' && <>
           <DraftField label="共同评价准则" value={block.criterion ?? ''} onCommit={(value) =>
             run('report.blockField', { blockId: block.id, blockField: 'criterion', value })} />

@@ -26,7 +26,8 @@ try {
       return 0;
     }
   }, { timeout: 90_000, intervals: [1000, 3000, 5000, 10000] }).toBe(200);
-  assert.equal(page.url(), site.href);
+  assert.equal(page.url().split('#')[0], site.href);
+  await page.getByRole('button',{name:'新建项目',exact:true}).click();
   await expect(page.getByTestId('canvas-surface')).toBeVisible();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
@@ -69,11 +70,12 @@ try {
   await page.getByTestId('inline-card-body').fill(body);
   await page.getByTestId('inline-card-save').click();
   await expect(page.getByText('已保存', { exact: true })).toBeVisible();
+  const deepLink = page.url();
   await page.close();
 
   const reopened = await context.newPage();
   reopened.on('pageerror', (error) => errors.push(error.message));
-  await reopened.goto(site.href);
+  await reopened.goto(deepLink);
   await expect(reopened.getByRole('article', { name: title })).toContainText(body);
   await reopened.getByTestId('mode-report').click();
   await expect(reopened.getByLabel('Aurea 成果草稿')).toBeVisible();

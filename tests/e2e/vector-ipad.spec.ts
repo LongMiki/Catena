@@ -3,7 +3,7 @@ import { devices, expect, test } from '@playwright/test';
 test.use({ ...devices['iPad Pro 11'], browserName: 'webkit' });
 
 test('Safari/iPad (WebKit simulated): 24px pen + pressure + gesture zoom', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><rect x="0" y="0" width="100" height="60" fill="#efe4c9" stroke="#45463e"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'ipad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
@@ -32,7 +32,7 @@ test('Safari/iPad (WebKit simulated): 24px pen + pressure + gesture zoom', async
 });
 
 test('iPad WebKit publish screenshot regression', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/resume');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="55"><path d="M0 0 H90 V55 H0 Z" fill="#efe4c9" stroke="#45463e" stroke-width="2"/></svg>';
   // @ts-expect-error Node's Buffer exists in the Playwright runner.
   await page.getByTestId('svg-vector-input').setInputFiles({ name: 'ipad-figure.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });

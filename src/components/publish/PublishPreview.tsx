@@ -60,6 +60,8 @@ export function PublishPreview() {
   }, [project, approval, prepAttempt]);
   const srcDoc = useMemo(() => renderPublicationPreview(project, { ...approval, resolvedImageMap: prepared?.map }),
     [project, approval, prepared]);
+  const [onlyPending,filterPending]=useState(false);
+  const remaining=candidates.direct.filter(id=>!allowed.has(id));
   const pending = candidates.direct.some((id) => !allowed.has(id));
   const directApproved = candidates.direct.filter((id) => allowed.has(id)).length;
   const sourcesApproved = candidates.sources.filter((id) => allowed.has(id)).length;
@@ -72,7 +74,7 @@ export function PublishPreview() {
   function cardApproval(id: string, required: boolean) {
     const card = getCard(project, id);
     const eligibility = canPublishCard(project, id);
-    const reason = !card ? '引用缺失' : card.archived ? '已归档' : card.private ? '私人卡片' :
+    const reason = !card ? '引用缺失' : card.archived ? '已归档' : card.aiDraft&&card.current!==card.aiReviewedRevision?'AI 洞察待核对':card.private ? '私人卡片' :
       !eligibility ? '无法发布此引用' : null;
     return <div className="catena-approval-row" key={id}>
       <label>
@@ -85,13 +87,15 @@ export function PublishPreview() {
       {required && project.report.sections.flatMap(section => section.blocks.filter(block=>block.refs.includes(id)).map(block=><div key={block.id}>
         <small>{section.title} · {block.heading || BLOCK_LABELS[block.kind]}</small>{reason && <button onClick={()=>run('report.openBlock',{blockId:block.id})}>修复此处引用</button>}
       </div>))}
+      {card?.aiDraft&&!eligibility&&<button onClick={()=>run('card.reveal',{cardId:id})}>回画布核对洞察</button>}
       {eligibility && <RevisionDisclosure revision={getCurrentRevision(card)} />}
     </div>;
   }
 
   return <main className="catena-publish" aria-label="发布审批" tabIndex={-1} data-workspace-focus>
     <section className="catena-publish-card">
-      <h1>预览与发布</h1>
+      <div className="release-kicker">Aurea　/　准备 V{(last?.version??0)+1}</div>
+      <h1 tabIndex={-1}>预览与发布</h1>
       <p>逐项核对公开内容。文档标题、导语、章节标题和读者说明会随成果公开。</p>
       <div className="catena-publish-summary" data-testid="publish-summary">
         <span><strong>{directApproved}</strong> / {candidates.direct.length} 段必选正文</span>
@@ -114,10 +118,17 @@ export function PublishPreview() {
         </span>}
       </div>
       {candidates.blockers.length > 0 && <p className="catena-publish-alert" role="status">请在草稿中移除或修复被阻断的正文引用。</p>}
+      {candidates.direct.length>0&&<div className="approval-progress">
+        <progress value={directApproved} max={candidates.direct.length} aria-label="必选正文审批进度"/>
+        <span aria-live="polite">{remaining.length?'还需核对 '+remaining.length+' 项正文':'正文已全部批准'}</span>
+        <button aria-pressed={onlyPending} onClick={()=>run('publish.filter',{homeAction:()=>filterPending(!onlyPending)})}>{onlyPending?'显示全部正文':'只看待审批'}</button>
+        <button onClick={()=>run('publish.jump',{homeAction:()=>document.getElementById('reader-proof')?.focus()})}>查看读者预览 ↓</button>
+      </div>}
       <div className="catena-approval-grid">
         <fieldset><legend>必选正文<span className="catena-approval-count">{directApproved}/{candidates.direct.length}</span></legend>
           <p className="catena-fieldset-hint">读者会看到这些卡片的正文与来源；标题和说明由你在 Aurea 里写。</p>
-          {candidates.direct.map((id) => cardApproval(id, true))}
+          {(onlyPending?remaining:candidates.direct).map((id) => cardApproval(id, true))}
+          {onlyPending&&!remaining.length&&<p>没有待审批正文。可显示全部以更改授权。</p>}
           {!candidates.direct.length && <EmptyState compact testId="empty-publish" title="还没有可发布的正文"
             actions={<button onClick={() => run('mode.report')}>去 Aurea 加入材料</button>}>
             发布只包含 Aurea 章节里引用到的卡片；先在草稿里建一节。
@@ -136,13 +147,13 @@ export function PublishPreview() {
         {candidates.drifted.map((edge) => {
           const source = getLiveCard(project, edge.to);
           const revision = source?.rev.find((item) => item.id === edge.based);
-          const eligible = Boolean(revision && allowed.has(edge.to) && allowed.has(edge.from));
+          const eligible = Boolean(!source?.aiDraft && revision && allowed.has(edge.to) && allowed.has(edge.from));
           const title = source ? getCardDisplayTitle(source) : '缺失来源';
           return <div key={edge.id} className="catena-approval-row">
             <label><input type="checkbox" data-testid={`publish-history-${edge.id}`} aria-label={`批准旧修订 ${title}`} disabled={publishing || !eligible}
               checked={historical.has(edge.id)} onChange={() => run('publish.approveHistory', { edgeId: edge.id })} />
               <span>{title} · 锚定修订</span>
-              <small className="canvas-drift">{eligible ? '源卡已更新' : '需先批准关系两端的有效卡片'}</small>
+              <small className="canvas-drift">{source?.aiDraft?'仅可发布已核对的当前 AI 修订':eligible ? '源卡已更新' : '需先批准关系两端的有效卡片'}</small>
             </label>
             {eligible && <RevisionDisclosure revision={revision} />}
           </div>;
@@ -182,7 +193,8 @@ export function PublishPreview() {
       {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
     </section>
     <section className="catena-publish-card">
-      <h2>脱敏读者预览</h2>
+      <h2 id="reader-proof" tabIndex={-1}>脱敏读者预览</h2>
+      <button onClick={()=>run('publish.jump',{homeAction:()=>document.querySelector<HTMLElement>('.catena-publish h1')?.focus()})}>返回审批 ↑</button>
       <iframe data-testid="publish-reader-preview" title="脱敏读者预览" className="catena-reader-preview" sandbox="" srcDoc={srcDoc} />
       <div className="catena-file-actions">
         <button data-testid="publish-preview-pdf" disabled={!srcDoc}

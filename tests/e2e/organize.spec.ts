@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('a layer row can be locked and unlocked in place', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-card-C01"]');
   const lock = page.getByTestId('layer-lock-C01');
   await lock.click();
@@ -14,7 +14,7 @@ test('a layer row can be locked and unlocked in place', async ({ page }) => {
 
 test('dragging a layer row changes the stacking order', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="layer-card-C01"]');
   const order = () => page.getByRole('complementary', { name: '画布侧栏' })
     .locator('[data-testid^="layer-card-"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
@@ -35,7 +35,7 @@ test('dragging a layer row changes the stacking order', async ({ page }) => {
 
 test('dragging a section in the outline reorders the report', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   const sidebar = page.getByRole('complementary', { name: 'Aurea 侧栏' });
   const sections = sidebar.locator('.catena-outline-section');
@@ -50,7 +50,7 @@ test('print calls the browser print path from the Aurea toolbar', async ({ page 
     (window as unknown as { __printed: boolean }).__printed = false;
     window.print = () => { (window as unknown as { __printed: boolean }).__printed = true; };
   });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.getByRole('button', { name: 'Aurea 成果', exact: true }).click();
   await page.getByTestId('report-print').click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: boolean }).__printed)).toBe(true);
@@ -58,7 +58,7 @@ test('print calls the browser print path from the Aurea toolbar', async ({ page 
 
 test('hiding a layer removes it from the canvas and restores it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-card-C01"]');
   await page.getByTestId('layer-hide-C01').click();
   await expect(page.getByTestId('canvas-card-C01')).toHaveCount(0);
@@ -68,7 +68,7 @@ test('hiding a layer removes it from the canvas and restores it', async ({ page 
 
 test('dragging a corner handle scales the multi-selection proportionally', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-card-C01"]');
   await page.getByTestId('canvas-card-C01').click();
   await page.getByTestId('canvas-card-U05').click({ modifiers: ['Shift'] });
@@ -85,7 +85,7 @@ test('dragging a corner handle scales the multi-selection proportionally', async
 
 test('the canvas can be exported as PNG', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   await page.waitForSelector('[data-testid="canvas-surface"]');
   await page.mouse.click(1100, 500, { button: 'right' });
   const download = page.waitForEvent('download');
@@ -98,7 +98,7 @@ test('the canvas can be exported as PNG', async ({ page }) => {
 
 test('the research chain bar shows every stage and jumps to Aurea', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   const chain = page.getByRole('navigation', { name: '研究链路' });
   await expect(chain).toBeVisible();
   for (const label of ['捕获', '关系', '表达', '复核', '发布']) {
@@ -111,7 +111,7 @@ test('the research chain bar shows every stage and jumps to Aurea', async ({ pag
 
 test('canvas background presets change and persist', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   const surface = page.getByTestId('canvas-surface');
   await surface.waitFor();
   const before = await surface.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -127,7 +127,7 @@ test('canvas background presets change and persist', async ({ page }) => {
 
 test('typed HEX and dark paper get a contrast-safe canvas tone', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/#/resume');
   const surface = page.getByTestId('canvas-surface');
   await surface.waitFor();
   const hex = page.getByLabel('自定义背景 HEX');
