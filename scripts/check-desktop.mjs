@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import {expect} from '@playwright/test';
 
+await expect.poll(async()=>{try{return (await fetch('http://127.0.0.1:9223/json/version')).ok;}catch{return false;}},{timeout:15000}).toBe(true);
 const browser=await chromium.connectOverCDP('http://127.0.0.1:9223',{timeout:20000});
 try{
   const page=browser.contexts()[0].pages().find(p=>p.url().includes('tauri.localhost'));

@@ -28,13 +28,19 @@ jobs:
       - name: Verify native window and installer
         shell: pwsh
         run: |
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9223 --remote-debugging-address=127.0.0.1'
+          # The NSIS installer above contains the normal build. Only the test binary enables CDP.
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $config.app.windows[0] | Add-Member additionalBrowserArgs '--remote-debugging-port=9223 --remote-debugging-address=127.0.0.1'
+          @{app=$config.app} | ConvertTo-Json -Depth 12 | Set-Content src-tauri/smoke.json
+          npx tauri build --no-bundle --config src-tauri/smoke.json
+          if ($LASTEXITCODE) { throw 'Smoke build failed' }
           $app = Start-Process -FilePath src-tauri/target/release/catena.exe -WindowStyle Hidden -PassThru
           try {
             Start-Sleep -Seconds 12
             $app.Refresh()
             if ($app.HasExited) { throw 'Catena exited during startup' }
             if (!(Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw 'Missing WebView2 process' }
+            Get-NetTCPConnection -LocalPort 9223 -ErrorAction SilentlyContinue | Select-Object LocalAddress,State
             node scripts/check-desktop.mjs
             if ($LASTEXITCODE) { throw 'WebView2 smoke test failed' }
           } finally {
