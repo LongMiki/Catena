@@ -1,7 +1,7 @@
 {
   "name": "catena-app",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "description": "Catena (纂) — Local-first spatial compilation and single-source publishing tool",
   "engines": {
@@ -22,7 +22,10 @@
     "deploy": "node scripts/deploy-pages.mjs",
     "bench:vector-ui": "node scripts/bench-vector-ui.mjs",
     "bench:boolean-ui": "node scripts/bench-boolean-ui.mjs",
-    "compare:device-screens": "node scripts/compare-publish-screenshots.mjs"
+    "compare:device-screens": "node scripts/compare-publish-screenshots.mjs",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "desktop:ui": "vite build --mode desktop --outDir dist-desktop"
   },
   "dependencies": {
     "@xyflow/react": "^12.4.0",
@@ -40,6 +43,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.50.0",
+    "@tauri-apps/cli": "2.13.1",
     "@types/dompurify": "^3.2.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

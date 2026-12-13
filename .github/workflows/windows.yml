@@ -1,0 +1,49 @@
+name: Windows desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/canvas-desktop, main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm run desktop:build
+      - name: Verify native window and installer
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath src-tauri/target/release/catena.exe -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $app.Refresh()
+            if ($app.HasExited) { throw 'Catena exited during startup' }
+            if (!(Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw 'Missing WebView2 process' }
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+          $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe -ErrorAction Stop
+          if (!$setup) { throw 'No installer' }
+          Get-FileHash $setup.FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catena-windows-x64
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/Cargo.lock
+          if-no-files-found: error
